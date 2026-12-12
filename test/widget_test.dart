@@ -7,6 +7,7 @@ import 'package:hesba/app.dart';
 import 'package:hesba/core/db/app_database.dart';
 import 'package:hesba/core/db/drift_backup_service.dart';
 import 'package:hesba/core/launch/launch_actions.dart';
+import 'package:hesba/core/reminder/reminder_scheduler.dart';
 import 'package:hesba/core/settings/settings_store.dart';
 import 'package:hesba/features/budget/data/drift_budget_repository.dart';
 import 'package:hesba/features/budget/domain/budget_repository.dart';
@@ -1121,6 +1122,122 @@ void main() {
       await tearDownApp(tester);
     });
   });
+
+  group('reminder', () {
+    Future<void> launchWith(
+      WidgetTester tester,
+      _FakeReminders reminders,
+    ) async {
+      await tester.pumpWidget(
+        HesbaApp(
+          budgetRepository: repo,
+          reminderScheduler: reminders,
+          settingsStore: DriftSettingsStore(db),
+          clock: () => now,
+          refreshAtMidnight: false,
+          locale: const Locale('en'),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('turning it on asks permission and schedules 9 PM', (
+      tester,
+    ) async {
+      final reminders = _FakeReminders(allow: true);
+      await seedCycle();
+      await launchWith(tester, reminders);
+      expect(reminders.configs.last.enabled, isFalse);
+
+      await tester.tap(find.byKey(const Key('openSettings')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.byKey(const Key('reminderTimeValue'))).data,
+        '9:00 PM',
+      );
+      await tester.tap(find.byKey(const Key('reminderSwitch')));
+      await tester.pumpAndSettle();
+      expect(reminders.permissionAsked, 1);
+      final config = reminders.configs.last;
+      expect(config.enabled, isTrue);
+      expect(config.minuteOfDay, 21 * 60);
+      expect(config.title, 'Nothing logged today');
+      expect(await DriftSettingsStore(db).read('reminder_enabled'), '1');
+      await tearDownApp(tester);
+    });
+
+    testWidgets('stays off when notifications are refused', (tester) async {
+      final reminders = _FakeReminders(allow: false);
+      await seedCycle();
+      await launchWith(tester, reminders);
+      await tester.tap(find.byKey(const Key('openSettings')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('reminderSwitch')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<SwitchListTile>(find.byKey(const Key('reminderSwitch')))
+            .value,
+        isFalse,
+      );
+      expect(find.textContaining('Notifications are blocked'), findsOneWidget);
+      expect(reminders.configs.every((c) => !c.enabled), isTrue);
+      await tearDownApp(tester);
+    });
+
+    testWidgets('logging, and deleting the only expense, update today', (
+      tester,
+    ) async {
+      final reminders = _FakeReminders(allow: true);
+      await seedCycle();
+      await launchWith(tester, reminders);
+      expect(reminders.logged.last, (DateTime.utc(2026, 12, 1), false));
+
+      await tester.tap(find.byKey(const Key('addExpense')));
+      await tester.pumpAndSettle();
+      await enterExpense(tester, '40');
+      await tester.pumpAndSettle();
+      expect(reminders.logged.last, (DateTime.utc(2026, 12, 1), true));
+
+      await tester.tap(find.byKey(const Key('quickAddUndo')));
+      await tester.pumpAndSettle();
+      expect(reminders.logged.last, (DateTime.utc(2026, 12, 1), false));
+      await tearDownApp(tester);
+    });
+  });
+}
+
+class _FakeReminders implements ReminderScheduler {
+  _FakeReminders({required this.allow});
+
+  final bool allow;
+  int permissionAsked = 0;
+  final configs =
+      <({bool enabled, int minuteOfDay, String title, String body})>[];
+  final logged = <(DateTime, bool)>[];
+
+  @override
+  Future<void> configure({
+    required bool enabled,
+    required int minuteOfDay,
+    required String title,
+    required String body,
+  }) async => configs.add((
+    enabled: enabled,
+    minuteOfDay: minuteOfDay,
+    title: title,
+    body: body,
+  ));
+
+  @override
+  Future<void> setLogged(DateTime day, bool logged) async =>
+      this.logged.add((day, logged));
+
+  @override
+  Future<bool> requestPermission() async {
+    permissionAsked++;
+    return allow;
+  }
 }
 
 class _FakeLaunchActions implements LaunchActions {

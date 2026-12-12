@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'core/db/app_database.dart';
 import 'core/db/drift_backup_service.dart';
 import 'core/launch/launch_actions.dart';
+import 'core/reminder/reminder_scheduler.dart';
 import 'core/settings/settings_store.dart';
 import 'features/budget/data/drift_budget_repository.dart';
 import 'features/settings/presentation/cubit/locale_cubit.dart';
@@ -18,6 +20,10 @@ Future<void> main() async {
       budgetRepository: DriftBudgetRepository(db),
       backupService: DriftBackupService(db),
       launchActions: PlatformLaunchActions(),
+      // Only Android has the reminder code.
+      reminderScheduler: defaultTargetPlatform == TargetPlatform.android
+          ? PlatformReminderScheduler()
+          : null,
       settingsStore: settings,
       locale: locale,
     ),

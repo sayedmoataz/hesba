@@ -821,4 +821,23 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get menuWhatIf => 'لو صرفت…';
+
+  @override
+  String get reminder => 'تذكير يومي';
+
+  @override
+  String get reminderHelp => 'بس في الأيام اللي مسجلتش فيها حاجة.';
+
+  @override
+  String get reminderTime => 'معاد التذكير';
+
+  @override
+  String get reminderDenied =>
+      'الإشعارات مقفولة لحسبة. افتحها من إعدادات الموبايل وجرب تاني.';
+
+  @override
+  String get reminderTitle => 'مسجلتش حاجة النهارده';
+
+  @override
+  String get reminderBody => 'مسجلتش أي مصروف النهارده. دوس عشان تضيف واحد.';
 }

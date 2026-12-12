@@ -566,5 +566,11 @@
   "whatIfTitle": "What if I spend…",
   "whatIfHint": "Nothing is saved until you tap Log it.",
   "whatIfLogIt": "Log it",
-  "menuWhatIf": "What if I spend…"
+  "menuWhatIf": "What if I spend…",
+  "reminder": "Daily reminder",
+  "reminderHelp": "Only on days you logged nothing.",
+  "reminderTime": "Reminder time",
+  "reminderDenied": "Notifications are blocked for Hesba. Allow them in the phone's settings, then try again.",
+  "reminderTitle": "Nothing logged today",
+  "reminderBody": "You haven't logged anything today. Tap to add an expense."
 }

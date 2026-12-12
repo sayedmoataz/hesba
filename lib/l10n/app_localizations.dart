@@ -1516,6 +1516,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What if I spend…'**
   String get menuWhatIf;
+
+  /// No description provided for @reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily reminder'**
+  String get reminder;
+
+  /// No description provided for @reminderHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on days you logged nothing.'**
+  String get reminderHelp;
+
+  /// No description provided for @reminderTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder time'**
+  String get reminderTime;
+
+  /// No description provided for @reminderDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are blocked for Hesba. Allow them in the phone\'s settings, then try again.'**
+  String get reminderDenied;
+
+  /// No description provided for @reminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged today'**
+  String get reminderTitle;
+
+  /// No description provided for @reminderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t logged anything today. Tap to add an expense.'**
+  String get reminderBody;
 }
 
 class _AppLocalizationsDelegate
