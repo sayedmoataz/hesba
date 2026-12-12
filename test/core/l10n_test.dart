@@ -13,25 +13,11 @@ void main() {
     expect(localizeDigits('1,250.50', 'en'), '1,250.50');
   });
 
-  test('Arabic day counts use the right plural form', () {
-    final ar = AppLocalizationsAr();
-    String days(int n) =>
-        ar.dailyAllowanceInfo(n, localizeDigits('$n', 'ar'), 'X');
-    expect(days(1), contains('يوم واحد'));
-    expect(days(2), contains('يومين'));
-    expect(days(5), contains('٥ أيام'));
-    expect(days(15), contains('١٥ يوم'));
-  });
-
-  test('English day counts', () {
-    final en = AppLocalizationsEn();
+  test('balance label names the start date', () {
     expect(
-      en.dailyAllowanceInfo(1, '1', '300 EGP'),
-      'Daily allowance 300 EGP · 1 day until salary',
+      AppLocalizationsEn().balanceOn('1 Dec 2026'),
+      'Money you had on 1 Dec 2026',
     );
-    expect(
-      en.uncoveredSpreadNote(3, '3', '50 EGP'),
-      '50 EGP is more than your savings. It will come out of the next 3 days.',
-    );
+    expect(AppLocalizationsAr().balanceOn('١ ديسمبر'), contains('١ ديسمبر'));
   });
 }

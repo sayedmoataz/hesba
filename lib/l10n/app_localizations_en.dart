@@ -27,19 +27,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tryAgain => 'Try again';
 
   @override
-  String get setupTitle => 'Set up your cycle';
+  String get saveError => 'Couldn\'t save. Try again.';
 
   @override
-  String get editCycleTitle => 'Edit cycle';
+  String get save => 'Save';
 
   @override
-  String get currentBalance => 'Current balance';
+  String get cancel => 'Cancel';
 
   @override
-  String get currentBalanceHelper => 'All the money you have right now';
+  String get delete => 'Delete';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get amountLabel => 'Amount';
+
+  @override
+  String get noteOptional => 'Note (optional)';
 
   @override
   String get invalidAmount => 'Enter a valid amount';
+
+  @override
+  String get notSet => 'Not set';
+
+  @override
+  String get setupTitle => 'Set up your cycle';
+
+  @override
+  String get newCycleTitle => 'Start a new cycle';
+
+  @override
+  String get startDate => 'Cycle start date';
+
+  @override
+  String startDateOverlap(String date) {
+    return 'The new cycle can\'t start before $date';
+  }
+
+  @override
+  String balanceOn(String date) {
+    return 'Money you had on $date';
+  }
+
+  @override
+  String get balanceHelper => 'Cash, bank and wallets together';
+
+  @override
+  String balanceHintRollover(String amount) {
+    return 'Before the salary you should have had $amount. Add the salary to it.';
+  }
 
   @override
   String get nextSalaryDate => 'Next salary date';
@@ -51,20 +90,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get salaryDateNotInFuture => 'The salary date must be after today';
 
   @override
-  String get notSet => 'Not set';
-
-  @override
   String get emergencyBuffer => 'Emergency buffer (optional)';
 
   @override
   String get emergencyBufferHelper => 'Money you never want to touch';
 
   @override
+  String get bufferSuggestedHelper =>
+      'Suggested: last buffer plus what was left';
+
+  @override
   String get billsTitle => 'Bills to pay before salary';
 
   @override
   String get billsHelper =>
-      'Rent, installments, subscriptions... Paid ones are not deducted.';
+      'Reserved from the first day until you mark them paid.';
 
   @override
   String get billInvalid => 'Every bill needs a name and an amount above zero';
@@ -73,80 +113,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addBill => 'Add a bill';
 
   @override
-  String get saveCycle => 'Save cycle';
-
-  @override
   String get billLabel => 'Bill';
 
   @override
-  String get amountLabel => 'Amount';
+  String get carriedOver => 'From last cycle';
 
   @override
-  String get alreadyPaid => 'Already paid';
+  String get startCycle => 'Start cycle';
 
   @override
-  String get remove => 'Remove';
+  String get cycleEndedTitle => 'Your salary day came';
 
   @override
-  String get editCycleTooltip => 'Edit cycle';
-
-  @override
-  String get expensesLoadError => 'Could not read your expenses.';
-
-  @override
-  String get addExpenseButton => 'Expense';
-
-  @override
-  String get cycleEndedHeadline => 'Salary day. Set up your new cycle.';
-
-  @override
-  String get nothingLeftHeadline => 'Nothing left to spend';
-
-  @override
-  String overBy(String amount) {
-    return 'Over by $amount';
+  String leftFromLastCycle(String amount) {
+    return 'Left from the last cycle: $amount';
   }
 
   @override
-  String get leftToSpendToday => 'Left to spend today';
-
-  @override
-  String dailyAllowanceInfo(int days, String daysText, String amount) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: 'Daily allowance $amount · $daysText days until salary',
-      one: 'Daily allowance $amount · 1 day until salary',
-    );
-    return '$_temp0';
+  String usedBufferLastCycle(String amount) {
+    return 'Last cycle used $amount of the emergency buffer';
   }
 
   @override
-  String get coveredBySavingsNote => 'The extra comes out of your savings pot.';
+  String get salaryNotReceived => 'Salary not received yet';
 
   @override
-  String uncoveredSpreadNote(int days, String daysText, String amount) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other:
-          '$amount is more than your savings. It will come out of the next $daysText days.',
-      one:
-          '$amount is more than your savings. It will come out of the next day.',
-    );
-    return '$_temp0';
-  }
+  String get salaryNotReceivedHelp =>
+      'Pick the new salary date. The current cycle goes on until then.';
 
   @override
-  String uncoveredNote(String amount) {
-    return '$amount is more than your savings.';
-  }
+  String get addMissedExpense => 'Add a missed expense';
 
   @override
-  String get savingsPot => 'Savings pot';
+  String get canSpendToday => 'You can spend today';
 
   @override
-  String get savingsPotSubtitle => 'Unspent allowance from earlier days';
+  String get dailyLabel => 'Daily';
+
+  @override
+  String get potLabel => 'Savings pot';
+
+  @override
+  String get daysLeftLabel => 'Days left';
 
   @override
   String get spentToday => 'Spent today';
@@ -155,31 +163,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nothingLoggedToday => 'Nothing logged today.';
 
   @override
-  String get cycleDetails => 'Cycle details';
+  String overspentNote(String amount) {
+    return 'You went over today\'s amount. From tomorrow your daily will be $amount.';
+  }
 
   @override
-  String get detailsBalance => 'Balance';
+  String get overspentLastDay => 'You went over today\'s amount.';
 
   @override
-  String get detailsUnpaidBills => 'Unpaid bills';
+  String get bufferWarning => 'You\'re spending your emergency buffer.';
 
   @override
-  String get detailsEmergencyBuffer => 'Emergency buffer';
+  String get addExpenseButton => 'Expense';
 
   @override
-  String get detailsFreeToSpend => 'Free to spend this cycle';
+  String get cycleMenu => 'Cycle';
+
+  @override
+  String get allExpenses => 'All expenses';
+
+  @override
+  String get changeSalaryDate => 'Change salary date';
+
+  @override
+  String get fixCycleSetup => 'Fix balance or buffer';
+
+  @override
+  String get fixCycleSetupHelp =>
+      'Only to fix a typo: the whole cycle is recalculated from the first day.';
+
+  @override
+  String get noExpensesYet => 'No expenses in this cycle yet.';
 
   @override
   String get logExpenseTitle => 'Log an expense';
 
   @override
-  String get noteOptional => 'Note (optional)';
+  String get editExpenseTitle => 'Edit expense';
 
   @override
-  String get save => 'Save';
+  String get expenseDate => 'Date';
 
   @override
   String get expenseAmountError => 'Enter an amount like 45 or 12.50';
+
+  @override
+  String get expenseDateError => 'Pick a day in this cycle, not in the future';
 
   @override
   String get language => 'Language';
@@ -204,4 +233,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get themeDark => 'Dark';
+
+  @override
+  String get today => 'Today';
 }

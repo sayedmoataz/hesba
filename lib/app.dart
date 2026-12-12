@@ -4,24 +4,27 @@ import 'package:material_ui/material_ui.dart';
 import 'core/l10n/l10n.dart';
 import 'core/settings/settings_store.dart';
 import 'core/theme/app_theme.dart';
-import 'features/allowance/domain/expense_repository.dart';
-import 'features/cycle/domain/cycle_repository.dart';
-import 'features/cycle/presentation/cubit/cycle_setup_cubit.dart';
-import 'features/cycle/presentation/pages/cycle_flow_page.dart';
+import 'features/budget/domain/budget_repository.dart';
+import 'features/budget/presentation/cubit/budget_cubit.dart';
+import 'features/budget/presentation/pages/budget_flow_page.dart';
 import 'features/settings/presentation/cubit/locale_cubit.dart';
 import 'features/settings/presentation/cubit/theme_cubit.dart';
 
 class HesbaApp extends StatelessWidget {
   const HesbaApp({
     super.key,
-    required this.cycleRepository,
-    required this.expenseRepository,
+    required this.budgetRepository,
+    this.clock,
+    this.refreshAtMidnight = true,
     this.settingsStore,
     this.locale = LocaleCubit.defaultLocale,
   });
 
-  final CycleRepository cycleRepository;
-  final ExpenseRepository expenseRepository;
+  final BudgetRepository budgetRepository;
+
+  /// Defaults to the real clock; tests pass a fixed one.
+  final DateTime Function()? clock;
+  final bool refreshAtMidnight;
 
   /// Saved preferences. Defaults to in-memory (nothing persists).
   final SettingsStore? settingsStore;
@@ -32,14 +35,17 @@ class HesbaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = settingsStore ?? InMemorySettingsStore();
-    return MultiRepositoryProvider(
-      providers: [
-        RepositoryProvider.value(value: cycleRepository),
-        RepositoryProvider.value(value: expenseRepository),
-      ],
+    return RepositoryProvider.value(
+      value: budgetRepository,
       child: MultiBlocProvider(
         providers: [
-          BlocProvider(create: (_) => CycleSetupCubit(cycleRepository)..load()),
+          BlocProvider(
+            create: (_) => BudgetCubit(
+              budgetRepository,
+              clock: clock,
+              refreshAtMidnight: refreshAtMidnight,
+            )..start(),
+          ),
           BlocProvider(create: (_) => ThemeCubit(store)..load()),
           BlocProvider(create: (_) => LocaleCubit(store, initial: locale)),
         ],
@@ -59,7 +65,7 @@ class HesbaApp extends StatelessWidget {
               theme: AppTheme.light,
               darkTheme: AppTheme.dark,
               themeMode: themeMode,
-              home: const CycleFlowPage(),
+              home: const BudgetFlowPage(),
             );
           },
         ),

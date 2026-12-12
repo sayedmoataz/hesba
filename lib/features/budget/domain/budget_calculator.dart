@@ -172,7 +172,9 @@ abstract final class BudgetCalculator {
   /// last day, every day is closed and [BudgetReplay.today] is null.
   ///
   /// Events before the start date count on the start day. Events after
-  /// [asOf], or after the cycle's last day, are ignored. If [asOf] is before
+  /// [asOf], or after the cycle's last day, are ignored, except a salary date
+  /// change made after the salary date ("salary not received yet"): it
+  /// extends the cycle from the old salary date. If [asOf] is before
   /// the start date, the start day is shown as today with no events.
   static BudgetReplay replay(
     BudgetCycle cycle,
@@ -201,7 +203,46 @@ abstract final class BudgetCalculator {
     var day = cycle.startDate;
     final firstOpenDay = today.isBefore(day) ? day : today;
 
-    while (day.isBefore(salaryDate) && !day.isAfter(firstOpenDay)) {
+    // Salary date changes applied early, when the salary didn't arrive on
+    // time (see below).
+    final appliedEarly = <int>{};
+
+    void changeSalaryDate(DateTime day, DateTime newSalaryDate, int spent) {
+      // The new date can't end the cycle before tomorrow.
+      final tomorrow = day.add(const Duration(days: 1));
+      salaryDate = newSalaryDate.isAfter(day) ? newSalaryDate : tomorrow;
+      final daysLeft = daysBetween(day, salaryDate);
+      // Today's spending so far is charged against the new daily.
+      final remainingAtStartOfDay = remaining() + spent;
+      if (pot >= 0) {
+        daily = _atLeastZero((remainingAtStartOfDay - pot) ~/ daysLeft);
+      } else {
+        daily = _atLeastZero(remainingAtStartOfDay ~/ daysLeft);
+        pot = 0;
+      }
+    }
+
+    while (true) {
+      if (!day.isBefore(salaryDate)) {
+        // The salary day came. If, by [asOf], the user said the salary hasn't
+        // arrived yet (a later salary date change), the cycle goes on from
+        // the old salary date. Otherwise it is over.
+        final pending = sorted
+            .skip(index)
+            .whereType<SalaryDateChangedEvent>()
+            .where(
+              (e) =>
+                  !appliedEarly.contains(e.id) &&
+                  !e.day.isAfter(today) &&
+                  e.newSalaryDate.isAfter(day),
+            );
+        final change = pending.firstOrNull;
+        if (change == null) break;
+        appliedEarly.add(change.id);
+        changeSalaryDate(day, change.newSalaryDate, 0);
+      }
+      if (day.isAfter(firstOpenDay)) break;
+
       var spent = 0;
 
       // Apply this day's events. Events before the start date land here too.
@@ -209,6 +250,7 @@ abstract final class BudgetCalculator {
           !sorted[index].day.isAfter(day) &&
           !sorted[index].day.isAfter(today)) {
         final event = sorted[index++];
+        if (appliedEarly.contains(event.id)) continue;
         switch (event) {
           case ExpenseEvent(:final amount):
             spent += amount;
@@ -238,18 +280,7 @@ abstract final class BudgetCalculator {
             pot += actualBalance - balance;
             balance = actualBalance;
           case SalaryDateChangedEvent(:final newSalaryDate):
-            // The new date can't end the cycle before today.
-            final tomorrow = day.add(const Duration(days: 1));
-            salaryDate = newSalaryDate.isAfter(day) ? newSalaryDate : tomorrow;
-            final daysLeft = daysBetween(day, salaryDate);
-            // Today's spending so far is charged against the new daily.
-            final remainingAtStartOfDay = remaining() + spent;
-            if (pot >= 0) {
-              daily = _atLeastZero((remainingAtStartOfDay - pot) ~/ daysLeft);
-            } else {
-              daily = _atLeastZero(remainingAtStartOfDay ~/ daysLeft);
-              pot = 0;
-            }
+            changeSalaryDate(day, newSalaryDate, spent);
         }
       }
 

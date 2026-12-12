@@ -482,6 +482,50 @@ void main() {
       expect(r.today!.daily, 730000 ~/ 24);
     });
 
+    test('salary not received yet: extends the cycle from the old date', () {
+      final events = <BudgetEvent>[
+        spend(800000 - 40000, dec(1)), // leaves 40000; pot negative
+        SalaryDateChangedEvent(
+          id: nextId(),
+          at: dec(23),
+          newSalaryDate: dec(25),
+        ),
+      ];
+      // On Dec 22, before saying anything, the cycle looks finished.
+      expect(
+        replay(cycle20(), events.take(1).toList(), asOf: dec(22)).isFinished,
+        isTrue,
+      );
+
+      final r = replay(cycle20(), events, asOf: dec(23));
+      expect(r.isFinished, isFalse);
+      expect(r.salaryDate, DateTime.utc(2026, 12, 25));
+      // Dec 21 and 22 are days of the old cycle now; Dec 23 is today.
+      expect(r.closedDays.last.date, DateTime.utc(2026, 12, 22));
+      expect(r.today!.daysLeft, 2);
+      expect(
+        r.today!.remaining,
+        40000 - r.closedDays.skip(20).fold<int>(0, (s, d) => s + d.spent),
+      );
+    });
+
+    test('expenses on the extra days count against the old cycle', () {
+      final r = replay(cycle20(), [
+        spend(5000, dec(21, 10)),
+        SalaryDateChangedEvent(
+          id: nextId(),
+          at: dec(22),
+          newSalaryDate: dec(24),
+        ),
+      ], asOf: dec(22));
+      // Pot after Dec 20 is 19 * 40000 + 40000 = 800000 (nothing spent).
+      // On Dec 21 the plan is re-split keeping the pot: 0 / 3 days = 0.
+      expect(r.closedDays.last.date, DateTime.utc(2026, 12, 21));
+      expect(r.closedDays.last.spent, 5000);
+      expect(r.today!.pot, 800000 - 5000);
+      expect(r.today!.remaining, 795000);
+    });
+
     test('moving the salary earlier shortens the cycle', () {
       final r = replay(cycle20(), [
         SalaryDateChangedEvent(id: nextId(), at: dec(3), newSalaryDate: dec(6)),
