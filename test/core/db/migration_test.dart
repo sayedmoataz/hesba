@@ -11,11 +11,11 @@ void main() {
 
   setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
 
-  for (final from in [1, 2, 3, 4, 5, 6, 7]) {
-    test('upgrades from v$from to v8 with the expected schema', () async {
+  for (final from in [1, 2, 3, 4, 5, 6, 7, 8]) {
+    test('upgrades from v$from to v9 with the expected schema', () async {
       final schema = await verifier.schemaAt(from);
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 8);
+      await verifier.migrateAndValidate(db, 9);
       await db.close();
     });
   }
@@ -139,6 +139,37 @@ void main() {
       isNull,
     );
     expect(await db.select(db.scheduleOverrides).get(), isEmpty);
+    await db.close();
+  });
+
+  test('v8 to v9 seeds the categories and keeps expenses', () async {
+    final schema = await verifier.schemaAt(8);
+    final old = schema.rawDatabase;
+    old.execute(
+      'INSERT INTO budget_cycles (id, start_date, salary_date, '
+      'opening_balance, emergency_buffer) '
+      'VALUES (1, 1796083200, 1797811200, 1000000, 0)',
+    );
+    old.execute(
+      "INSERT INTO budget_events (id, cycle_id, kind, at, amount, note) "
+      "VALUES (1, 1, 'expense', 1796090000, 2500, 'Latte')",
+    );
+
+    final db = AppDatabase(schema.newConnection());
+    final categories = await (db.select(
+      db.expenseCategories,
+    )..orderBy([(t) => OrderingTerm.asc(t.position)])).get();
+    expect(categories.map((c) => c.preset), [
+      'coffee',
+      'transport',
+      'food',
+      'home',
+    ]);
+    expect(categories.map((c) => c.name), everyElement(isNull));
+    expect(categories.map((c) => c.usualAmount), everyElement(isNull));
+    final event = await db.select(db.budgetEvents).getSingle();
+    expect((event.amount, event.note, event.categoryId), (2500, 'Latte', null));
+    expect(await db.select(db.categoryReminders).get(), isEmpty);
     await db.close();
   });
 }

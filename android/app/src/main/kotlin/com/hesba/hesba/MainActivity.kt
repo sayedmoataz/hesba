@@ -15,7 +15,8 @@ import io.flutter.plugin.common.MethodChannel
  * - hesba/launch: app shortcut and reminder taps ("Add expense"). The
  *   launch that started the app is taken once with takeLaunchAction, later
  *   ones arrive as launchAction calls.
- * - hesba/reminder: the end-of-day reminder (see [Reminders]).
+ * - hesba/reminder: the end-of-day reminder (see [Reminders]) and the
+ *   category reminders (see [CategoryReminders]).
  * - hesba/widget: what the home screen widget shows (see [HesbaWidget]).
  */
 class MainActivity : FlutterActivity() {
@@ -59,6 +60,21 @@ class MainActivity : FlutterActivity() {
                         applicationContext,
                         call.argument<String>("day") ?: "",
                         call.argument<Boolean>("logged") ?: false,
+                    )
+                    result.success(null)
+                }
+                "configureCategories" -> {
+                    CategoryReminders.configure(
+                        applicationContext,
+                        call.argument<List<Map<String, Any?>>>("alarms") ?: emptyList(),
+                    )
+                    result.success(null)
+                }
+                "setLoggedCategories" -> {
+                    CategoryReminders.setLogged(
+                        applicationContext,
+                        call.argument<String>("day") ?: "",
+                        call.argument<List<Int>>("categoryIds") ?: emptyList(),
                     )
                     result.success(null)
                 }
@@ -111,8 +127,12 @@ class MainActivity : FlutterActivity() {
         if (ch == null) pending = action else ch.invokeMethod("launchAction", action)
     }
 
-    private fun actionOf(intent: Intent?): String? =
-        if (intent?.action == QUICK_ADD) "quickAdd" else null
+    /** "quickAdd", or "quickAdd:<id>" from a category reminder. */
+    private fun actionOf(intent: Intent?): String? {
+        if (intent?.action != QUICK_ADD) return null
+        val category = intent.getIntExtra(CategoryReminders.EXTRA_CATEGORY, -1)
+        return if (category > 0) "quickAdd:$category" else "quickAdd"
+    }
 
     companion object {
         const val QUICK_ADD = "com.hesba.hesba.QUICK_ADD"

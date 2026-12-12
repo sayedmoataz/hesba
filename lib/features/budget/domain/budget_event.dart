@@ -22,10 +22,14 @@ class ExpenseEvent extends BudgetEvent {
     required super.at,
     required this.amount,
     this.note,
+    this.categoryId,
   }) : assert(amount >= 0);
 
   final int amount;
   final String? note;
+
+  /// What it was for; optional.
+  final int? categoryId;
 }
 
 /// A reserved commitment was paid. If [paidAmount] differs from what was
@@ -136,11 +140,15 @@ class CardPurchaseEvent extends BudgetEvent {
     required this.cardId,
     required this.amount,
     this.note,
+    this.categoryId,
   }) : assert(amount >= 0);
 
   final int cardId;
   final int amount;
   final String? note;
+
+  /// What it was for; optional.
+  final int? categoryId;
 }
 
 /// Money paid to a card. Not an expense: cash and the card's due both go

@@ -1,6 +1,7 @@
 import 'budget_calculator.dart';
 import 'budget_cycle.dart';
 import 'budget_event.dart';
+import 'category.dart';
 import 'cycle_rollover.dart';
 import 'expense_date_rule.dart';
 import 'json_import.dart';
@@ -178,6 +179,10 @@ enum BudgetStorageError {
   /// A card installment month: the bank charges it whatever the cycle
   /// says, so it can't be removed, skipped or re-priced.
   paidThroughCard,
+
+  /// A category name that is empty or too long, a missing or deleted
+  /// category, or a reminder time or weekdays out of range.
+  invalidCategory,
 }
 
 class BudgetStorageException implements Exception {
@@ -247,6 +252,7 @@ abstract interface class BudgetRepository {
     required int amount,
     required DateTime at,
     String? note,
+    int? categoryId,
   });
 
   Future<void> updateExpense(
@@ -254,6 +260,7 @@ abstract interface class BudgetRepository {
     required int amount,
     required DateTime at,
     String? note,
+    int? categoryId,
   });
 
   Future<void> deleteExpense(int id);
@@ -405,7 +412,40 @@ abstract interface class BudgetRepository {
     required int amount,
     required DateTime at,
     String? note,
+    int? categoryId,
   });
+
+  // -------------------------------------------------------------- categories
+
+  /// Every category, archived ones too, in their order.
+  Future<List<ExpenseCategory>> loadCategories();
+
+  /// Throws [BudgetStorageException] with invalidCategory for an empty or too
+  /// long [name].
+  Future<int> addCategory({required String name, int? usualAmount});
+
+  /// A null [name] keeps a preset's own (translated) name.
+  Future<void> updateCategory(int id, {String? name, int? usualAmount});
+
+  /// Archives the category and deletes its reminders.
+  Future<void> deleteCategory(int id);
+
+  Future<List<CategoryReminder>> loadCategoryReminders();
+
+  Future<int> addCategoryReminder({
+    required int categoryId,
+    required int minuteOfDay,
+    required int weekdays,
+  });
+
+  Future<void> updateCategoryReminder(
+    int id, {
+    required int categoryId,
+    required int minuteOfDay,
+    required int weekdays,
+  });
+
+  Future<void> deleteCategoryReminder(int id);
 
   /// Pays part or all of what the card is owed now.
   Future<int> payCard({

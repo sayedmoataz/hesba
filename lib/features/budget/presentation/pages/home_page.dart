@@ -7,6 +7,7 @@ import '../../../settings/presentation/pages/settings_page.dart';
 import '../../domain/budget_calculator.dart';
 import '../../domain/budget_event.dart';
 import '../cubit/budget_cubit.dart';
+import '../widgets/category_name.dart';
 import '../widgets/expense_actions.dart';
 import '../../domain/budget_repository.dart';
 import '../../domain/recurring.dart';
@@ -463,6 +464,7 @@ class ExpenseTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final e = expense;
+    final details = [?categoryLabel(context, e.categoryId), ?e.note];
     return Dismissible(
       key: ValueKey('expense-${e.id}'),
       direction: DismissDirection.endToStart,
@@ -477,7 +479,7 @@ class ExpenseTile extends StatelessWidget {
         contentPadding: EdgeInsets.zero,
         onTap: () => openExpenseSheet(context, existing: e),
         title: Text(context.money(e.amount)),
-        subtitle: e.note == null ? null : Text(e.note!),
+        subtitle: details.isEmpty ? null : Text(details.join(' · ')),
         trailing: Text(TimeOfDay.fromDateTime(e.at).format(context)),
       ),
     );

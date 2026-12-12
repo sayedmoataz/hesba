@@ -7,6 +7,7 @@ import '../../../../core/widgets/money_field.dart';
 import '../../domain/budget_event.dart';
 import '../../domain/expense_date_rule.dart';
 import '../../domain/spend_preview.dart';
+import 'category_chips.dart';
 import 'day_slot_field.dart';
 import 'spend_preview_panel.dart';
 
@@ -18,6 +19,7 @@ typedef SaveExpense = Future<ExpenseDateError?> Function(
   String? note,
   int? slot,
   int? cardId,
+  int? categoryId,
 );
 
 /// A card the expense can be paid with.
@@ -56,6 +58,7 @@ Future<void> showExpenseSheet(
   required SaveExpense onSave,
   Future<void> Function()? onDelete,
   List<CardChoice> cards = const [],
+  List<CategoryChoice> categories = const [],
   PreviewSpend? preview,
 }) {
   return showModalBottomSheet<void>(
@@ -72,6 +75,7 @@ Future<void> showExpenseSheet(
           onSave: onSave,
           onDelete: onDelete,
           cards: cards,
+          categories: categories,
           preview: preview,
         ),
       ),
@@ -86,10 +90,12 @@ class _ExpenseForm extends StatefulWidget {
     required this.onSave,
     required this.onDelete,
     this.cards = const [],
+    this.categories = const [],
     this.preview,
   });
 
   final PreviewSpend? preview;
+  final List<CategoryChoice> categories;
   final ExpenseEvent? existing;
 
   /// Offered for a new expense: cash or one of these cards.
@@ -110,6 +116,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
 
   /// Null: cash.
   int? _cardId;
+  late int? _categoryId = widget.existing?.categoryId;
   String? _amountError;
   String? _dateError;
   bool _slotMissing = false;
@@ -168,6 +175,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
       _note.text,
       needsSlot ? _slot : null,
       _cardId,
+      _categoryId,
     );
     if (!mounted) return;
     if (error != null) {
@@ -228,6 +236,14 @@ class _ExpenseFormState extends State<_ExpenseForm> {
                   DropdownMenuItem(value: c.id, child: Text(c.name)),
               ],
               onChanged: (v) => setState(() => _cardId = v),
+            ),
+          ],
+          if (widget.categories.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            CategoryChips(
+              categories: widget.categories,
+              selected: _categoryId,
+              onChanged: (c) => setState(() => _categoryId = c?.id),
             ),
           ],
           const SizedBox(height: 12),

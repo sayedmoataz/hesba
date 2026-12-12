@@ -138,6 +138,39 @@ class ScheduleOverrides extends Table {
   Set<Column<Object>> get primaryKey => {templateId, slot};
 }
 
+/// What an expense was for (v9). The four presets are seeded with [preset]
+/// set and no [name], so they show in the app's language until renamed.
+/// Deleting one archives it: past expenses keep their label.
+@DataClassName('ExpenseCategoryRow')
+class ExpenseCategories extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// coffee, transport, food or home for the seeded ones.
+  TextColumn get preset => text().nullable().unique()();
+  TextColumn get name => text().nullable().withLength(min: 1, max: 40)();
+
+  /// Prefilled in quick add when the category is picked.
+  IntColumn get usualAmount => integer().nullable().check(
+    const CustomExpression<bool>('usual_amount IS NULL OR usual_amount > 0'),
+  )();
+  IntColumn get position => integer().withDefault(const Constant(0))();
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+}
+
+/// A reminder to log one category, at [minuteOfDay] (local time) on the
+/// [weekdays] set (bit 0 Monday to bit 6 Sunday) (v9).
+@DataClassName('CategoryReminderRow')
+class CategoryReminders extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get categoryId => integer().references(ExpenseCategories, #id)();
+  IntColumn get minuteOfDay => integer().check(
+    const CustomExpression<bool>('minute_of_day BETWEEN 0 AND 1439'),
+  )();
+  IntColumn get weekdays => integer().check(
+    const CustomExpression<bool>('weekdays BETWEEN 1 AND 127'),
+  )();
+}
+
 /// Commitments of a cycle. Never deleted: removal is a dated event.
 @DataClassName('BudgetCommitmentRow')
 class BudgetCommitments extends Table {
@@ -221,6 +254,10 @@ class BudgetEvents extends Table {
 
   /// Card purchases and payments (v6).
   IntColumn get cardId => integer().nullable().references(CreditCards, #id)();
+
+  /// Expenses and card purchases: what it was for (v9).
+  IntColumn get categoryId =>
+      integer().nullable().references(ExpenseCategories, #id)();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -232,6 +269,8 @@ class BudgetEvents extends Table {
     StandalonePayouts,
     ScheduleOverrides,
     CreditCards,
+    ExpenseCategories,
+    CategoryReminders,
     CycleCardDues,
     BudgetCommitments,
     BudgetEvents,
@@ -242,11 +281,14 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'hesba'));
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) => m.createAll(),
+    onCreate: (m) async {
+      await m.createAll();
+      await _seedCategories();
+    },
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.createTable(appSettings);
       if (from < 3) {
@@ -306,9 +348,31 @@ class AppDatabase extends _$AppDatabase {
       if (from >= 5 && from < 8) {
         await m.addColumn(standalonePayouts, standalonePayouts.templateId);
       }
+      if (from < 9) {
+        await m.createTable(expenseCategories);
+        await m.createTable(categoryReminders);
+        await _seedCategories();
+      }
+      if (from >= 3 && from < 9) {
+        await m.addColumn(budgetEvents, budgetEvents.categoryId);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  /// The starting categories, in this order.
+  static const presetCategories = ['coffee', 'transport', 'food', 'home'];
+
+  Future<void> _seedCategories() async {
+    for (final (i, preset) in presetCategories.indexed) {
+      await into(expenseCategories).insert(
+        ExpenseCategoriesCompanion.insert(
+          preset: Value(preset),
+          position: Value(i),
+        ),
+      );
+    }
+  }
 }

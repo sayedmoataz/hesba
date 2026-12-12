@@ -1484,6 +1484,17 @@ class _FakeReminders implements ReminderScheduler {
   Future<void> setLogged(DateTime day, bool logged) async =>
       this.logged.add((day, logged));
 
+  final alarms = <List<CategoryAlarm>>[];
+  final loggedCategories = <(DateTime, Set<int>)>[];
+
+  @override
+  Future<void> configureCategories(List<CategoryAlarm> alarms) async =>
+      this.alarms.add(alarms);
+
+  @override
+  Future<void> setLoggedCategories(DateTime day, Set<int> categoryIds) async =>
+      loggedCategories.add((day, categoryIds));
+
   @override
   Future<bool> requestPermission() async {
     permissionAsked++;

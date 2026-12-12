@@ -74,6 +74,41 @@ void main() {
     expect(car.alreadyPaid, 3);
   });
 
+  test('a backup from schema v8 restores on the current schema', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final text = File('test/fixtures/backup_v8.json').readAsStringSync();
+    await DriftBackupService(db).restore(text);
+
+    final repo = DriftBudgetRepository(db, clock: () => DateTime(2026, 12, 12));
+    final r = (await repo.loadAll()).first.replay(DateTime(2026, 12, 12, 12));
+    expect(r.balance, 4173000);
+    expect(r.today!.canSpend, 1154661);
+    expect(r.cardDues, {1: 250000, 2: -20000});
+    expect(r.reservedCommitments, 670000);
+    expect(r.emergencyBuffer, 1230000);
+    // 7A data: a moved and re-priced row, a row paid outside, a link.
+    final s = await repo.loadRecurring();
+    final o = s.overrides.single;
+    expect(
+      (o.templateId, o.slot, o.amount, o.dueDate),
+      (7, DateTime.utc(2027, 1), 120000, DateTime.utc(2027, 2, 20)),
+    );
+    expect(
+      s.occurrences.where((x) => x.templateId == 5 && x.paidOutside),
+      hasLength(1),
+    );
+    expect(s.linkedPayout(1)?.id, 1);
+    // v9 seeds the categories when upgrading.
+    final categories = await repo.loadCategories();
+    expect(categories.map((c) => c.preset), [
+      'coffee',
+      'transport',
+      'food',
+      'home',
+    ]);
+  });
+
   test('every schema since v6 is recorded for restoring', () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);

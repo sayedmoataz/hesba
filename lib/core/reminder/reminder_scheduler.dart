@@ -17,8 +17,61 @@ abstract interface class ReminderScheduler {
   /// Whether [day] (today) has an expense or card purchase.
   Future<void> setLogged(DateTime day, bool logged);
 
+  /// Replaces the category reminders. Each goes off at its time on its
+  /// weekdays unless its category was logged that day.
+  Future<void> configureCategories(List<CategoryAlarm> alarms);
+
+  /// The categories logged on [day] (today).
+  Future<void> setLoggedCategories(DateTime day, Set<int> categoryIds);
+
   /// Asks for permission to show notifications; true when allowed.
   Future<bool> requestPermission();
+}
+
+/// One category reminder as the device shows it, in the app's language.
+class CategoryAlarm {
+  const CategoryAlarm({
+    required this.id,
+    required this.categoryId,
+    required this.minuteOfDay,
+    required this.weekdays,
+    required this.title,
+    required this.body,
+  });
+
+  final int id;
+  final int categoryId;
+
+  /// Local time, minutes after midnight.
+  final int minuteOfDay;
+
+  /// Bit 0 Monday to bit 6 Sunday.
+  final int weekdays;
+  final String title;
+  final String body;
+
+  Map<String, Object> toMap() => {
+    'id': id,
+    'categoryId': categoryId,
+    'minuteOfDay': minuteOfDay,
+    'weekdays': weekdays,
+    'title': title,
+    'body': body,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is CategoryAlarm &&
+      other.id == id &&
+      other.categoryId == categoryId &&
+      other.minuteOfDay == minuteOfDay &&
+      other.weekdays == weekdays &&
+      other.title == title &&
+      other.body == body;
+
+  @override
+  int get hashCode =>
+      Object.hash(id, categoryId, minuteOfDay, weekdays, title, body);
 }
 
 /// [ReminderScheduler] backed by the Android code in MainActivity
@@ -58,6 +111,19 @@ class PlatformReminderScheduler implements ReminderScheduler {
   @override
   Future<void> setLogged(DateTime day, bool logged) =>
       _call<void>('setLogged', {'day': _day(day), 'logged': logged});
+
+  @override
+  Future<void> configureCategories(List<CategoryAlarm> alarms) =>
+      _call<void>('configureCategories', {
+        'alarms': [for (final a in alarms) a.toMap()],
+      });
+
+  @override
+  Future<void> setLoggedCategories(DateTime day, Set<int> categoryIds) =>
+      _call<void>('setLoggedCategories', {
+        'day': _day(day),
+        'categoryIds': categoryIds.toList()..sort(),
+      });
 
   @override
   Future<bool> requestPermission() async =>

@@ -7,7 +7,8 @@ import '../../../../core/launch/launch_actions.dart';
 import 'expense_actions.dart';
 
 /// Opens quick add when the app is launched from its "Add expense"
-/// shortcut. Wraps the home page, so it only acts while a cycle runs.
+/// shortcut, the widget or a reminder (a category reminder picks its
+/// category). Wraps the home page, so it only acts while a cycle runs.
 class LaunchActionHandler extends StatefulWidget {
   const LaunchActionHandler({super.key, required this.child});
 
@@ -35,14 +36,11 @@ class _LaunchActionHandlerState extends State<LaunchActionHandler> {
 
   Future<void> _handle(LaunchAction action) async {
     if (!mounted || _open) return;
-    switch (action) {
-      case LaunchAction.quickAdd:
-        _open = true;
-        // Close whatever sheet or page is on top of home first.
-        Navigator.of(context).popUntil((route) => route.isFirst);
-        await openQuickAdd(context);
-        _open = false;
-    }
+    _open = true;
+    // Close whatever sheet or page is on top of home first.
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    await openQuickAdd(context, categoryId: action.categoryId);
+    _open = false;
   }
 
   @override

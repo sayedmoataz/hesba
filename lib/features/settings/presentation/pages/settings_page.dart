@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/backup/backup_service.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../budget/presentation/cubit/budget_cubit.dart';
+import '../../../budget/presentation/pages/categories_page.dart';
+import '../../../budget/presentation/cubit/category_cubit.dart';
 import '../cubit/locale_cubit.dart';
 import '../cubit/reminder_cubit.dart';
 import '../cubit/theme_cubit.dart';
@@ -67,6 +69,15 @@ class SettingsPage extends StatelessWidget {
               selected: {locale.languageCode},
               onSelectionChanged: (s) =>
                   context.read<LocaleCubit>().setLocale(Locale(s.first)),
+            ),
+            const SizedBox(height: 16),
+            ListTile(
+              key: const Key('openCategories'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.label_outline),
+              title: Text(l10n.categoriesAndReminders),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(CategoriesPage.route()),
             ),
             if (context.read<ReminderCubit>().available)
               const _ReminderSection(),
@@ -197,11 +208,13 @@ class _BackupSectionState extends State<_BackupSection> {
     if (ok != true || !mounted) return;
     setState(() => _busy = true);
     final budget = context.read<BudgetCubit>();
+    final categories = context.read<CategoryCubit>();
     final theme = context.read<ThemeCubit>();
     final locale = context.read<LocaleCubit>();
     try {
       await widget.backup.restore(text);
       budget.start();
+      await categories.load();
       await theme.reload();
       await locale.reload();
       if (mounted) _show(context.l10n.backupRestored);

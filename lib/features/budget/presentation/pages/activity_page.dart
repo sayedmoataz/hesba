@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../domain/budget_event.dart';
 import '../cubit/budget_cubit.dart';
+import '../widgets/category_name.dart';
 import '../widgets/expense_actions.dart';
 
 /// Everything that happened in the active cycle, newest day first.
@@ -153,6 +154,12 @@ class _ActivityTile extends StatelessWidget {
         null,
       ),
     };
+    final category = categoryLabel(context, switch (e) {
+      ExpenseEvent(:final categoryId) => categoryId,
+      CardPurchaseEvent(:final categoryId) => categoryId,
+      _ => null,
+    });
+    final time = TimeOfDay.fromDateTime(e.at).format(context);
     final deletable =
         e is ExpenseEvent ||
         e is CommitmentPaidEvent ||
@@ -166,7 +173,7 @@ class _ActivityTile extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       leading: Icon(icon),
       title: Text(label),
-      subtitle: Text(TimeOfDay.fromDateTime(e.at).format(context)),
+      subtitle: Text(category == null ? time : '$time · $category'),
       trailing: amount == null ? null : Text(amount),
       onTap: e is ExpenseEvent
           ? () => openExpenseSheet(context, existing: e)
