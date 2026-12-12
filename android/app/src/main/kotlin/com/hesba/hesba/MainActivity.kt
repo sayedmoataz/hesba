@@ -16,6 +16,7 @@ import io.flutter.plugin.common.MethodChannel
  *   launch that started the app is taken once with takeLaunchAction, later
  *   ones arrive as launchAction calls.
  * - hesba/reminder: the end-of-day reminder (see [Reminders]).
+ * - hesba/widget: what the home screen widget shows (see [HesbaWidget]).
  */
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
@@ -65,6 +66,14 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(messenger, WIDGET_CHANNEL).setMethodCallHandler { call, result ->
+            if (call.method == "update") {
+                HesbaWidget.save(applicationContext, call.argument<String>("snapshot") ?: "")
+                result.success(null)
+            } else {
+                result.notImplemented()
+            }
+        }
     }
 
     private fun notificationsEnabled(): Boolean =
@@ -109,6 +118,7 @@ class MainActivity : FlutterActivity() {
         const val QUICK_ADD = "com.hesba.hesba.QUICK_ADD"
         private const val LAUNCH_CHANNEL = "hesba/launch"
         private const val REMINDER_CHANNEL = "hesba/reminder"
+        private const val WIDGET_CHANNEL = "hesba/widget"
         private const val PERMISSION_REQUEST = 7001
     }
 }

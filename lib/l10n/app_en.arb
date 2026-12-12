@@ -572,5 +572,16 @@
   "reminderTime": "Reminder time",
   "reminderDenied": "Notifications are blocked for Hesba. Allow them in the phone's settings, then try again.",
   "reminderTitle": "Nothing logged today",
-  "reminderBody": "You haven't logged anything today. Tap to add an expense."
+  "reminderBody": "You haven't logged anything today. Tap to add an expense.",
+  "widgetSetUp": "Tap to set up your cycle",
+  "widgetSalaryDay": "Salary day: tap to start the new cycle",
+  "widgetUsingBuffer": "Using the emergency buffer",
+  "widgetDaysLeft": "{count} days left",
+  "@widgetDaysLeft": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  }
 }
