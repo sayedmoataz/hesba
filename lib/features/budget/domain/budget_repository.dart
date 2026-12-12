@@ -72,6 +72,12 @@ enum BudgetStorageError {
   /// Amounts can't be negative.
   negativeAmount,
 
+  /// Payments and income must be above zero.
+  zeroAmount,
+
+  /// Only expenses, payments, income and corrections can be deleted.
+  notDeletable,
+
   /// A new cycle must start on or after the previous one's salary date.
   overlapsPreviousCycle,
 
@@ -151,6 +157,12 @@ abstract interface class BudgetRepository {
 
   Future<void> deleteExpense(int id);
 
+  /// Deletes an expense, payment, income or correction of the active cycle.
+  /// Deleting a payment makes the bill unpaid again.
+  Future<void> deleteEntry(int id);
+
+  /// Throws [ExpenseDateException] unless [at] is inside the active cycle,
+  /// not in the future, and not before the bill was added.
   Future<int> payCommitment(
     int commitmentId, {
     required int paidAmount,
@@ -169,6 +181,8 @@ abstract interface class BudgetRepository {
   /// The row is kept so earlier days replay the same.
   Future<int> removeCommitment(int commitmentId, {required DateTime at});
 
+  /// Throws [ExpenseDateException] unless [at] is inside the active cycle
+  /// and not in the future.
   Future<int> addIncome({
     required int amount,
     required IncomeMode mode,

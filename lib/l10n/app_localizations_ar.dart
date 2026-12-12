@@ -178,9 +178,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cycleMenu => 'الدورة';
 
   @override
-  String get allExpenses => 'كل المصاريف';
-
-  @override
   String get changeSalaryDate => 'غيّر ميعاد المرتب';
 
   @override
@@ -189,9 +186,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get fixCycleSetupHelp =>
       'للتصحيح بس لو كتبت غلط: الدورة كلها هتتحسب من أول يوم.';
-
-  @override
-  String get noExpensesYet => 'مفيش مصاريف في الدورة دي لسه.';
 
   @override
   String get logExpenseTitle => 'سجّل مصروف';
@@ -234,4 +228,127 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get today => 'النهارده';
+
+  @override
+  String get bills => 'الالتزامات';
+
+  @override
+  String get noUnpaidBills => 'مفيش التزامات مستنية الدفع.';
+
+  @override
+  String get pay => 'ادفع';
+
+  @override
+  String payBillTitle(String title) {
+    return 'ادفع $title';
+  }
+
+  @override
+  String get paidAmount => 'المبلغ اللي اتدفع';
+
+  @override
+  String reservedHint(String amount) {
+    return 'المحجوز: $amount. أي فرق هيروح للحصالة أو يتسحب منها.';
+  }
+
+  @override
+  String get addBillHelp => 'المبلغ هيتحجز من الحصالة النهارده.';
+
+  @override
+  String removeBillTitle(String title) {
+    return 'تشيل $title؟';
+  }
+
+  @override
+  String get removeBillHelp => 'الفلوس المحجوزة هترجع للحصالة النهارده.';
+
+  @override
+  String get extraIncome => 'دخل إضافي';
+
+  @override
+  String get incomeAddToPot => 'حطه في الحصالة';
+
+  @override
+  String get incomeSpread => 'وزّعه على الأيام الباقية';
+
+  @override
+  String get incomeSpreadHelp => 'النهارده محسوب من الأيام.';
+
+  @override
+  String get correctBalance => 'صحّح الرصيد';
+
+  @override
+  String expectedBalance(String amount) {
+    return 'حسب الحسبة المفروض معاك $amount.';
+  }
+
+  @override
+  String get moneyYouHaveNow => 'الفلوس اللي معاك دلوقتي';
+
+  @override
+  String get correctionHelp => 'الفرق هيروح للحصالة أو يتسحب منها.';
+
+  @override
+  String get correctionQuestion => 'اليوم ده فيه تصحيح للرصيد. ده حصل امتى؟';
+
+  @override
+  String beforeCorrection(String time) {
+    return 'قبل التصحيح اللي الساعة $time';
+  }
+
+  @override
+  String afterCorrection(String time) {
+    return 'بعد التصحيح اللي الساعة $time';
+  }
+
+  @override
+  String betweenCorrections(String from, String to) {
+    return 'بين تصحيح الساعة $from وتصحيح الساعة $to';
+  }
+
+  @override
+  String get pickCorrectionSlot => 'اختار واحدة';
+
+  @override
+  String get billDateError => 'ما ينفعش تدفع الالتزام قبل ما تضيفه';
+
+  @override
+  String get amountAboveZero => 'اكتب مبلغ أكبر من صفر';
+
+  @override
+  String get activity => 'الحركات';
+
+  @override
+  String get noActivityYet => 'مفيش حاجة في الدورة دي لسه.';
+
+  @override
+  String activityPaid(String title) {
+    return 'دفعت $title';
+  }
+
+  @override
+  String get activityIncomePot => 'دخل إضافي، للحصالة';
+
+  @override
+  String get activityIncomeSpread => 'دخل إضافي، متوزع على الأيام';
+
+  @override
+  String activityCorrection(String amount) {
+    return 'الرصيد اتصحح لـ $amount';
+  }
+
+  @override
+  String activityBillAdded(String title) {
+    return 'ضفت التزام $title';
+  }
+
+  @override
+  String activityBillRemoved(String title) {
+    return 'شلت التزام $title';
+  }
+
+  @override
+  String activitySalaryDate(String date) {
+    return 'ميعاد المرتب اتغير لـ $date';
+  }
 }

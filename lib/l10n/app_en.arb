@@ -105,11 +105,9 @@
   "bufferWarning": "You're spending your emergency buffer.",
   "addExpenseButton": "Expense",
   "cycleMenu": "Cycle",
-  "allExpenses": "All expenses",
   "changeSalaryDate": "Change salary date",
   "fixCycleSetup": "Fix balance or buffer",
   "fixCycleSetupHelp": "Only to fix a typo: the whole cycle is recalculated from the first day.",
-  "noExpensesYet": "No expenses in this cycle yet.",
   "logExpenseTitle": "Log an expense",
   "editExpenseTitle": "Edit expense",
   "expenseDate": "Date",
@@ -123,5 +121,125 @@
   "themeSystem": "System",
   "themeLight": "Light",
   "themeDark": "Dark",
-  "today": "Today"
+  "today": "Today",
+  "bills": "Bills",
+  "noUnpaidBills": "No unpaid bills.",
+  "pay": "Pay",
+  "payBillTitle": "Pay {title}",
+  "@payBillTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "paidAmount": "Paid amount",
+  "reservedHint": "Reserved: {amount}. Any difference goes into or out of the pot.",
+  "@reservedHint": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "addBillHelp": "Its amount is reserved out of your pot today.",
+  "removeBillTitle": "Remove {title}?",
+  "@removeBillTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "removeBillHelp": "Its reserved money goes back into your pot today.",
+  "extraIncome": "Extra income",
+  "incomeAddToPot": "Add to pot",
+  "incomeSpread": "Spread over the days left",
+  "incomeSpreadHelp": "Today counts as one of the days.",
+  "correctBalance": "Correct balance",
+  "expectedBalance": "Hesba expects you have {amount}.",
+  "@expectedBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyYouHaveNow": "Money you have now",
+  "correctionHelp": "The difference goes into or out of the pot.",
+  "correctionQuestion": "This day has a balance correction. When did this happen?",
+  "beforeCorrection": "Before the correction at {time}",
+  "@beforeCorrection": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "afterCorrection": "After the correction at {time}",
+  "@afterCorrection": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "betweenCorrections": "Between the corrections at {from} and {to}",
+  "@betweenCorrections": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "pickCorrectionSlot": "Choose one",
+  "billDateError": "A bill can't be paid before it was added",
+  "amountAboveZero": "Enter an amount above zero",
+  "activity": "Activity",
+  "noActivityYet": "Nothing in this cycle yet.",
+  "activityPaid": "Paid {title}",
+  "@activityPaid": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "activityIncomePot": "Extra income, to the pot",
+  "activityIncomeSpread": "Extra income, spread over the days",
+  "activityCorrection": "Balance corrected to {amount}",
+  "@activityCorrection": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "activityBillAdded": "Added bill {title}",
+  "@activityBillAdded": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "activityBillRemoved": "Removed bill {title}",
+  "@activityBillRemoved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "activitySalaryDate": "Salary date moved to {date}",
+  "@activitySalaryDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

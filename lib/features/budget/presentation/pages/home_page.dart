@@ -8,9 +8,10 @@ import '../../domain/budget_calculator.dart';
 import '../../domain/budget_event.dart';
 import '../cubit/budget_cubit.dart';
 import '../widgets/expense_actions.dart';
-import 'all_expenses_page.dart';
+import '../../domain/budget_repository.dart';
+import 'activity_page.dart';
 
-enum _CycleAction { allExpenses, salaryDate, fixSetup }
+enum _CycleAction { activity, income, correction, salaryDate, fixSetup }
 
 /// Today's remaining money, pot and days left, with today's expenses.
 class HomePage extends StatelessWidget {
@@ -25,6 +26,11 @@ class HomePage extends StatelessWidget {
       for (final e in state.record!.expenses)
         if (e.day == today.date) e,
     ].reversed.toList();
+    final unpaidIds = {for (final c in state.replay!.unpaidCommitments) c.id};
+    final unpaidBills = [
+      for (final c in state.record!.commitments)
+        if (unpaidIds.contains(c.id)) c,
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -35,17 +41,29 @@ class HomePage extends StatelessWidget {
             tooltip: l10n.cycleMenu,
             icon: const Icon(Icons.more_vert),
             onSelected: (action) => switch (action) {
-              _CycleAction.allExpenses => Navigator.of(
+              _CycleAction.activity => Navigator.of(
                 context,
-              ).push(AllExpensesPage.route(context.read<BudgetCubit>())),
+              ).push(ActivityPage.route(context.read<BudgetCubit>())),
+              _CycleAction.income => openIncomeSheet(context),
+              _CycleAction.correction => openCorrectionDialog(context),
               _CycleAction.salaryDate => pickSalaryDate(context),
               _CycleAction.fixSetup => openFixSetupDialog(context),
             },
             itemBuilder: (_) => [
               PopupMenuItem(
-                key: const Key('menuAllExpenses'),
-                value: _CycleAction.allExpenses,
-                child: Text(l10n.allExpenses),
+                key: const Key('menuActivity'),
+                value: _CycleAction.activity,
+                child: Text(l10n.activity),
+              ),
+              PopupMenuItem(
+                key: const Key('menuIncome'),
+                value: _CycleAction.income,
+                child: Text(l10n.extraIncome),
+              ),
+              PopupMenuItem(
+                key: const Key('menuCorrection'),
+                value: _CycleAction.correction,
+                child: Text(l10n.correctBalance),
               ),
               PopupMenuItem(
                 key: const Key('menuSalaryDate'),
@@ -108,6 +126,8 @@ class HomePage extends StatelessWidget {
               child: Text(l10n.nothingLoggedToday),
             ),
           for (final e in todayExpenses) ExpenseTile(expense: e),
+          const Divider(height: 32),
+          _BillsSection(bills: unpaidBills),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -196,6 +216,65 @@ class _Stat extends StatelessWidget {
           Text(value, style: theme.textTheme.titleMedium),
         ],
       ),
+    );
+  }
+}
+
+/// Unpaid bills with Pay and Remove, and a button to add one.
+class _BillsSection extends StatelessWidget {
+  const _BillsSection({required this.bills});
+
+  final List<StoredCommitment> bills;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(l10n.bills, style: theme.textTheme.titleMedium),
+            ),
+            TextButton.icon(
+              key: const Key('addBill'),
+              onPressed: () => openAddBillDialog(context),
+              icon: const Icon(Icons.add),
+              label: Text(l10n.addBill),
+            ),
+          ],
+        ),
+        if (bills.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(l10n.noUnpaidBills),
+          ),
+        for (final bill in bills)
+          ListTile(
+            key: Key('bill-${bill.id}'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(bill.title),
+            subtitle: Text(context.money(bill.amount)),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  key: Key('removeBill-${bill.id}'),
+                  tooltip: l10n.remove,
+                  onPressed: () => removeBill(context, bill),
+                  icon: const Icon(Icons.close),
+                ),
+                FilledButton.tonal(
+                  key: Key('payBill-${bill.id}'),
+                  onPressed: () => openPaySheet(context, bill),
+                  child: Text(l10n.pay),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

@@ -401,12 +401,6 @@ abstract class AppLocalizations {
   /// **'Cycle'**
   String get cycleMenu;
 
-  /// No description provided for @allExpenses.
-  ///
-  /// In en, this message translates to:
-  /// **'All expenses'**
-  String get allExpenses;
-
   /// No description provided for @changeSalaryDate.
   ///
   /// In en, this message translates to:
@@ -424,12 +418,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only to fix a typo: the whole cycle is recalculated from the first day.'**
   String get fixCycleSetupHelp;
-
-  /// No description provided for @noExpensesYet.
-  ///
-  /// In en, this message translates to:
-  /// **'No expenses in this cycle yet.'**
-  String get noExpensesYet;
 
   /// No description provided for @logExpenseTitle.
   ///
@@ -514,6 +502,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Today'**
   String get today;
+
+  /// No description provided for @bills.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get bills;
+
+  /// No description provided for @noUnpaidBills.
+  ///
+  /// In en, this message translates to:
+  /// **'No unpaid bills.'**
+  String get noUnpaidBills;
+
+  /// No description provided for @pay.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay'**
+  String get pay;
+
+  /// No description provided for @payBillTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {title}'**
+  String payBillTitle(String title);
+
+  /// No description provided for @paidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid amount'**
+  String get paidAmount;
+
+  /// No description provided for @reservedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved: {amount}. Any difference goes into or out of the pot.'**
+  String reservedHint(String amount);
+
+  /// No description provided for @addBillHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Its amount is reserved out of your pot today.'**
+  String get addBillHelp;
+
+  /// No description provided for @removeBillTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {title}?'**
+  String removeBillTitle(String title);
+
+  /// No description provided for @removeBillHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Its reserved money goes back into your pot today.'**
+  String get removeBillHelp;
+
+  /// No description provided for @extraIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra income'**
+  String get extraIncome;
+
+  /// No description provided for @incomeAddToPot.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to pot'**
+  String get incomeAddToPot;
+
+  /// No description provided for @incomeSpread.
+  ///
+  /// In en, this message translates to:
+  /// **'Spread over the days left'**
+  String get incomeSpread;
+
+  /// No description provided for @incomeSpreadHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Today counts as one of the days.'**
+  String get incomeSpreadHelp;
+
+  /// No description provided for @correctBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct balance'**
+  String get correctBalance;
+
+  /// No description provided for @expectedBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Hesba expects you have {amount}.'**
+  String expectedBalance(String amount);
+
+  /// No description provided for @moneyYouHaveNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Money you have now'**
+  String get moneyYouHaveNow;
+
+  /// No description provided for @correctionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The difference goes into or out of the pot.'**
+  String get correctionHelp;
+
+  /// No description provided for @correctionQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'This day has a balance correction. When did this happen?'**
+  String get correctionQuestion;
+
+  /// No description provided for @beforeCorrection.
+  ///
+  /// In en, this message translates to:
+  /// **'Before the correction at {time}'**
+  String beforeCorrection(String time);
+
+  /// No description provided for @afterCorrection.
+  ///
+  /// In en, this message translates to:
+  /// **'After the correction at {time}'**
+  String afterCorrection(String time);
+
+  /// No description provided for @betweenCorrections.
+  ///
+  /// In en, this message translates to:
+  /// **'Between the corrections at {from} and {to}'**
+  String betweenCorrections(String from, String to);
+
+  /// No description provided for @pickCorrectionSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose one'**
+  String get pickCorrectionSlot;
+
+  /// No description provided for @billDateError.
+  ///
+  /// In en, this message translates to:
+  /// **'A bill can\'t be paid before it was added'**
+  String get billDateError;
+
+  /// No description provided for @amountAboveZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount above zero'**
+  String get amountAboveZero;
+
+  /// No description provided for @activity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get activity;
+
+  /// No description provided for @noActivityYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this cycle yet.'**
+  String get noActivityYet;
+
+  /// No description provided for @activityPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {title}'**
+  String activityPaid(String title);
+
+  /// No description provided for @activityIncomePot.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra income, to the pot'**
+  String get activityIncomePot;
+
+  /// No description provided for @activityIncomeSpread.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra income, spread over the days'**
+  String get activityIncomeSpread;
+
+  /// No description provided for @activityCorrection.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance corrected to {amount}'**
+  String activityCorrection(String amount);
+
+  /// No description provided for @activityBillAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added bill {title}'**
+  String activityBillAdded(String title);
+
+  /// No description provided for @activityBillRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed bill {title}'**
+  String activityBillRemoved(String title);
+
+  /// No description provided for @activitySalaryDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary date moved to {date}'**
+  String activitySalaryDate(String date);
 }
 
 class _AppLocalizationsDelegate
