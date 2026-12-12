@@ -144,7 +144,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('addExpense')));
     await tester.pumpAndSettle();
-    await pickDay(tester, const Key('expenseDate'), 1);
+    await pickDay(tester, const Key('entryDate'), 1);
     await enterExpense(tester, '100');
     expect(canSpend(tester), '1,100 EGP');
     expect(find.text('Nothing logged today.'), findsOneWidget);
@@ -166,7 +166,7 @@ void main() {
     await tearDownApp(tester);
   });
 
-  testWidgets('all expenses are grouped by day', (tester) async {
+  testWidgets('activity is grouped by day', (tester) async {
     await seedCycle();
     await repo.addExpense(amount: 1500, at: dec(1, 9), note: 'Fuul');
     now = dec(2);
@@ -175,7 +175,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('cycleMenu')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('menuAllExpenses')));
+    await tester.tap(find.byKey(const Key('menuActivity')));
     await tester.pumpAndSettle();
     expect(find.text('Dec 2, 2026'), findsOneWidget);
     expect(find.text('Dec 1, 2026'), findsOneWidget);
@@ -306,6 +306,146 @@ void main() {
       expect(find.text('Dec 20, 2026'), findsOneWidget); // last cycle day
       await enterExpense(tester, '250');
       expect(find.text('Left from the last cycle: 7,750 EGP'), findsOneWidget);
+      await tearDownApp(tester);
+    });
+  });
+
+  group('bills, income and corrections', () {
+    void tall(WidgetTester tester) {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
+
+    Future<void> openMenu(WidgetTester tester, String item) async {
+      await tester.tap(find.byKey(const Key('cycleMenu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key(item)));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> typeInto(WidgetTester tester, String key, String text) =>
+        tester.enterText(
+          find.descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byType(TextField),
+          ),
+          text,
+        );
+
+    testWidgets('paying less than reserved adds the difference to the pot', (
+      tester,
+    ) async {
+      tall(tester);
+      await seedCycle(
+        commitments: const [NewCommitment(title: 'Rent', amount: 100000)],
+      );
+      await launch(tester);
+      final rent = (await repo.loadActive())!.commitments.single.id;
+      expect(find.text('Rent'), findsOneWidget);
+
+      await tester.tap(find.byKey(Key('payBill-$rent')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pay Rent'), findsOneWidget);
+      await typeInto(tester, 'entryAmount', '800');
+      await tester.tap(find.byKey(const Key('savePayment')));
+      await tester.pumpAndSettle();
+
+      expect(canSpend(tester), '600 EGP');
+      expect(find.text('No unpaid bills.'), findsOneWidget);
+
+      // Deleting the payment from Activity makes the bill unpaid again.
+      await openMenu(tester, 'menuActivity');
+      expect(find.text('Paid Rent'), findsOneWidget);
+      await tester.drag(find.text('Paid Rent'), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Rent'), findsOneWidget);
+      expect(canSpend(tester), '400 EGP');
+      await tearDownApp(tester);
+    });
+
+    testWidgets('adding and removing a bill mid-cycle moves the pot', (
+      tester,
+    ) async {
+      tall(tester);
+      await seedCycle(
+        commitments: const [NewCommitment(title: 'Rent', amount: 100000)],
+      );
+      await launch(tester);
+
+      await tester.tap(find.byKey(const Key('addBill')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('billTitle')), 'Gym');
+      await typeInto(tester, 'billAmount', '300');
+      await tester.tap(find.byKey(const Key('saveBill')));
+      await tester.pumpAndSettle();
+      expect(find.text('Gym'), findsOneWidget);
+      expect(canSpend(tester), '100 EGP');
+
+      final rent = (await repo.loadActive())!.commitments
+          .firstWhere((c) => c.title == 'Rent')
+          .id;
+      await tester.tap(find.byKey(Key('removeBill-$rent')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirmRemoveBill')));
+      await tester.pumpAndSettle();
+      expect(find.text('Rent'), findsNothing);
+      expect(canSpend(tester), '1,100 EGP');
+      await tearDownApp(tester);
+    });
+
+    testWidgets('extra income spread over the days left', (tester) async {
+      tall(tester);
+      await seedCycle();
+      await launch(tester);
+      await openMenu(tester, 'menuIncome');
+      await typeInto(tester, 'entryAmount', '190');
+      await tester.tap(find.text('Spread over the days left'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('saveIncome')));
+      await tester.pumpAndSettle();
+      // 19,000 / 20 days = 950 more a day.
+      expect(canSpend(tester), '409.50 EGP');
+      await tearDownApp(tester);
+    });
+
+    testWidgets('a correction moves the pot; later entries ask before/after', (
+      tester,
+    ) async {
+      tall(tester);
+      await seedCycle();
+      await launch(tester);
+      await openMenu(tester, 'menuCorrection');
+      expect(
+        find.textContaining('Hesba expects you have 8,000 EGP.'),
+        findsOneWidget,
+      );
+      await typeInto(tester, 'correctionAmount', '7900');
+      await tester.tap(find.byKey(const Key('saveCorrection')));
+      await tester.pumpAndSettle();
+      expect(canSpend(tester), '300 EGP');
+
+      await tester.tap(find.byKey(const Key('addExpense')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('This day has a balance correction. When did this happen?'),
+        findsOneWidget,
+      );
+      await typeInto(tester, 'expenseAmount', '100');
+      await tester.tap(find.byKey(const Key('saveExpense')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('slotMissing')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('correctionSlot1')));
+      await tester.tap(find.byKey(const Key('saveExpense')));
+      await tester.pumpAndSettle();
+      expect(canSpend(tester), '200 EGP');
+
+      // Saved just after the correction.
+      final expense = (await repo.loadActive())!.expenses.single;
+      expect(expense.at.isAfter(now), isTrue);
       await tearDownApp(tester);
     });
   });

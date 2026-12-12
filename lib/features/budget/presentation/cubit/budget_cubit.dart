@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/date_only.dart';
 import '../../domain/budget_calculator.dart';
+import '../../domain/budget_event.dart';
+import '../../domain/correction_slots.dart';
 import '../../domain/budget_repository.dart';
 import '../../domain/cycle_rollover.dart';
 import '../../domain/expense_date_rule.dart';
@@ -141,43 +143,107 @@ class BudgetCubit extends Cubit<BudgetState> {
     );
   }
 
-  /// Returns null on success, or why the date was refused.
-  Future<ExpenseDateError?> addExpense({
-    required int amount,
-    required DateTime day,
-    String? note,
-  }) async {
+  /// Times of the balance corrections on [day] in the active cycle.
+  List<DateTime> correctionsOn(DateTime day) =>
+      correctionTimesOn(state.record?.events ?? const [], day);
+
+  /// The time for an entry on [day]: placed in [correctionSlot] when the day
+  /// has corrections, otherwise the clock's time of day.
+  DateTime _entryTime(DateTime day, int? correctionSlot) {
+    final corrections = correctionsOn(day);
+    if (correctionSlot != null && corrections.isNotEmpty) {
+      return timeAmongCorrections(corrections, correctionSlot);
+    }
+    return _onDay(day);
+  }
+
+  Future<ExpenseDateError?> _dated(Future<Object?> Function() action) async {
     try {
-      await _repository.addExpense(amount: amount, at: _onDay(day), note: note);
+      await action();
       return null;
     } on ExpenseDateException catch (e) {
       return e.error;
     }
   }
 
-  /// Keeps the original time when the day doesn't change.
+  /// Returns null on success, or why the date was refused.
+  Future<ExpenseDateError?> addExpense({
+    required int amount,
+    required DateTime day,
+    String? note,
+    int? correctionSlot,
+  }) => _dated(
+    () => _repository.addExpense(
+      amount: amount,
+      at: _entryTime(day, correctionSlot),
+      note: note,
+    ),
+  );
+
+  /// Keeps the original time when the day doesn't change and no correction
+  /// slot is given.
   Future<ExpenseDateError?> updateExpense({
     required int id,
     required DateTime originalAt,
     required int amount,
     required DateTime day,
     String? note,
-  }) async {
-    final sameDay = dateOnly(originalAt) == dateOnly(day);
-    try {
-      await _repository.updateExpense(
+    int? correctionSlot,
+  }) {
+    final keepTime =
+        dateOnly(originalAt) == dateOnly(day) && correctionSlot == null;
+    return _dated(
+      () => _repository.updateExpense(
         id,
         amount: amount,
-        at: sameDay ? originalAt : _onDay(day),
+        at: keepTime ? originalAt : _entryTime(day, correctionSlot),
         note: note,
-      );
-      return null;
-    } on ExpenseDateException catch (e) {
-      return e.error;
-    }
+      ),
+    );
   }
 
   Future<void> deleteExpense(int id) => _repository.deleteExpense(id);
+
+  /// Deletes an expense, payment, income or correction.
+  Future<void> deleteEntry(int id) => _repository.deleteEntry(id);
+
+  Future<ExpenseDateError?> payCommitment({
+    required int commitmentId,
+    required int paidAmount,
+    required DateTime day,
+    int? correctionSlot,
+  }) => _dated(
+    () => _repository.payCommitment(
+      commitmentId,
+      paidAmount: paidAmount,
+      at: _entryTime(day, correctionSlot),
+    ),
+  );
+
+  Future<ExpenseDateError?> addIncome({
+    required int amount,
+    required IncomeMode mode,
+    required DateTime day,
+    int? correctionSlot,
+  }) => _dated(
+    () => _repository.addIncome(
+      amount: amount,
+      mode: mode,
+      at: _entryTime(day, correctionSlot),
+    ),
+  );
+
+  /// Saves the money the user has right now.
+  Future<void> correctBalance(int actualBalance) =>
+      _repository.correctBalance(actualBalance: actualBalance, at: _clock());
+
+  /// Adds a bill today; its amount is reserved out of the pot.
+  Future<void> addCommitment({required String title, required int amount}) =>
+      _repository.addCommitment(title: title, amount: amount, at: _clock());
+
+  /// Removes an unpaid bill today; its money goes into the pot.
+  Future<void> removeCommitment(int id) =>
+      _repository.removeCommitment(id, at: _clock());
 
   Future<BudgetStorageError?> createCycle({
     required DateTime startDate,

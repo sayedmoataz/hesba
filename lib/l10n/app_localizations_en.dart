@@ -180,9 +180,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cycleMenu => 'Cycle';
 
   @override
-  String get allExpenses => 'All expenses';
-
-  @override
   String get changeSalaryDate => 'Change salary date';
 
   @override
@@ -191,9 +188,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fixCycleSetupHelp =>
       'Only to fix a typo: the whole cycle is recalculated from the first day.';
-
-  @override
-  String get noExpensesYet => 'No expenses in this cycle yet.';
 
   @override
   String get logExpenseTitle => 'Log an expense';
@@ -236,4 +230,129 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get today => 'Today';
+
+  @override
+  String get bills => 'Bills';
+
+  @override
+  String get noUnpaidBills => 'No unpaid bills.';
+
+  @override
+  String get pay => 'Pay';
+
+  @override
+  String payBillTitle(String title) {
+    return 'Pay $title';
+  }
+
+  @override
+  String get paidAmount => 'Paid amount';
+
+  @override
+  String reservedHint(String amount) {
+    return 'Reserved: $amount. Any difference goes into or out of the pot.';
+  }
+
+  @override
+  String get addBillHelp => 'Its amount is reserved out of your pot today.';
+
+  @override
+  String removeBillTitle(String title) {
+    return 'Remove $title?';
+  }
+
+  @override
+  String get removeBillHelp =>
+      'Its reserved money goes back into your pot today.';
+
+  @override
+  String get extraIncome => 'Extra income';
+
+  @override
+  String get incomeAddToPot => 'Add to pot';
+
+  @override
+  String get incomeSpread => 'Spread over the days left';
+
+  @override
+  String get incomeSpreadHelp => 'Today counts as one of the days.';
+
+  @override
+  String get correctBalance => 'Correct balance';
+
+  @override
+  String expectedBalance(String amount) {
+    return 'Hesba expects you have $amount.';
+  }
+
+  @override
+  String get moneyYouHaveNow => 'Money you have now';
+
+  @override
+  String get correctionHelp => 'The difference goes into or out of the pot.';
+
+  @override
+  String get correctionQuestion =>
+      'This day has a balance correction. When did this happen?';
+
+  @override
+  String beforeCorrection(String time) {
+    return 'Before the correction at $time';
+  }
+
+  @override
+  String afterCorrection(String time) {
+    return 'After the correction at $time';
+  }
+
+  @override
+  String betweenCorrections(String from, String to) {
+    return 'Between the corrections at $from and $to';
+  }
+
+  @override
+  String get pickCorrectionSlot => 'Choose one';
+
+  @override
+  String get billDateError => 'A bill can\'t be paid before it was added';
+
+  @override
+  String get amountAboveZero => 'Enter an amount above zero';
+
+  @override
+  String get activity => 'Activity';
+
+  @override
+  String get noActivityYet => 'Nothing in this cycle yet.';
+
+  @override
+  String activityPaid(String title) {
+    return 'Paid $title';
+  }
+
+  @override
+  String get activityIncomePot => 'Extra income, to the pot';
+
+  @override
+  String get activityIncomeSpread => 'Extra income, spread over the days';
+
+  @override
+  String activityCorrection(String amount) {
+    return 'Balance corrected to $amount';
+  }
+
+  @override
+  String activityBillAdded(String title) {
+    return 'Added bill $title';
+  }
+
+  @override
+  String activityBillRemoved(String title) {
+    return 'Removed bill $title';
+  }
+
+  @override
+  String activitySalaryDate(String date) {
+    return 'Salary date moved to $date';
+  }
 }

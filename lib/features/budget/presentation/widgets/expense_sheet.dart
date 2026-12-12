@@ -6,22 +6,47 @@ import '../../../../core/money/money.dart';
 import '../../../../core/widgets/money_field.dart';
 import '../../domain/budget_event.dart';
 import '../../domain/expense_date_rule.dart';
+import 'day_slot_field.dart';
 
+/// Saves an entry. [slot] is where it goes among the day's balance
+/// corrections, or null when the day has none (or the time is kept).
 typedef SaveExpense = Future<ExpenseDateError?> Function(
   int amount,
   DateTime day,
   String? note,
+  int? slot,
 );
 
+/// Days an entry can be dated on, and the corrections of a given day.
+class EntryDays {
+  const EntryDays({
+    required this.initialDay,
+    required this.firstDay,
+    required this.lastDay,
+    required this.today,
+    required this.correctionsOn,
+  });
+
+  final DateTime initialDay;
+  final DateTime firstDay;
+  final DateTime lastDay;
+  final DateTime today;
+  final List<DateTime> Function(DateTime day) correctionsOn;
+}
+
+/// Shown under a date field when the repository refused the date.
+String dateErrorText(AppLocalizations l10n, ExpenseDateError error) =>
+    error == ExpenseDateError.beforeBillAdded
+    ? l10n.billDateError
+    : l10n.expenseDateError;
+
 /// Bottom sheet to log or edit an expense: amount, optional note and a day
-/// between [firstDay] and [lastDay].
+/// in the cycle (and, on a day with a balance correction, before or after
+/// it).
 Future<void> showExpenseSheet(
   BuildContext context, {
   ExpenseEvent? existing,
-  required DateTime initialDay,
-  required DateTime firstDay,
-  required DateTime lastDay,
-  required DateTime today,
+  required EntryDays days,
   required SaveExpense onSave,
   Future<void> Function()? onDelete,
 }) {
@@ -32,14 +57,13 @@ Future<void> showExpenseSheet(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
       ),
-      child: _ExpenseForm(
-        existing: existing,
-        initialDay: initialDay,
-        firstDay: firstDay,
-        lastDay: lastDay,
-        today: today,
-        onSave: onSave,
-        onDelete: onDelete,
+      child: SingleChildScrollView(
+        child: _ExpenseForm(
+          existing: existing,
+          days: days,
+          onSave: onSave,
+          onDelete: onDelete,
+        ),
       ),
     ),
   );
@@ -48,19 +72,13 @@ Future<void> showExpenseSheet(
 class _ExpenseForm extends StatefulWidget {
   const _ExpenseForm({
     required this.existing,
-    required this.initialDay,
-    required this.firstDay,
-    required this.lastDay,
-    required this.today,
+    required this.days,
     required this.onSave,
     required this.onDelete,
   });
 
   final ExpenseEvent? existing;
-  final DateTime initialDay;
-  final DateTime firstDay;
-  final DateTime lastDay;
-  final DateTime today;
+  final EntryDays days;
   final SaveExpense onSave;
   final Future<void> Function()? onDelete;
 
@@ -72,8 +90,10 @@ class _ExpenseFormState extends State<_ExpenseForm> {
   late final TextEditingController _amount;
   late final TextEditingController _note;
   late DateTime _day;
+  int? _slot;
   String? _amountError;
   String? _dateError;
+  bool _slotMissing = false;
   bool _saving = false;
 
   @override
@@ -84,10 +104,8 @@ class _ExpenseFormState extends State<_ExpenseForm> {
       text: e == null ? '' : Money.format(e.amount),
     );
     _note = TextEditingController(text: e?.note ?? '');
-    _day = _local(e?.at ?? widget.initialDay);
+    _day = DaySlotField.local(e?.at ?? widget.days.initialDay);
   }
-
-  static DateTime _local(DateTime d) => DateTime(d.year, d.month, d.day);
 
   @override
   void dispose() {
@@ -96,44 +114,39 @@ class _ExpenseFormState extends State<_ExpenseForm> {
     super.dispose();
   }
 
-  Future<void> _pickDay() async {
-    final first = _local(widget.firstDay);
-    final last = _local(widget.lastDay);
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _day.isBefore(first)
-          ? first
-          : (_day.isAfter(last) ? last : _day),
-      firstDate: first,
-      lastDate: last,
-      helpText: context.l10n.expenseDate,
-    );
-    if (picked != null) {
-      setState(() {
-        _day = _local(picked);
-        _dateError = null;
-      });
-    }
+  /// An edited expense that stays on its day keeps its time: no question.
+  bool get _askSlot {
+    final e = widget.existing;
+    return e == null || dateOnly(e.at) != dateOnly(_day);
   }
+
+  List<DateTime> get _corrections => widget.days.correctionsOn(_day);
 
   Future<void> _submit() async {
     if (_saving) return;
     final l10n = context.l10n;
     final value = Money.tryParse(_amount.text);
-    if (value == null || value == 0) {
-      setState(() => _amountError = l10n.expenseAmountError);
-      return;
-    }
+    final needsSlot = _askSlot && _corrections.isNotEmpty;
     setState(() {
-      _saving = true;
-      _amountError = null;
+      _amountError = value == null || value == 0
+          ? l10n.expenseAmountError
+          : null;
+      _slotMissing = needsSlot && _slot == null;
     });
-    final error = await widget.onSave(value, _day, _note.text);
+    if (_amountError != null || _slotMissing) return;
+
+    setState(() => _saving = true);
+    final error = await widget.onSave(
+      value!,
+      _day,
+      _note.text,
+      needsSlot ? _slot : null,
+    );
     if (!mounted) return;
     if (error != null) {
       setState(() {
         _saving = false;
-        _dateError = l10n.expenseDateError;
+        _dateError = dateErrorText(l10n, error);
       });
       return;
     }
@@ -149,7 +162,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final isToday = dateOnly(_day) == dateOnly(widget.today);
+    final days = widget.days;
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -185,18 +198,25 @@ class _ExpenseFormState extends State<_ExpenseForm> {
             onSubmitted: (_) => _submit(),
           ),
           const SizedBox(height: 12),
-          InkWell(
-            key: const Key('expenseDate'),
-            onTap: _pickDay,
-            child: InputDecorator(
-              decoration: InputDecoration(
-                labelText: l10n.expenseDate,
-                border: const OutlineInputBorder(),
-                errorText: _dateError,
-                suffixIcon: const Icon(Icons.calendar_today),
-              ),
-              child: Text(isToday ? l10n.today : context.date(_day)),
-            ),
+          DaySlotField(
+            day: _day,
+            firstDay: days.firstDay,
+            lastDay: days.lastDay,
+            today: days.today,
+            corrections: _corrections,
+            slot: _slot,
+            askSlot: _askSlot,
+            dateError: _dateError,
+            slotMissing: _slotMissing,
+            onDayChanged: (d) => setState(() {
+              _day = d;
+              _slot = null;
+              _dateError = null;
+            }),
+            onSlotChanged: (s) => setState(() {
+              _slot = s;
+              _slotMissing = false;
+            }),
           ),
           const SizedBox(height: 16),
           Row(

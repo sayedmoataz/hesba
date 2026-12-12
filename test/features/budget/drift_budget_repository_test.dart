@@ -217,6 +217,113 @@ void main() {
     });
   });
 
+  group('payments, income and deleting entries', () {
+    test('a bill added mid-cycle cannot be paid before it was added', () async {
+      await createSpecCycle();
+      now = dec(4, 15);
+      final gym = await repo.addCommitment(
+        title: 'Gym',
+        amount: 30000,
+        at: dec(3, 14),
+      );
+      await expectLater(
+        repo.payCommitment(gym, paidAmount: 30000, at: dec(2)),
+        throwsA(
+          isA<ExpenseDateException>().having(
+            (e) => e.error,
+            'error',
+            ExpenseDateError.beforeBillAdded,
+          ),
+        ),
+      );
+      // Same day but earlier time: moved just after the bill was added.
+      await repo.payCommitment(gym, paidAmount: 30000, at: dec(3, 9));
+      final active = (await repo.loadActive())!;
+      final paid = active.events.whereType<CommitmentPaidEvent>().single;
+      expect(paid.at.isAfter(dec(3, 14)), isTrue);
+      expect(active.replay(now).unpaidCommitments, isEmpty);
+    });
+
+    test(
+      'payments and income must be above zero and dated in the cycle',
+      () async {
+        await createSpecCycle(
+          commitments: const [NewCommitment(title: 'Rent', amount: 100000)],
+        );
+        final rent = (await repo.loadActive())!.commitments.single.id;
+        await expectLater(
+          repo.payCommitment(rent, paidAmount: 0, at: dec(2)),
+          throwsA(isA<BudgetStorageException>()),
+        );
+        await expectLater(
+          repo.addIncome(amount: 0, mode: IncomeMode.addToPot, at: dec(2)),
+          throwsA(isA<BudgetStorageException>()),
+        );
+        await expectLater(
+          repo.addIncome(amount: 1, mode: IncomeMode.addToPot, at: dec(9)),
+          throwsA(isA<ExpenseDateException>()),
+        );
+      },
+    );
+
+    test('deleting a payment makes the bill unpaid again', () async {
+      await createSpecCycle(
+        commitments: const [NewCommitment(title: 'Rent', amount: 100000)],
+      );
+      final rent = (await repo.loadActive())!.commitments.single.id;
+      final payment = await repo.payCommitment(
+        rent,
+        paidAmount: 90000,
+        at: dec(2),
+      );
+      final income = await repo.addIncome(
+        amount: 5000,
+        mode: IncomeMode.addToPot,
+        at: dec(2),
+      );
+      final correction = await repo.correctBalance(
+        actualBalance: 1,
+        at: dec(3),
+      );
+      await repo.deleteEntry(payment);
+      await repo.deleteEntry(income);
+      await repo.deleteEntry(correction);
+      final active = (await repo.loadActive())!;
+      expect(active.events, isEmpty);
+      expect(active.replay(now).unpaidCommitments.single.id, rent);
+      // It can be paid again.
+      await repo.payCommitment(rent, paidAmount: 100000, at: dec(3));
+    });
+
+    test(
+      'bill additions, removals and salary changes cannot be deleted',
+      () async {
+        await createSpecCycle();
+        final gym = await repo.addCommitment(
+          title: 'Gym',
+          amount: 1,
+          at: dec(2),
+        );
+        final added = (await repo.loadActive())!.events.single.id;
+        await expectLater(
+          repo.deleteEntry(added),
+          throwsA(
+            isA<BudgetStorageException>().having(
+              (e) => e.error,
+              'error',
+              BudgetStorageError.notDeletable,
+            ),
+          ),
+        );
+        final removed = await repo.removeCommitment(gym, at: dec(3));
+        await expectLater(
+          repo.deleteEntry(removed),
+          throwsA(isA<BudgetStorageException>()),
+        );
+      },
+    );
+  });
+
   group('other events', () {
     test('income, two corrections and a salary date change', () async {
       await createSpecCycle();

@@ -323,19 +323,48 @@ class DriftBudgetRepository implements BudgetRepository {
   });
 
   @override
+  Future<void> deleteEntry(int id) => _db.transaction(() async {
+    final active = await _requireActive();
+    final row = await (_db.select(
+      _db.budgetEvents,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (row == null) {
+      throw const BudgetStorageException(BudgetStorageError.notFound);
+    }
+    if (row.cycleId != active.id) {
+      throw const BudgetStorageException(BudgetStorageError.readOnlyCycle);
+    }
+    const deletable = {
+      BudgetEventKind.expense,
+      BudgetEventKind.commitmentPaid,
+      BudgetEventKind.extraIncome,
+      BudgetEventKind.balanceCorrection,
+    };
+    if (!deletable.contains(row.kind)) {
+      throw const BudgetStorageException(BudgetStorageError.notDeletable);
+    }
+    await (_db.delete(_db.budgetEvents)..where((t) => t.id.equals(id))).go();
+  });
+
+  @override
   Future<void> deleteExpense(int id) => _db.transaction(() async {
     final active = await _requireActive();
     await _requireExpenseIn(active, id);
     await (_db.delete(_db.budgetEvents)..where((t) => t.id.equals(id))).go();
   });
 
-  void _checkExpenseDate(CycleRecord active, DateTime at) {
+  void _checkExpenseDate(
+    CycleRecord active,
+    DateTime at, {
+    DateTime? notBefore,
+  }) {
     final now = _clock();
     final error = checkExpenseDate(
       cycle: active.cycle,
       salaryDate: active.replay(now).salaryDate,
       at: at,
       now: now,
+      notBefore: notBefore,
     );
     if (error != null) throw ExpenseDateException(error);
   }
@@ -365,13 +394,22 @@ class DriftBudgetRepository implements BudgetRepository {
     required int paidAmount,
     required DateTime at,
   }) => _db.transaction(() async {
-    _checkAmounts([paidAmount]);
+    _checkPositive(paidAmount);
     final active = await _requireActive();
     _requireOpenCommitment(active, commitmentId);
+    final added = active.events
+        .whereType<CommitmentAddedEvent>()
+        .where((e) => e.commitment.id == commitmentId)
+        .firstOrNull;
+    _checkExpenseDate(active, at, notBefore: added?.at);
+    // On the day the bill was added, the payment must come after it.
+    final paidAt = added != null && !at.isAfter(added.at)
+        ? added.at.add(const Duration(seconds: 1))
+        : at;
     return _insertEvent(
       active.id,
       BudgetEventKind.commitmentPaid,
-      at,
+      paidAt,
       amount: paidAmount,
       commitmentId: commitmentId,
     );
@@ -437,8 +475,9 @@ class DriftBudgetRepository implements BudgetRepository {
     required IncomeMode mode,
     required DateTime at,
   }) => _db.transaction(() async {
-    _checkAmounts([amount]);
+    _checkPositive(amount);
     final active = await _requireActive();
+    _checkExpenseDate(active, at);
     return _insertEvent(
       active.id,
       BudgetEventKind.extraIncome,
@@ -508,6 +547,12 @@ class DriftBudgetRepository implements BudgetRepository {
           note: Value(note),
         ),
       );
+
+  static void _checkPositive(int amount) {
+    if (amount <= 0) {
+      throw const BudgetStorageException(BudgetStorageError.zeroAmount);
+    }
+  }
 
   static void _checkAmounts(Iterable<int> amounts) {
     if (amounts.any((a) => a < 0)) {

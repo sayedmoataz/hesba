@@ -1,40 +1,122 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/date_only.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/widgets/money_field.dart';
 import '../../domain/budget_event.dart';
+import '../../domain/budget_repository.dart';
 import '../cubit/budget_cubit.dart';
+import 'entry_sheets.dart';
 import 'expense_sheet.dart';
 
-/// Opens the expense sheet for the active cycle: new when [existing] is null,
-/// edit (with delete) otherwise. Days are limited to the cycle and today.
-Future<void> openExpenseSheet(BuildContext context, {ExpenseEvent? existing}) {
-  final cubit = context.read<BudgetCubit>();
+/// Days an entry of the active cycle can be dated on: the cycle's days up
+/// to today, not before [notBefore].
+EntryDays entryDays(BudgetCubit cubit, {DateTime? notBefore}) {
   final state = cubit.state;
   final replay = state.replay!;
   final today = state.todayDate;
   final lastCycleDay = replay.salaryDate.subtract(const Duration(days: 1));
   final lastDay = today.isBefore(lastCycleDay) ? today : lastCycleDay;
+  final start = replay.cycle.startDate;
+  final first = notBefore != null && dateOnly(notBefore).isAfter(start)
+      ? dateOnly(notBefore)
+      : start;
+  return EntryDays(
+    initialDay: lastDay,
+    firstDay: first.isAfter(lastDay) ? lastDay : first,
+    lastDay: lastDay,
+    today: today,
+    correctionsOn: cubit.correctionsOn,
+  );
+}
+
+/// Opens the expense sheet for the active cycle: new when [existing] is null,
+/// edit (with delete) otherwise. Days are limited to the cycle and today.
+Future<void> openExpenseSheet(BuildContext context, {ExpenseEvent? existing}) {
+  final cubit = context.read<BudgetCubit>();
   return showExpenseSheet(
     context,
     existing: existing,
-    initialDay: lastDay,
-    firstDay: replay.cycle.startDate,
-    lastDay: lastDay,
-    today: today,
-    onSave: (amount, day, note) => existing == null
-        ? cubit.addExpense(amount: amount, day: day, note: note)
+    days: entryDays(cubit),
+    onSave: (amount, day, note, slot) => existing == null
+        ? cubit.addExpense(
+            amount: amount,
+            day: day,
+            note: note,
+            correctionSlot: slot,
+          )
         : cubit.updateExpense(
             id: existing.id,
             originalAt: existing.at,
             amount: amount,
             day: day,
             note: note,
+            correctionSlot: slot,
           ),
     onDelete: existing == null ? null : () => cubit.deleteExpense(existing.id),
   );
+}
+
+/// Pays an unpaid bill of the active cycle.
+Future<void> openPaySheet(BuildContext context, StoredCommitment bill) {
+  final cubit = context.read<BudgetCubit>();
+  final added = cubit.state.record!.events
+      .whereType<CommitmentAddedEvent>()
+      .where((e) => e.commitment.id == bill.id)
+      .firstOrNull;
+  return showPaySheet(
+    context,
+    title: bill.title,
+    reserved: bill.amount,
+    days: entryDays(cubit, notBefore: added?.at),
+    onSave: (amount, day, slot) => cubit.payCommitment(
+      commitmentId: bill.id,
+      paidAmount: amount,
+      day: day,
+      correctionSlot: slot,
+    ),
+  );
+}
+
+Future<void> openIncomeSheet(BuildContext context) {
+  final cubit = context.read<BudgetCubit>();
+  return showIncomeSheet(
+    context,
+    days: entryDays(cubit),
+    onSave: (amount, mode, day, slot) => cubit.addIncome(
+      amount: amount,
+      mode: mode,
+      day: day,
+      correctionSlot: slot,
+    ),
+  );
+}
+
+Future<void> openCorrectionDialog(BuildContext context) {
+  final cubit = context.read<BudgetCubit>();
+  return showCorrectionDialog(
+    context,
+    expected: cubit.state.replay!.balance,
+    onSave: cubit.correctBalance,
+  );
+}
+
+Future<void> openAddBillDialog(BuildContext context) {
+  final cubit = context.read<BudgetCubit>();
+  return showAddBillDialog(
+    context,
+    onSave: (title, amount) =>
+        cubit.addCommitment(title: title, amount: amount),
+  );
+}
+
+Future<void> removeBill(BuildContext context, StoredCommitment bill) async {
+  final cubit = context.read<BudgetCubit>();
+  if (await confirmRemoveBill(context, bill.title)) {
+    await cubit.removeCommitment(bill.id);
+  }
 }
 
 /// Asks for a new salary date after today and saves it as a change event.
