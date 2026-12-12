@@ -1,0 +1,86 @@
+import '../../../core/date_only.dart';
+
+/// Something that happened during a cycle. Events are the only thing stored
+/// besides the cycle itself; replaying them gives daily and pot.
+///
+/// Events are ordered by [at], then by [id], so same-day order is well
+/// defined. The calendar day of [at] is the day the event belongs to, which
+/// may be in the past (backdated expenses).
+sealed class BudgetEvent {
+  const BudgetEvent({required this.id, required this.at});
+
+  final String id;
+  final DateTime at;
+
+  DateTime get day => dateOnly(at);
+}
+
+class ExpenseEvent extends BudgetEvent {
+  const ExpenseEvent({
+    required super.id,
+    required super.at,
+    required this.amount,
+  }) : assert(amount >= 0);
+
+  final int amount;
+}
+
+/// A reserved commitment was paid. If [paidAmount] differs from what was
+/// reserved, the difference goes into (paid less) or out of (paid more) the pot.
+class CommitmentPaidEvent extends BudgetEvent {
+  const CommitmentPaidEvent({
+    required super.id,
+    required super.at,
+    required this.commitmentId,
+    required this.paidAmount,
+  }) : assert(paidAmount >= 0);
+
+  final String commitmentId;
+  final int paidAmount;
+}
+
+enum IncomeMode {
+  /// The whole amount goes into the pot.
+  addToPot,
+
+  /// Spread over the days left, today included. Rounding leftover stays in
+  /// "remaining", never in the pot.
+  spreadOverDays,
+}
+
+class ExtraIncomeEvent extends BudgetEvent {
+  const ExtraIncomeEvent({
+    required super.id,
+    required super.at,
+    required this.amount,
+    required this.mode,
+  }) : assert(amount >= 0);
+
+  final int amount;
+  final IncomeMode mode;
+}
+
+/// The user says how much money they really have. The difference from the
+/// expected balance (which includes earlier corrections) goes into or out of
+/// the pot.
+class BalanceCorrectionEvent extends BudgetEvent {
+  const BalanceCorrectionEvent({
+    required super.id,
+    required super.at,
+    required this.actualBalance,
+  });
+
+  final int actualBalance;
+}
+
+/// The next salary date moved. From this event's day on, the plan is
+/// re-split over the new days left; past days are not rewritten.
+class SalaryDateChangedEvent extends BudgetEvent {
+  SalaryDateChangedEvent({
+    required super.id,
+    required super.at,
+    required DateTime newSalaryDate,
+  }) : newSalaryDate = dateOnly(newSalaryDate);
+
+  final DateTime newSalaryDate;
+}
