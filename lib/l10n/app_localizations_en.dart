@@ -652,5 +652,49 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get loadBuiltIn => 'Load my saved data';
+  String get backup => 'Backup';
+
+  @override
+  String get backupHint =>
+      'Copy all your data as text and keep it somewhere safe, like a note or a message to yourself. Paste it back here to restore it.';
+
+  @override
+  String get backupExport => 'Copy backup';
+
+  @override
+  String get backupCopied => 'Backup copied. Paste it somewhere safe.';
+
+  @override
+  String get backupRestore => 'Restore from clipboard';
+
+  @override
+  String get backupRestoreTitle => 'Replace all data?';
+
+  @override
+  String get backupRestoreBody =>
+      'Everything in the app now will be replaced by the backup. This can\'t be undone.';
+
+  @override
+  String get backupRestoreConfirm => 'Replace';
+
+  @override
+  String get backupRestored => 'Backup restored.';
+
+  @override
+  String get backupEmptyClipboard =>
+      'The clipboard is empty. Copy your backup text first.';
+
+  @override
+  String get backupNotBackup => 'That text isn\'t a Hesba backup.';
+
+  @override
+  String get backupNewer =>
+      'This backup is from a newer version of Hesba. Update the app first.';
+
+  @override
+  String get backupInvalid =>
+      'This backup is damaged or from an older version, so nothing was changed.';
+
+  @override
+  String get backupFailed => 'Couldn\'t make the backup. Try again.';
 }

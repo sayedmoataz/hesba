@@ -472,5 +472,18 @@
       }
     }
   },
-  "loadBuiltIn": "Load my saved data"
+  "backup": "Backup",
+  "backupHint": "Copy all your data as text and keep it somewhere safe, like a note or a message to yourself. Paste it back here to restore it.",
+  "backupExport": "Copy backup",
+  "backupCopied": "Backup copied. Paste it somewhere safe.",
+  "backupRestore": "Restore from clipboard",
+  "backupRestoreTitle": "Replace all data?",
+  "backupRestoreBody": "Everything in the app now will be replaced by the backup. This can't be undone.",
+  "backupRestoreConfirm": "Replace",
+  "backupRestored": "Backup restored.",
+  "backupEmptyClipboard": "The clipboard is empty. Copy your backup text first.",
+  "backupNotBackup": "That text isn't a Hesba backup.",
+  "backupNewer": "This backup is from a newer version of Hesba. Update the app first.",
+  "backupInvalid": "This backup is damaged or from an older version, so nothing was changed.",
+  "backupFailed": "Couldn't make the backup. Try again."
 }
