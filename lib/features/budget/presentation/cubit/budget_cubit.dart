@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/date_only.dart';
+import '../../domain/affordability.dart';
 import '../../domain/budget_calculator.dart';
 import '../../domain/budget_event.dart';
 import '../../domain/correction_slots.dart';
@@ -429,6 +430,37 @@ class BudgetCubit extends Cubit<BudgetState> {
       from: isNext ? first : startDate,
       before: salaryDate,
       openCommitmentIds: keptCarriedIds,
+    );
+  }
+
+  Future<SalaryHints> loadSalaryHints() async {
+    try {
+      return await _repository.loadSalaryHints();
+    } catch (_) {
+      return const SalaryHints();
+    }
+  }
+
+  Future<void> saveSalaryHints({int? expectedSalary, int? minimumDaily}) async {
+    try {
+      await _repository.saveSalaryHints(
+        expectedSalary: expectedSalary,
+        minimumDaily: minimumDaily,
+      );
+    } catch (_) {
+      // Only a convenience: the check itself still works.
+    }
+  }
+
+  /// "Can I afford it?" for the running cycle; null when no cycle runs.
+  AffordabilityResult? checkAffordability(AffordabilityInput input) {
+    final replay = state.replay;
+    if (state.status != BudgetStatus.active || replay == null) return null;
+    return AffordabilityCalculator.check(
+      input,
+      replay: replay,
+      recurring: state.recurring,
+      openCommitmentIds: {for (final c in replay.unpaidCommitments) c.id},
     );
   }
 

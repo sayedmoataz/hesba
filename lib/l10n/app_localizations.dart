@@ -1276,6 +1276,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t make the backup. Try again.'**
   String get backupFailed;
+
+  /// No description provided for @affordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Can I afford it?'**
+  String get affordTitle;
+
+  /// No description provided for @affordNameHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Only needed if you add it'**
+  String get affordNameHelper;
+
+  /// No description provided for @affordNameMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name to add it'**
+  String get affordNameMissing;
+
+  /// No description provided for @firstPaymentDate.
+  ///
+  /// In en, this message translates to:
+  /// **'First payment date'**
+  String get firstPaymentDate;
+
+  /// No description provided for @affordCardFirstDue.
+  ///
+  /// In en, this message translates to:
+  /// **'On the card\'s next statement'**
+  String get affordCardFirstDue;
+
+  /// No description provided for @expectedSalary.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected salary'**
+  String get expectedSalary;
+
+  /// No description provided for @expectedSalaryHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Each future cycle starts with this only'**
+  String get expectedSalaryHelper;
+
+  /// No description provided for @minimumDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum comfortable per day'**
+  String get minimumDaily;
+
+  /// No description provided for @affordNeedsCycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up the current cycle first.'**
+  String get affordNeedsCycle;
+
+  /// No description provided for @affordFillIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the monthly amount, number of months and expected salary to see the effect.'**
+  String get affordFillIn;
+
+  /// No description provided for @affordOk.
+  ///
+  /// In en, this message translates to:
+  /// **'You can afford it: every cycle stays at or above your minimum.'**
+  String get affordOk;
+
+  /// No description provided for @affordBelowMinimum.
+  ///
+  /// In en, this message translates to:
+  /// **'Tight: some cycles drop below your minimum.'**
+  String get affordBelowMinimum;
+
+  /// No description provided for @affordNegative.
+  ///
+  /// In en, this message translates to:
+  /// **'Not affordable: some cycles go negative.'**
+  String get affordNegative;
+
+  /// No description provided for @affordThisCycle.
+  ///
+  /// In en, this message translates to:
+  /// **'This cycle, until {date}'**
+  String affordThisCycle(String date);
+
+  /// No description provided for @affordCycleRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} to {end}'**
+  String affordCycleRange(String start, String end);
+
+  /// No description provided for @affordDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days'**
+  String affordDays(String count);
+
+  /// No description provided for @affordLeftNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Left to spend now'**
+  String get affordLeftNow;
+
+  /// No description provided for @affordPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills and installments'**
+  String get affordPlanned;
+
+  /// No description provided for @affordPayouts.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected payouts'**
+  String get affordPayouts;
+
+  /// No description provided for @affordNewPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'This installment'**
+  String get affordNewPayments;
+
+  /// No description provided for @affordDailyBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Per day now'**
+  String get affordDailyBefore;
+
+  /// No description provided for @affordDailyAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Per day with it'**
+  String get affordDailyAfter;
+
+  /// No description provided for @affordWithoutPayouts.
+  ///
+  /// In en, this message translates to:
+  /// **'With it, without payouts'**
+  String get affordWithoutPayouts;
+
+  /// No description provided for @affordAddIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Add it'**
+  String get affordAddIt;
+
+  /// No description provided for @affordAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} added to recurring'**
+  String affordAdded(String name);
+
+  /// No description provided for @affordAddFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t add it. Check the amounts and try again.'**
+  String get affordAddFailed;
+
+  /// No description provided for @menuAfford.
+  ///
+  /// In en, this message translates to:
+  /// **'Can I afford it?'**
+  String get menuAfford;
 }
 
 class _AppLocalizationsDelegate

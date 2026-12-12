@@ -485,5 +485,63 @@
   "backupNotBackup": "That text isn't a Hesba backup.",
   "backupNewer": "This backup is from a newer version of Hesba. Update the app first.",
   "backupInvalid": "This backup is damaged or from an older version, so nothing was changed.",
-  "backupFailed": "Couldn't make the backup. Try again."
+  "backupFailed": "Couldn't make the backup. Try again.",
+  "affordTitle": "Can I afford it?",
+  "affordNameHelper": "Only needed if you add it",
+  "affordNameMissing": "Enter a name to add it",
+  "firstPaymentDate": "First payment date",
+  "affordCardFirstDue": "On the card's next statement",
+  "expectedSalary": "Expected salary",
+  "expectedSalaryHelper": "Each future cycle starts with this only",
+  "minimumDaily": "Minimum comfortable per day",
+  "affordNeedsCycle": "Set up the current cycle first.",
+  "affordFillIn": "Enter the monthly amount, number of months and expected salary to see the effect.",
+  "affordOk": "You can afford it: every cycle stays at or above your minimum.",
+  "affordBelowMinimum": "Tight: some cycles drop below your minimum.",
+  "affordNegative": "Not affordable: some cycles go negative.",
+  "affordThisCycle": "This cycle, until {date}",
+  "@affordThisCycle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "affordCycleRange": "{start} to {end}",
+  "@affordCycleRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "affordDays": "{count} days",
+  "@affordDays": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "affordLeftNow": "Left to spend now",
+  "affordPlanned": "Bills and installments",
+  "affordPayouts": "Expected payouts",
+  "affordNewPayments": "This installment",
+  "affordDailyBefore": "Per day now",
+  "affordDailyAfter": "Per day with it",
+  "affordWithoutPayouts": "With it, without payouts",
+  "affordAddIt": "Add it",
+  "affordAdded": "{name} added to recurring",
+  "@affordAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "affordAddFailed": "Couldn't add it. Check the amounts and try again.",
+  "menuAfford": "Can I afford it?"
 }

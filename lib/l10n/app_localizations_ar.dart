@@ -690,4 +690,94 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get backupFailed => 'معرفناش نعمل النسخة. جرب تاني.';
+
+  @override
+  String get affordTitle => 'أقدر عليه؟';
+
+  @override
+  String get affordNameHelper => 'محتاجه بس لو هتضيفه';
+
+  @override
+  String get affordNameMissing => 'اكتب اسم عشان تضيفه';
+
+  @override
+  String get firstPaymentDate => 'تاريخ أول قسط';
+
+  @override
+  String get affordCardFirstDue => 'في كشف الكارت الجاي';
+
+  @override
+  String get expectedSalary => 'المرتب المتوقع';
+
+  @override
+  String get expectedSalaryHelper => 'كل دورة جاية بتبدأ بيه بس';
+
+  @override
+  String get minimumDaily => 'أقل مبلغ مريح في اليوم';
+
+  @override
+  String get affordNeedsCycle => 'اعمل الدورة الحالية الأول.';
+
+  @override
+  String get affordFillIn =>
+      'اكتب القسط الشهري وعدد الشهور والمرتب المتوقع عشان تشوف التأثير.';
+
+  @override
+  String get affordOk => 'تقدر عليه: كل الدورات فوق الحد الأدنى بتاعك.';
+
+  @override
+  String get affordBelowMinimum => 'ضيقة: فيه دورات هتنزل تحت الحد الأدنى.';
+
+  @override
+  String get affordNegative => 'مش هتقدر: فيه دورات هتبقى بالسالب.';
+
+  @override
+  String affordThisCycle(String date) {
+    return 'الدورة دي، لحد $date';
+  }
+
+  @override
+  String affordCycleRange(String start, String end) {
+    return 'من $start لـ $end';
+  }
+
+  @override
+  String affordDays(String count) {
+    return '$count يوم';
+  }
+
+  @override
+  String get affordLeftNow => 'الفاضل تصرفه دلوقتي';
+
+  @override
+  String get affordPlanned => 'فواتير وأقساط';
+
+  @override
+  String get affordPayouts => 'قبض متوقع';
+
+  @override
+  String get affordNewPayments => 'القسط ده';
+
+  @override
+  String get affordDailyBefore => 'في اليوم دلوقتي';
+
+  @override
+  String get affordDailyAfter => 'في اليوم بيه';
+
+  @override
+  String get affordWithoutPayouts => 'بيه، من غير القبض';
+
+  @override
+  String get affordAddIt => 'ضيفه';
+
+  @override
+  String affordAdded(String name) {
+    return '$name اتضاف للمتكرر';
+  }
+
+  @override
+  String get affordAddFailed => 'معرفناش نضيفه. راجع المبالغ وجرب تاني.';
+
+  @override
+  String get menuAfford => 'أقدر عليه؟';
 }

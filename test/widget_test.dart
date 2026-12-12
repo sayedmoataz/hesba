@@ -854,4 +854,80 @@ void main() {
     expect(find.text("That text isn't a Hesba backup."), findsOneWidget);
     await tearDownApp(tester);
   });
+
+  testWidgets('can I afford it previews every cycle, then adds it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await seedCycle();
+    await repo.saveSalaryHints(expectedSalary: 900000);
+    now = dec(4);
+    await launch(tester);
+
+    await tester.tap(find.byKey(const Key('cycleMenu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('menuAfford')));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('affordSalary')),
+        matching: find.text('9,000'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('affordAdd')), findsNothing);
+
+    Future<void> enter(String key, String text) async {
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(Key(key)),
+          matching: find.byType(TextField),
+        ),
+        text,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await tester.enterText(find.byKey(const Key('affordMonths')), '3');
+    await enter('affordAmount', '1000');
+    await enter('affordMinimum', '250');
+
+    // First payment Jan 4: nothing changes in this cycle (17 days left).
+    String text(String key) => tester.widget<Text>(find.byKey(Key(key))).data!;
+    expect(text('affordBefore-current'), '470.58 EGP');
+    expect(text('affordAfter-current'), '470.58 EGP');
+    // Dec 21 to Jan 20: 9,000 salary only, 31 days.
+    expect(text('affordBefore-2026-12'), '290.32 EGP');
+    expect(text('affordAfter-2026-12'), '258.06 EGP');
+    expect(find.byKey(const Key('affordCycle-2027-1')), findsOneWidget);
+    // Feb 21 to Mar 20: 28 days.
+    expect(text('affordAfter-2027-2'), '285.71 EGP');
+    expect(find.byKey(const Key('affordCycle-2027-3')), findsNothing);
+    expect(find.byKey(const Key('affordVerdict-ok')), findsOneWidget);
+
+    await enter('affordMinimum', '260');
+    expect(find.byKey(const Key('affordVerdict-belowMinimum')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('affordAdd')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a name to add it'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('affordName')), 'Laptop');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('affordAdd')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('affordAdd')), findsNothing);
+    final laptop = (await repo.loadRecurring()).templates.single;
+    expect(laptop.name, 'Laptop');
+    expect(laptop.amount, 100000);
+    expect(laptop.months, 3);
+    expect(laptop.dueDay, 4);
+    expect(laptop.firstDueMonth, DateTime.utc(2027, 1));
+    final hints = await repo.loadSalaryHints();
+    expect(hints.expectedSalary, 900000);
+    expect(hints.minimumDaily, 26000);
+    await tearDownApp(tester);
+  });
 }

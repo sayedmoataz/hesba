@@ -875,6 +875,7 @@ class DriftBudgetRepository implements BudgetRepository {
 
   static const salaryDayKey = 'salary_day';
   static const expectedSalaryKey = 'expected_salary';
+  static const minimumDailyKey = 'minimum_daily';
 
   @override
   Future<SalaryHints> loadSalaryHints() async {
@@ -888,8 +889,26 @@ class DriftBudgetRepository implements BudgetRepository {
     return SalaryHints(
       salaryDay: await read(salaryDayKey),
       expectedSalary: await read(expectedSalaryKey),
+      minimumDaily: await read(minimumDailyKey),
     );
   }
+
+  @override
+  Future<void> saveSalaryHints({int? expectedSalary, int? minimumDaily}) =>
+      _db.transaction(() async {
+        for (final (key, value) in [
+          (expectedSalaryKey, expectedSalary),
+          (minimumDailyKey, minimumDaily),
+        ]) {
+          if (value == null) continue;
+          if (value < 0) throw ArgumentError.value(value, key);
+          await _db
+              .into(_db.appSettings)
+              .insertOnConflictUpdate(
+                AppSettingsCompanion.insert(key: key, value: '$value'),
+              );
+        }
+      });
 
   @override
   Future<ImportResult> importFile(

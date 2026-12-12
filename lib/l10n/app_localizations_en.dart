@@ -697,4 +697,97 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupFailed => 'Couldn\'t make the backup. Try again.';
+
+  @override
+  String get affordTitle => 'Can I afford it?';
+
+  @override
+  String get affordNameHelper => 'Only needed if you add it';
+
+  @override
+  String get affordNameMissing => 'Enter a name to add it';
+
+  @override
+  String get firstPaymentDate => 'First payment date';
+
+  @override
+  String get affordCardFirstDue => 'On the card\'s next statement';
+
+  @override
+  String get expectedSalary => 'Expected salary';
+
+  @override
+  String get expectedSalaryHelper => 'Each future cycle starts with this only';
+
+  @override
+  String get minimumDaily => 'Minimum comfortable per day';
+
+  @override
+  String get affordNeedsCycle => 'Set up the current cycle first.';
+
+  @override
+  String get affordFillIn =>
+      'Enter the monthly amount, number of months and expected salary to see the effect.';
+
+  @override
+  String get affordOk =>
+      'You can afford it: every cycle stays at or above your minimum.';
+
+  @override
+  String get affordBelowMinimum =>
+      'Tight: some cycles drop below your minimum.';
+
+  @override
+  String get affordNegative => 'Not affordable: some cycles go negative.';
+
+  @override
+  String affordThisCycle(String date) {
+    return 'This cycle, until $date';
+  }
+
+  @override
+  String affordCycleRange(String start, String end) {
+    return '$start to $end';
+  }
+
+  @override
+  String affordDays(String count) {
+    return '$count days';
+  }
+
+  @override
+  String get affordLeftNow => 'Left to spend now';
+
+  @override
+  String get affordPlanned => 'Bills and installments';
+
+  @override
+  String get affordPayouts => 'Expected payouts';
+
+  @override
+  String get affordNewPayments => 'This installment';
+
+  @override
+  String get affordDailyBefore => 'Per day now';
+
+  @override
+  String get affordDailyAfter => 'Per day with it';
+
+  @override
+  String get affordWithoutPayouts => 'With it, without payouts';
+
+  @override
+  String get affordAddIt => 'Add it';
+
+  @override
+  String affordAdded(String name) {
+    return '$name added to recurring';
+  }
+
+  @override
+  String get affordAddFailed =>
+      'Couldn\'t add it. Check the amounts and try again.';
+
+  @override
+  String get menuAfford => 'Can I afford it?';
 }
