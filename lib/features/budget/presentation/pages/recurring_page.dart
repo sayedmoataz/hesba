@@ -5,6 +5,7 @@ import '../../../../core/l10n/l10n.dart';
 import '../../domain/recurring.dart';
 import '../cubit/budget_cubit.dart';
 import 'template_form_page.dart';
+import 'afford_page.dart';
 
 /// Installments, bills, subscriptions and gam3eyas. Every new cycle gets
 /// their due dates.
@@ -30,7 +31,19 @@ class RecurringPage extends StatelessWidget {
         return a.name.compareTo(b.name);
       });
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.manageRecurring)),
+      appBar: AppBar(
+        title: Text(l10n.manageRecurring),
+        actions: [
+          IconButton(
+            key: const Key('openAfford'),
+            tooltip: l10n.affordTitle,
+            icon: const Icon(Icons.calculate_outlined),
+            onPressed: () =>
+                Navigator.of(context)
+                    .push(AffordPage.route(context.read<BudgetCubit>())),
+          ),
+        ],
+      ),
       body: templates.isEmpty
           ? Center(
               child: Padding(

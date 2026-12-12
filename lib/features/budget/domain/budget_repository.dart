@@ -326,6 +326,10 @@ abstract interface class BudgetRepository {
   /// Salary day and expected salary saved by an import.
   Future<SalaryHints> loadSalaryHints();
 
+  /// Remembers what the user typed in "Can I afford it?". Null leaves a
+  /// value as it is.
+  Future<void> saveSalaryHints({int? expectedSalary, int? minimumDaily});
+
   // ------------------------------------------------------------ credit cards
 
   Future<int> addCard({
@@ -376,12 +380,15 @@ class ImportResult {
 }
 
 class SalaryHints {
-  const SalaryHints({this.salaryDay, this.expectedSalary});
+  const SalaryHints({this.salaryDay, this.expectedSalary, this.minimumDaily});
 
   final int? salaryDay;
 
   /// Piasters.
   final int? expectedSalary;
+
+  /// Piasters a day: the last minimum used in "Can I afford it?".
+  final int? minimumDaily;
 }
 
 /// The key of an import item among unchecked ids: templates and payouts

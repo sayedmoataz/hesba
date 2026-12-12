@@ -11,6 +11,7 @@ import '../widgets/expense_actions.dart';
 import '../../domain/budget_repository.dart';
 import '../../domain/recurring.dart';
 import 'activity_page.dart';
+import 'afford_page.dart';
 import 'cards_page.dart';
 import 'import_page.dart';
 import 'recurring_page.dart';
@@ -18,6 +19,7 @@ import 'recurring_page.dart';
 enum _CycleAction {
   activity,
   recurring,
+  afford,
   cards,
   import,
   income,
@@ -60,6 +62,9 @@ class HomePage extends StatelessWidget {
               _CycleAction.recurring => Navigator.of(
                 context,
               ).push(RecurringPage.route(context.read<BudgetCubit>())),
+              _CycleAction.afford => Navigator.of(
+                context,
+              ).push(AffordPage.route(context.read<BudgetCubit>())),
               _CycleAction.cards => Navigator.of(
                 context,
               ).push(CardsPage.route(context.read<BudgetCubit>())),
@@ -81,6 +86,11 @@ class HomePage extends StatelessWidget {
                 key: const Key('menuRecurring'),
                 value: _CycleAction.recurring,
                 child: Text(l10n.manageRecurring),
+              ),
+              PopupMenuItem(
+                key: const Key('menuAfford'),
+                value: _CycleAction.afford,
+                child: Text(l10n.menuAfford),
               ),
               PopupMenuItem(
                 key: const Key('menuCards'),
