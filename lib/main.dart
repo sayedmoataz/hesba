@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
@@ -19,7 +20,10 @@ Future<void> main() async {
       budgetRepository: DriftBudgetRepository(db),
       backupService: DriftBackupService(db),
       launchActions: PlatformLaunchActions(),
-      reminderScheduler: PlatformReminderScheduler(),
+      // Only Android has the reminder code.
+      reminderScheduler: defaultTargetPlatform == TargetPlatform.android
+          ? PlatformReminderScheduler()
+          : null,
       settingsStore: settings,
       locale: locale,
     ),
