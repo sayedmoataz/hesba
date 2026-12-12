@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/date_only.dart';
 import '../../../core/db/app_database.dart';
+import '../domain/budget_calculator.dart';
 import '../domain/budget_cycle.dart';
 import '../domain/budget_event.dart';
 import '../domain/budget_repository.dart';
@@ -35,6 +36,7 @@ class DriftBudgetRepository implements BudgetRepository {
           _db.budgetEvents,
           _db.recurringTemplates,
           _db.standalonePayouts,
+          _db.scheduleOverrides,
           _db.creditCards,
           _db.cycleCardDues,
         },
@@ -100,6 +102,7 @@ class DriftBudgetRepository implements BudgetRepository {
             sequenceTotal: c.sequenceTotal,
             skipped: c.skipped,
             cardId: c.cardId,
+            slot: c.slot == null ? null : _day(c.slot!),
           ),
       ],
       events: [for (final e in eventRows) _toEvent(e, commitmentsById)],
@@ -338,6 +341,7 @@ class DriftBudgetRepository implements BudgetRepository {
           sequence: from.sequence,
           sequenceTotal: from.sequenceTotal,
           cardId: from.cardId,
+          slot: from.slot,
         );
       }
       for (final c in newCommitments) {
@@ -431,6 +435,7 @@ class DriftBudgetRepository implements BudgetRepository {
     sequence: c.sequence,
     sequenceTotal: c.sequenceTotal,
     cardId: c.cardId,
+    slot: c.slot,
   );
 
   Future<int> _insertCommitment(
@@ -445,6 +450,7 @@ class DriftBudgetRepository implements BudgetRepository {
     int? sequenceTotal,
     bool skipped = false,
     int? cardId,
+    DateTime? slot,
   }) => _db
       .into(_db.budgetCommitments)
       .insert(
@@ -460,6 +466,12 @@ class DriftBudgetRepository implements BudgetRepository {
           sequenceTotal: Value(sequenceTotal),
           skipped: Value(skipped),
           cardId: Value(cardId),
+          slot: Value(
+            slot ??
+                (templateId != null && dueDate != null
+                    ? TemplateOccurrence.slotOf(dueDate)
+                    : null),
+          ),
         ),
       );
 
@@ -625,6 +637,7 @@ class DriftBudgetRepository implements BudgetRepository {
       sequence: c.sequence,
       sequenceTotal: c.sequenceTotal,
       cardId: c.cardId,
+      slot: c.slot,
     );
     await _insertEvent(
       cycleId,
@@ -730,14 +743,22 @@ class DriftBudgetRepository implements BudgetRepository {
     final rows = await (_db.select(
       _db.budgetCommitments,
     )..where((t) => t.templateId.isNotNull())).get();
-    final paidIds = {
+    final paidAmounts = {
       for (final e
           in await (_db.select(_db.budgetEvents)..where(
                 (t) => t.kind.equalsValue(BudgetEventKind.commitmentPaid),
               ))
               .get())
-        e.commitmentId,
+        e.commitmentId: e.amount,
     };
+    final paidIds = paidAmounts.keys.toSet();
+    // A carried-over copy stands for the row from then on.
+    final carriedForward = {
+      for (final r in rows)
+        if (r.carriedFromId != null) r.carriedFromId!,
+    };
+    final activeId =
+        (await (_activeCycleQuery()..limit(1)).getSingleOrNull())?.id;
     final removedIds = {
       for (final e
           in await (_db.select(_db.budgetEvents)..where(
@@ -772,13 +793,23 @@ class DriftBudgetRepository implements BudgetRepository {
       templates: [for (final t in templates) _toTemplate(t)],
       occurrences: [
         for (final r in rows)
-          if (r.dueDate != null)
-            TemplateOccurrence(
-              commitmentId: r.id,
-              templateId: r.templateId!,
-              dueDate: _day(r.dueDate!),
+          if (r.dueDate != null && !carriedForward.contains(r.id))
+            _occurrence(
+              r,
               paid: paidIds.contains(r.id) || chargedToCard(r),
+              paidAmount: paidAmounts[r.id],
+              removed: removedIds.contains(r.id),
+              activeId: activeId,
             ),
+      ],
+      overrides: [
+        for (final o in await _db.select(_db.scheduleOverrides).get())
+          ScheduleOverride(
+            templateId: o.templateId,
+            slot: _day(o.slot),
+            amount: o.amount,
+            dueDate: o.dueDate == null ? null : _day(o.dueDate!),
+          ),
       ],
       receivedPayouts: {
         for (final e in payouts)
@@ -792,6 +823,7 @@ class DriftBudgetRepository implements BudgetRepository {
             amount: p.amount,
             date: _day(p.date),
             handledBefore: p.handledBefore,
+            templateId: p.templateId,
           ),
       ],
       receivedStandalone: {
@@ -818,6 +850,28 @@ class DriftBudgetRepository implements BudgetRepository {
       firstCycleStart: first == null ? null : _day(first.startDate),
     );
   }
+
+  static TemplateOccurrence _occurrence(
+    BudgetCommitmentRow r, {
+    required bool paid,
+    required int? paidAmount,
+    required bool removed,
+    required int? activeId,
+  }) => TemplateOccurrence(
+    commitmentId: r.id,
+    templateId: r.templateId!,
+    dueDate: _day(r.dueDate!),
+    slot: r.slot == null ? null : _day(r.slot!),
+    paid: paid,
+    amount: r.amount,
+    moved: r.moved,
+    // Skipped, removed, or left unpaid in an old cycle without being
+    // carried over: the payment moved on to a later month.
+    dropped:
+        !paid && !r.moved && (r.skipped || removed || r.cycleId != activeId),
+    paidAmount: paid ? paidAmount : null,
+    inActiveCycle: r.cycleId == activeId,
+  );
 
   static RecurringTemplate _toTemplate(RecurringTemplateRow t) =>
       RecurringTemplate(
@@ -873,10 +927,7 @@ class DriftBudgetRepository implements BudgetRepository {
         if (active != null && replay != null && !replay.isFinished) {
           final snapshot = await loadRecurring();
           final due = RecurringPlanner.due(
-            RecurringSnapshot(
-              templates: [snapshot.template(id)!],
-              occurrences: snapshot.occurrences,
-            ),
+            snapshot.only(id),
             from: trackedFrom,
             before: replay.salaryDate,
             openCommitmentIds: const {},
@@ -956,6 +1007,196 @@ class DriftBudgetRepository implements BudgetRepository {
       payoutId: payoutId,
     );
   });
+
+  // --------------------------------------------------------------- schedule
+
+  /// The running cycle and its replay; a cycle past its salary date is
+  /// read-only until the next one starts.
+  Future<(CycleRecord, BudgetReplay)> _requireRunning() async {
+    final active = await _requireActive();
+    final replay = active.replay(_clock());
+    if (replay.isFinished) {
+      throw const BudgetStorageException(BudgetStorageError.readOnlyCycle);
+    }
+    return (active, replay);
+  }
+
+  Future<RecurringTemplate> _requireScheduleTemplate(int id) async {
+    final row = await _requireTemplate(id);
+    if (row.cardId != null) {
+      throw const BudgetStorageException(BudgetStorageError.paidThroughCard);
+    }
+    return _toTemplate(row);
+  }
+
+  /// The not-yet-planned row [slot] of [t], numbered like a cycle would.
+  DueCommitment? _plannedRow(
+    RecurringSnapshot snapshot,
+    RecurringTemplate t,
+    DateTime slot,
+    Set<int> openIds,
+  ) => RecurringPlanner.rows(
+    snapshot,
+    t,
+    from: snapshot.firstCycleStart ?? t.trackedFrom,
+    until: DateTime.utc(9999),
+    openCommitmentIds: openIds,
+  ).where((d) => d.slot == slot).firstOrNull;
+
+  @override
+  Future<void> editScheduleRow(
+    int templateId,
+    DateTime slot, {
+    required int amount,
+    required DateTime dueDate,
+    required DateTime at,
+  }) => _db.transaction(() async {
+    _checkPositive(amount);
+    final t = await _requireScheduleTemplate(templateId);
+    final row = TemplateOccurrence.slotOf(slot);
+    final day = dateOnly(dueDate);
+    if (day.isBefore(dateOnly(at))) {
+      throw const ExpenseDateException(ExpenseDateError.beforeCycle);
+    }
+    final (active, replay) = await _requireRunning();
+    final snapshot = await loadRecurring();
+    final mine = snapshot.occurrences.where(
+      (o) => o.templateId == templateId && o.slot == row,
+    );
+    if (mine.any((o) => o.paid)) {
+      throw const BudgetStorageException(BudgetStorageError.commitmentClosed);
+    }
+    final openIds = {for (final c in replay.unpaidCommitments) c.id};
+    final open = mine
+        .where((o) => o.inActiveCycle && openIds.contains(o.commitmentId))
+        .firstOrNull;
+    await _db
+        .into(_db.scheduleOverrides)
+        .insertOnConflictUpdate(
+          ScheduleOverridesCompanion.insert(
+            templateId: templateId,
+            slot: row,
+            amount: Value(amount),
+            dueDate: Value(day),
+          ),
+        );
+    final inCycle = day.isBefore(replay.salaryDate);
+    if (open != null) {
+      final stored = active.commitments.firstWhere(
+        (c) => c.id == open.commitmentId,
+      );
+      if (inCycle && amount == stored.amount) {
+        await (_db.update(_db.budgetCommitments)
+              ..where((c) => c.id.equals(stored.id)))
+            .write(BudgetCommitmentsCompanion(dueDate: Value(day)));
+        return;
+      }
+      // Its reserved money changes today: released now, and reserved
+      // again at the new amount if it stays in this cycle.
+      await _insertEvent(
+        active.id,
+        BudgetEventKind.commitmentRemoved,
+        at,
+        commitmentId: stored.id,
+      );
+      await (_db.update(_db.budgetCommitments)
+            ..where((c) => c.id.equals(stored.id)))
+          .write(const BudgetCommitmentsCompanion(moved: Value(true)));
+      if (inCycle) {
+        await _addLater(
+          active.id,
+          NewCommitment(
+            title: stored.title,
+            amount: amount,
+            templateId: templateId,
+            dueDate: day,
+            sequence: stored.sequence,
+            sequenceTotal: stored.sequenceTotal,
+            slot: row,
+          ),
+          at,
+        );
+      }
+      return;
+    }
+    if (inCycle) {
+      final due = _plannedRow(await loadRecurring(), t, row, openIds);
+      if (due != null) await _addLater(active.id, NewCommitment.due(due), at);
+    }
+  });
+
+  @override
+  Future<int> markRowPaid(
+    int templateId,
+    DateTime slot, {
+    required bool outside,
+    int? amount,
+    required DateTime at,
+  }) => _db.transaction(() async {
+    final t = await _requireScheduleTemplate(templateId);
+    final row = TemplateOccurrence.slotOf(slot);
+    final (active, replay) = await _requireRunning();
+    _checkExpenseDate(active, at);
+    final snapshot = await loadRecurring();
+    final mine = snapshot.occurrences.where(
+      (o) => o.templateId == templateId && o.slot == row,
+    );
+    if (mine.any((o) => o.paid)) {
+      throw const BudgetStorageException(BudgetStorageError.commitmentClosed);
+    }
+    final openIds = {for (final c in replay.unpaidCommitments) c.id};
+    var id = mine
+        .where((o) => o.inActiveCycle && openIds.contains(o.commitmentId))
+        .firstOrNull
+        ?.commitmentId;
+    if (id == null) {
+      // Paid early (or a missed row): it joins this cycle to be paid.
+      final due =
+          _plannedRow(snapshot, t, row, openIds) ??
+          (throw const BudgetStorageException(BudgetStorageError.notFound));
+      id = await _addLater(active.id, NewCommitment.due(due), at);
+    }
+    if (outside) {
+      // Nothing leaves the balance; the reserved money is freed.
+      return _insertEvent(
+        active.id,
+        BudgetEventKind.commitmentPaid,
+        at,
+        amount: 0,
+        commitmentId: id,
+      );
+    }
+    final reserved = (await (_db.select(
+      _db.budgetCommitments,
+    )..where((c) => c.id.equals(id!))).getSingle()).amount;
+    return payCommitment(id, paidAmount: amount ?? reserved, at: at);
+  });
+
+  @override
+  Future<void> linkPayout(int payoutId, int? templateId) =>
+      _db.transaction(() async {
+        final payout = await (_db.select(
+          _db.standalonePayouts,
+        )..where((p) => p.id.equals(payoutId))).getSingleOrNull();
+        if (payout == null) {
+          throw const BudgetStorageException(BudgetStorageError.notFound);
+        }
+        if (templateId != null) {
+          final t = await _requireTemplate(templateId);
+          if (t.type != StoredRecurringType.gam3eya) {
+            throw const BudgetStorageException(
+              BudgetStorageError.invalidTemplate,
+            );
+          }
+          // One payout per gam3eya.
+          await (_db.update(_db.standalonePayouts)
+                ..where((p) => p.templateId.equals(templateId)))
+              .write(const StandalonePayoutsCompanion(templateId: Value(null)));
+        }
+        await (_db.update(_db.standalonePayouts)
+              ..where((p) => p.id.equals(payoutId)))
+            .write(StandalonePayoutsCompanion(templateId: Value(templateId)));
+      });
 
   // ----------------------------------------------------------------- import
 
@@ -1141,10 +1382,7 @@ class DriftBudgetRepository implements BudgetRepository {
     }
     final snapshot = await loadRecurring();
     final dueDates = RecurringPlanner.due(
-      RecurringSnapshot(
-        templates: [snapshot.template(id)!],
-        occurrences: snapshot.occurrences,
-      ),
+      snapshot.only(id),
       from: today,
       before: salaryDate,
       openCommitmentIds: open,
@@ -1343,10 +1581,7 @@ class DriftBudgetRepository implements BudgetRepository {
     if (active != null && replay != null && !replay.isFinished) {
       final snapshot = await loadRecurring();
       final due = RecurringPlanner.due(
-        RecurringSnapshot(
-          templates: [snapshot.template(id)!],
-          occurrences: snapshot.occurrences,
-        ),
+        snapshot.only(id),
         from: firstStatement,
         before: replay.salaryDate,
         openCommitmentIds: const {},

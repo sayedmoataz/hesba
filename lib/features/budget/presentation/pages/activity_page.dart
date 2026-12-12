@@ -90,6 +90,12 @@ class _ActivityTile extends StatelessWidget {
         note ?? l10n.addExpenseButton,
         '-${context.money(amount)}',
       ),
+      // Paid outside this balance: no cash moved.
+      CommitmentPaidEvent(:final commitmentId, paidAmount: 0) => (
+        Icons.task_alt,
+        l10n.activityPaidOutside(title(commitmentId)),
+        context.money(0),
+      ),
       CommitmentPaidEvent(:final commitmentId, :final paidAmount) => (
         Icons.receipt_long_outlined,
         l10n.activityPaid(title(commitmentId)),

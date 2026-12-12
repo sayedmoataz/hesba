@@ -2010,6 +2010,20 @@ class $StandalonePayoutsTable extends StandalonePayouts
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
+  static const VerificationMeta _templateIdMeta = const VerificationMeta(
+    'templateId',
+  );
+  @override
+  late final GeneratedColumn<int> templateId = GeneratedColumn<int>(
+    'template_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES recurring_templates (id)',
+    ),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2030,6 +2044,7 @@ class $StandalonePayoutsTable extends StandalonePayouts
     date,
     handledBefore,
     externalId,
+    templateId,
     createdAt,
   ];
   @override
@@ -2086,6 +2101,12 @@ class $StandalonePayoutsTable extends StandalonePayouts
         externalId.isAcceptableOrUnknown(data['external_id']!, _externalIdMeta),
       );
     }
+    if (data.containsKey('template_id')) {
+      context.handle(
+        _templateIdMeta,
+        templateId.isAcceptableOrUnknown(data['template_id']!, _templateIdMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2125,6 +2146,10 @@ class $StandalonePayoutsTable extends StandalonePayouts
         DriftSqlType.string,
         data['${effectivePrefix}external_id'],
       ),
+      templateId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}template_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2150,6 +2175,10 @@ class StandalonePayoutRow extends DataClass
   /// Already handled before the import: never expected.
   final bool handledBefore;
   final String? externalId;
+
+  /// The gam3eya this payout was linked to (v8): it is that gam3eya's
+  /// payout, with this amount and date.
+  final int? templateId;
   final DateTime createdAt;
   const StandalonePayoutRow({
     required this.id,
@@ -2158,6 +2187,7 @@ class StandalonePayoutRow extends DataClass
     required this.date,
     required this.handledBefore,
     this.externalId,
+    this.templateId,
     required this.createdAt,
   });
   @override
@@ -2170,6 +2200,9 @@ class StandalonePayoutRow extends DataClass
     map['handled_before'] = Variable<bool>(handledBefore);
     if (!nullToAbsent || externalId != null) {
       map['external_id'] = Variable<String>(externalId);
+    }
+    if (!nullToAbsent || templateId != null) {
+      map['template_id'] = Variable<int>(templateId);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -2185,6 +2218,9 @@ class StandalonePayoutRow extends DataClass
       externalId: externalId == null && nullToAbsent
           ? const Value.absent()
           : Value(externalId),
+      templateId: templateId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(templateId),
       createdAt: Value(createdAt),
     );
   }
@@ -2201,6 +2237,7 @@ class StandalonePayoutRow extends DataClass
       date: serializer.fromJson<DateTime>(json['date']),
       handledBefore: serializer.fromJson<bool>(json['handledBefore']),
       externalId: serializer.fromJson<String?>(json['externalId']),
+      templateId: serializer.fromJson<int?>(json['templateId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -2214,6 +2251,7 @@ class StandalonePayoutRow extends DataClass
       'date': serializer.toJson<DateTime>(date),
       'handledBefore': serializer.toJson<bool>(handledBefore),
       'externalId': serializer.toJson<String?>(externalId),
+      'templateId': serializer.toJson<int?>(templateId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -2225,6 +2263,7 @@ class StandalonePayoutRow extends DataClass
     DateTime? date,
     bool? handledBefore,
     Value<String?> externalId = const Value.absent(),
+    Value<int?> templateId = const Value.absent(),
     DateTime? createdAt,
   }) => StandalonePayoutRow(
     id: id ?? this.id,
@@ -2233,6 +2272,7 @@ class StandalonePayoutRow extends DataClass
     date: date ?? this.date,
     handledBefore: handledBefore ?? this.handledBefore,
     externalId: externalId.present ? externalId.value : this.externalId,
+    templateId: templateId.present ? templateId.value : this.templateId,
     createdAt: createdAt ?? this.createdAt,
   );
   StandalonePayoutRow copyWithCompanion(StandalonePayoutsCompanion data) {
@@ -2247,6 +2287,9 @@ class StandalonePayoutRow extends DataClass
       externalId: data.externalId.present
           ? data.externalId.value
           : this.externalId,
+      templateId: data.templateId.present
+          ? data.templateId.value
+          : this.templateId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -2260,14 +2303,23 @@ class StandalonePayoutRow extends DataClass
           ..write('date: $date, ')
           ..write('handledBefore: $handledBefore, ')
           ..write('externalId: $externalId, ')
+          ..write('templateId: $templateId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, amount, date, handledBefore, externalId, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    amount,
+    date,
+    handledBefore,
+    externalId,
+    templateId,
+    createdAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2278,6 +2330,7 @@ class StandalonePayoutRow extends DataClass
           other.date == this.date &&
           other.handledBefore == this.handledBefore &&
           other.externalId == this.externalId &&
+          other.templateId == this.templateId &&
           other.createdAt == this.createdAt);
 }
 
@@ -2288,6 +2341,7 @@ class StandalonePayoutsCompanion extends UpdateCompanion<StandalonePayoutRow> {
   final Value<DateTime> date;
   final Value<bool> handledBefore;
   final Value<String?> externalId;
+  final Value<int?> templateId;
   final Value<DateTime> createdAt;
   const StandalonePayoutsCompanion({
     this.id = const Value.absent(),
@@ -2296,6 +2350,7 @@ class StandalonePayoutsCompanion extends UpdateCompanion<StandalonePayoutRow> {
     this.date = const Value.absent(),
     this.handledBefore = const Value.absent(),
     this.externalId = const Value.absent(),
+    this.templateId = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   StandalonePayoutsCompanion.insert({
@@ -2305,6 +2360,7 @@ class StandalonePayoutsCompanion extends UpdateCompanion<StandalonePayoutRow> {
     required DateTime date,
     this.handledBefore = const Value.absent(),
     this.externalId = const Value.absent(),
+    this.templateId = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : name = Value(name),
        amount = Value(amount),
@@ -2316,6 +2372,7 @@ class StandalonePayoutsCompanion extends UpdateCompanion<StandalonePayoutRow> {
     Expression<DateTime>? date,
     Expression<bool>? handledBefore,
     Expression<String>? externalId,
+    Expression<int>? templateId,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -2325,6 +2382,7 @@ class StandalonePayoutsCompanion extends UpdateCompanion<StandalonePayoutRow> {
       if (date != null) 'date': date,
       if (handledBefore != null) 'handled_before': handledBefore,
       if (externalId != null) 'external_id': externalId,
+      if (templateId != null) 'template_id': templateId,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -2336,6 +2394,7 @@ class StandalonePayoutsCompanion extends UpdateCompanion<StandalonePayoutRow> {
     Value<DateTime>? date,
     Value<bool>? handledBefore,
     Value<String?>? externalId,
+    Value<int?>? templateId,
     Value<DateTime>? createdAt,
   }) {
     return StandalonePayoutsCompanion(
@@ -2345,6 +2404,7 @@ class StandalonePayoutsCompanion extends UpdateCompanion<StandalonePayoutRow> {
       date: date ?? this.date,
       handledBefore: handledBefore ?? this.handledBefore,
       externalId: externalId ?? this.externalId,
+      templateId: templateId ?? this.templateId,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -2370,6 +2430,9 @@ class StandalonePayoutsCompanion extends UpdateCompanion<StandalonePayoutRow> {
     if (externalId.present) {
       map['external_id'] = Variable<String>(externalId.value);
     }
+    if (templateId.present) {
+      map['template_id'] = Variable<int>(templateId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2385,7 +2448,332 @@ class StandalonePayoutsCompanion extends UpdateCompanion<StandalonePayoutRow> {
           ..write('date: $date, ')
           ..write('handledBefore: $handledBefore, ')
           ..write('externalId: $externalId, ')
+          ..write('templateId: $templateId, ')
           ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ScheduleOverridesTable extends ScheduleOverrides
+    with TableInfo<$ScheduleOverridesTable, ScheduleOverrideRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ScheduleOverridesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _templateIdMeta = const VerificationMeta(
+    'templateId',
+  );
+  @override
+  late final GeneratedColumn<int> templateId = GeneratedColumn<int>(
+    'template_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES recurring_templates (id)',
+    ),
+  );
+  static const VerificationMeta _slotMeta = const VerificationMeta('slot');
+  @override
+  late final GeneratedColumn<DateTime> slot = GeneratedColumn<DateTime>(
+    'slot',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    true,
+    check: () => const CustomExpression<bool>('amount IS NULL OR amount > 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dueDateMeta = const VerificationMeta(
+    'dueDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dueDate = GeneratedColumn<DateTime>(
+    'due_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [templateId, slot, amount, dueDate];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'schedule_overrides';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ScheduleOverrideRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('template_id')) {
+      context.handle(
+        _templateIdMeta,
+        templateId.isAcceptableOrUnknown(data['template_id']!, _templateIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_templateIdMeta);
+    }
+    if (data.containsKey('slot')) {
+      context.handle(
+        _slotMeta,
+        slot.isAcceptableOrUnknown(data['slot']!, _slotMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_slotMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    if (data.containsKey('due_date')) {
+      context.handle(
+        _dueDateMeta,
+        dueDate.isAcceptableOrUnknown(data['due_date']!, _dueDateMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {templateId, slot};
+  @override
+  ScheduleOverrideRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ScheduleOverrideRow(
+      templateId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}template_id'],
+      )!,
+      slot: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}slot'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      ),
+      dueDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}due_date'],
+      ),
+    );
+  }
+
+  @override
+  $ScheduleOverridesTable createAlias(String alias) {
+    return $ScheduleOverridesTable(attachedDatabase, alias);
+  }
+}
+
+class ScheduleOverrideRow extends DataClass
+    implements Insertable<ScheduleOverrideRow> {
+  final int templateId;
+
+  /// First of the row's original month (UTC midnight).
+  final DateTime slot;
+  final int? amount;
+
+  /// Date only (UTC midnight).
+  final DateTime? dueDate;
+  const ScheduleOverrideRow({
+    required this.templateId,
+    required this.slot,
+    this.amount,
+    this.dueDate,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['template_id'] = Variable<int>(templateId);
+    map['slot'] = Variable<DateTime>(slot);
+    if (!nullToAbsent || amount != null) {
+      map['amount'] = Variable<int>(amount);
+    }
+    if (!nullToAbsent || dueDate != null) {
+      map['due_date'] = Variable<DateTime>(dueDate);
+    }
+    return map;
+  }
+
+  ScheduleOverridesCompanion toCompanion(bool nullToAbsent) {
+    return ScheduleOverridesCompanion(
+      templateId: Value(templateId),
+      slot: Value(slot),
+      amount: amount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amount),
+      dueDate: dueDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueDate),
+    );
+  }
+
+  factory ScheduleOverrideRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ScheduleOverrideRow(
+      templateId: serializer.fromJson<int>(json['templateId']),
+      slot: serializer.fromJson<DateTime>(json['slot']),
+      amount: serializer.fromJson<int?>(json['amount']),
+      dueDate: serializer.fromJson<DateTime?>(json['dueDate']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'templateId': serializer.toJson<int>(templateId),
+      'slot': serializer.toJson<DateTime>(slot),
+      'amount': serializer.toJson<int?>(amount),
+      'dueDate': serializer.toJson<DateTime?>(dueDate),
+    };
+  }
+
+  ScheduleOverrideRow copyWith({
+    int? templateId,
+    DateTime? slot,
+    Value<int?> amount = const Value.absent(),
+    Value<DateTime?> dueDate = const Value.absent(),
+  }) => ScheduleOverrideRow(
+    templateId: templateId ?? this.templateId,
+    slot: slot ?? this.slot,
+    amount: amount.present ? amount.value : this.amount,
+    dueDate: dueDate.present ? dueDate.value : this.dueDate,
+  );
+  ScheduleOverrideRow copyWithCompanion(ScheduleOverridesCompanion data) {
+    return ScheduleOverrideRow(
+      templateId: data.templateId.present
+          ? data.templateId.value
+          : this.templateId,
+      slot: data.slot.present ? data.slot.value : this.slot,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScheduleOverrideRow(')
+          ..write('templateId: $templateId, ')
+          ..write('slot: $slot, ')
+          ..write('amount: $amount, ')
+          ..write('dueDate: $dueDate')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(templateId, slot, amount, dueDate);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ScheduleOverrideRow &&
+          other.templateId == this.templateId &&
+          other.slot == this.slot &&
+          other.amount == this.amount &&
+          other.dueDate == this.dueDate);
+}
+
+class ScheduleOverridesCompanion extends UpdateCompanion<ScheduleOverrideRow> {
+  final Value<int> templateId;
+  final Value<DateTime> slot;
+  final Value<int?> amount;
+  final Value<DateTime?> dueDate;
+  final Value<int> rowid;
+  const ScheduleOverridesCompanion({
+    this.templateId = const Value.absent(),
+    this.slot = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ScheduleOverridesCompanion.insert({
+    required int templateId,
+    required DateTime slot,
+    this.amount = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : templateId = Value(templateId),
+       slot = Value(slot);
+  static Insertable<ScheduleOverrideRow> custom({
+    Expression<int>? templateId,
+    Expression<DateTime>? slot,
+    Expression<int>? amount,
+    Expression<DateTime>? dueDate,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (templateId != null) 'template_id': templateId,
+      if (slot != null) 'slot': slot,
+      if (amount != null) 'amount': amount,
+      if (dueDate != null) 'due_date': dueDate,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ScheduleOverridesCompanion copyWith({
+    Value<int>? templateId,
+    Value<DateTime>? slot,
+    Value<int?>? amount,
+    Value<DateTime?>? dueDate,
+    Value<int>? rowid,
+  }) {
+    return ScheduleOverridesCompanion(
+      templateId: templateId ?? this.templateId,
+      slot: slot ?? this.slot,
+      amount: amount ?? this.amount,
+      dueDate: dueDate ?? this.dueDate,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (templateId.present) {
+      map['template_id'] = Variable<int>(templateId.value);
+    }
+    if (slot.present) {
+      map['slot'] = Variable<DateTime>(slot.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (dueDate.present) {
+      map['due_date'] = Variable<DateTime>(dueDate.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScheduleOverridesCompanion(')
+          ..write('templateId: $templateId, ')
+          ..write('slot: $slot, ')
+          ..write('amount: $amount, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -2820,6 +3208,28 @@ class $BudgetCommitmentsTable extends BudgetCommitments
       'REFERENCES credit_cards (id)',
     ),
   );
+  static const VerificationMeta _slotMeta = const VerificationMeta('slot');
+  @override
+  late final GeneratedColumn<DateTime> slot = GeneratedColumn<DateTime>(
+    'slot',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _movedMeta = const VerificationMeta('moved');
+  @override
+  late final GeneratedColumn<bool> moved = GeneratedColumn<bool>(
+    'moved',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("moved" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2834,6 +3244,8 @@ class $BudgetCommitmentsTable extends BudgetCommitments
     sequenceTotal,
     skipped,
     cardId,
+    slot,
+    moved,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2928,6 +3340,18 @@ class $BudgetCommitmentsTable extends BudgetCommitments
         cardId.isAcceptableOrUnknown(data['card_id']!, _cardIdMeta),
       );
     }
+    if (data.containsKey('slot')) {
+      context.handle(
+        _slotMeta,
+        slot.isAcceptableOrUnknown(data['slot']!, _slotMeta),
+      );
+    }
+    if (data.containsKey('moved')) {
+      context.handle(
+        _movedMeta,
+        moved.isAcceptableOrUnknown(data['moved']!, _movedMeta),
+      );
+    }
     return context;
   }
 
@@ -2985,6 +3409,14 @@ class $BudgetCommitmentsTable extends BudgetCommitments
         DriftSqlType.int,
         data['${effectivePrefix}card_id'],
       ),
+      slot: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}slot'],
+      ),
+      moved: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}moved'],
+      )!,
     );
   }
 
@@ -3022,6 +3454,13 @@ class BudgetCommitmentRow extends DataClass
 
   /// A month of a card installment (v6): becomes card due on [dueDate].
   final int? cardId;
+
+  /// The template row this is (v8): first of its original month.
+  final DateTime? slot;
+
+  /// Removed because its row moved out of the cycle (v8): the row lives
+  /// on at its new date, unlike a removed or skipped month.
+  final bool moved;
   const BudgetCommitmentRow({
     required this.id,
     required this.cycleId,
@@ -3035,6 +3474,8 @@ class BudgetCommitmentRow extends DataClass
     this.sequenceTotal,
     required this.skipped,
     this.cardId,
+    this.slot,
+    required this.moved,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3063,6 +3504,10 @@ class BudgetCommitmentRow extends DataClass
     if (!nullToAbsent || cardId != null) {
       map['card_id'] = Variable<int>(cardId);
     }
+    if (!nullToAbsent || slot != null) {
+      map['slot'] = Variable<DateTime>(slot);
+    }
+    map['moved'] = Variable<bool>(moved);
     return map;
   }
 
@@ -3092,6 +3537,8 @@ class BudgetCommitmentRow extends DataClass
       cardId: cardId == null && nullToAbsent
           ? const Value.absent()
           : Value(cardId),
+      slot: slot == null && nullToAbsent ? const Value.absent() : Value(slot),
+      moved: Value(moved),
     );
   }
 
@@ -3113,6 +3560,8 @@ class BudgetCommitmentRow extends DataClass
       sequenceTotal: serializer.fromJson<int?>(json['sequenceTotal']),
       skipped: serializer.fromJson<bool>(json['skipped']),
       cardId: serializer.fromJson<int?>(json['cardId']),
+      slot: serializer.fromJson<DateTime?>(json['slot']),
+      moved: serializer.fromJson<bool>(json['moved']),
     );
   }
   @override
@@ -3131,6 +3580,8 @@ class BudgetCommitmentRow extends DataClass
       'sequenceTotal': serializer.toJson<int?>(sequenceTotal),
       'skipped': serializer.toJson<bool>(skipped),
       'cardId': serializer.toJson<int?>(cardId),
+      'slot': serializer.toJson<DateTime?>(slot),
+      'moved': serializer.toJson<bool>(moved),
     };
   }
 
@@ -3147,6 +3598,8 @@ class BudgetCommitmentRow extends DataClass
     Value<int?> sequenceTotal = const Value.absent(),
     bool? skipped,
     Value<int?> cardId = const Value.absent(),
+    Value<DateTime?> slot = const Value.absent(),
+    bool? moved,
   }) => BudgetCommitmentRow(
     id: id ?? this.id,
     cycleId: cycleId ?? this.cycleId,
@@ -3164,6 +3617,8 @@ class BudgetCommitmentRow extends DataClass
         : this.sequenceTotal,
     skipped: skipped ?? this.skipped,
     cardId: cardId.present ? cardId.value : this.cardId,
+    slot: slot.present ? slot.value : this.slot,
+    moved: moved ?? this.moved,
   );
   BudgetCommitmentRow copyWithCompanion(BudgetCommitmentsCompanion data) {
     return BudgetCommitmentRow(
@@ -3185,6 +3640,8 @@ class BudgetCommitmentRow extends DataClass
           : this.sequenceTotal,
       skipped: data.skipped.present ? data.skipped.value : this.skipped,
       cardId: data.cardId.present ? data.cardId.value : this.cardId,
+      slot: data.slot.present ? data.slot.value : this.slot,
+      moved: data.moved.present ? data.moved.value : this.moved,
     );
   }
 
@@ -3202,7 +3659,9 @@ class BudgetCommitmentRow extends DataClass
           ..write('sequence: $sequence, ')
           ..write('sequenceTotal: $sequenceTotal, ')
           ..write('skipped: $skipped, ')
-          ..write('cardId: $cardId')
+          ..write('cardId: $cardId, ')
+          ..write('slot: $slot, ')
+          ..write('moved: $moved')
           ..write(')'))
         .toString();
   }
@@ -3221,6 +3680,8 @@ class BudgetCommitmentRow extends DataClass
     sequenceTotal,
     skipped,
     cardId,
+    slot,
+    moved,
   );
   @override
   bool operator ==(Object other) =>
@@ -3237,7 +3698,9 @@ class BudgetCommitmentRow extends DataClass
           other.sequence == this.sequence &&
           other.sequenceTotal == this.sequenceTotal &&
           other.skipped == this.skipped &&
-          other.cardId == this.cardId);
+          other.cardId == this.cardId &&
+          other.slot == this.slot &&
+          other.moved == this.moved);
 }
 
 class BudgetCommitmentsCompanion extends UpdateCompanion<BudgetCommitmentRow> {
@@ -3253,6 +3716,8 @@ class BudgetCommitmentsCompanion extends UpdateCompanion<BudgetCommitmentRow> {
   final Value<int?> sequenceTotal;
   final Value<bool> skipped;
   final Value<int?> cardId;
+  final Value<DateTime?> slot;
+  final Value<bool> moved;
   const BudgetCommitmentsCompanion({
     this.id = const Value.absent(),
     this.cycleId = const Value.absent(),
@@ -3266,6 +3731,8 @@ class BudgetCommitmentsCompanion extends UpdateCompanion<BudgetCommitmentRow> {
     this.sequenceTotal = const Value.absent(),
     this.skipped = const Value.absent(),
     this.cardId = const Value.absent(),
+    this.slot = const Value.absent(),
+    this.moved = const Value.absent(),
   });
   BudgetCommitmentsCompanion.insert({
     this.id = const Value.absent(),
@@ -3280,6 +3747,8 @@ class BudgetCommitmentsCompanion extends UpdateCompanion<BudgetCommitmentRow> {
     this.sequenceTotal = const Value.absent(),
     this.skipped = const Value.absent(),
     this.cardId = const Value.absent(),
+    this.slot = const Value.absent(),
+    this.moved = const Value.absent(),
   }) : cycleId = Value(cycleId),
        title = Value(title),
        amount = Value(amount);
@@ -3296,6 +3765,8 @@ class BudgetCommitmentsCompanion extends UpdateCompanion<BudgetCommitmentRow> {
     Expression<int>? sequenceTotal,
     Expression<bool>? skipped,
     Expression<int>? cardId,
+    Expression<DateTime>? slot,
+    Expression<bool>? moved,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3310,6 +3781,8 @@ class BudgetCommitmentsCompanion extends UpdateCompanion<BudgetCommitmentRow> {
       if (sequenceTotal != null) 'sequence_total': sequenceTotal,
       if (skipped != null) 'skipped': skipped,
       if (cardId != null) 'card_id': cardId,
+      if (slot != null) 'slot': slot,
+      if (moved != null) 'moved': moved,
     });
   }
 
@@ -3326,6 +3799,8 @@ class BudgetCommitmentsCompanion extends UpdateCompanion<BudgetCommitmentRow> {
     Value<int?>? sequenceTotal,
     Value<bool>? skipped,
     Value<int?>? cardId,
+    Value<DateTime?>? slot,
+    Value<bool>? moved,
   }) {
     return BudgetCommitmentsCompanion(
       id: id ?? this.id,
@@ -3340,6 +3815,8 @@ class BudgetCommitmentsCompanion extends UpdateCompanion<BudgetCommitmentRow> {
       sequenceTotal: sequenceTotal ?? this.sequenceTotal,
       skipped: skipped ?? this.skipped,
       cardId: cardId ?? this.cardId,
+      slot: slot ?? this.slot,
+      moved: moved ?? this.moved,
     );
   }
 
@@ -3382,6 +3859,12 @@ class BudgetCommitmentsCompanion extends UpdateCompanion<BudgetCommitmentRow> {
     if (cardId.present) {
       map['card_id'] = Variable<int>(cardId.value);
     }
+    if (slot.present) {
+      map['slot'] = Variable<DateTime>(slot.value);
+    }
+    if (moved.present) {
+      map['moved'] = Variable<bool>(moved.value);
+    }
     return map;
   }
 
@@ -3399,7 +3882,9 @@ class BudgetCommitmentsCompanion extends UpdateCompanion<BudgetCommitmentRow> {
           ..write('sequence: $sequence, ')
           ..write('sequenceTotal: $sequenceTotal, ')
           ..write('skipped: $skipped, ')
-          ..write('cardId: $cardId')
+          ..write('cardId: $cardId, ')
+          ..write('slot: $slot, ')
+          ..write('moved: $moved')
           ..write(')'))
         .toString();
   }
@@ -4204,6 +4689,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $RecurringTemplatesTable(this);
   late final $StandalonePayoutsTable standalonePayouts =
       $StandalonePayoutsTable(this);
+  late final $ScheduleOverridesTable scheduleOverrides =
+      $ScheduleOverridesTable(this);
   late final $CycleCardDuesTable cycleCardDues = $CycleCardDuesTable(this);
   late final $BudgetCommitmentsTable budgetCommitments =
       $BudgetCommitmentsTable(this);
@@ -4222,6 +4709,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     creditCards,
     recurringTemplates,
     standalonePayouts,
+    scheduleOverrides,
     cycleCardDues,
     budgetCommitments,
     budgetEvents,
@@ -5557,6 +6045,48 @@ final class $$RecurringTemplatesTableReferences
     );
   }
 
+  static MultiTypedResultKey<$StandalonePayoutsTable, List<StandalonePayoutRow>>
+  _standalonePayoutsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.standalonePayouts,
+        aliasName: 'recurring_templates__id__standalone_payouts__template_id',
+      );
+
+  $$StandalonePayoutsTableProcessedTableManager get standalonePayoutsRefs {
+    final manager = $$StandalonePayoutsTableTableManager(
+      $_db,
+      $_db.standalonePayouts,
+    ).filter((f) => f.templateId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _standalonePayoutsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ScheduleOverridesTable, List<ScheduleOverrideRow>>
+  _scheduleOverridesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.scheduleOverrides,
+        aliasName: 'recurring_templates__id__schedule_overrides__template_id',
+      );
+
+  $$ScheduleOverridesTableProcessedTableManager get scheduleOverridesRefs {
+    final manager = $$ScheduleOverridesTableTableManager(
+      $_db,
+      $_db.scheduleOverrides,
+    ).filter((f) => f.templateId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _scheduleOverridesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$BudgetCommitmentsTable, List<BudgetCommitmentRow>>
   _budgetCommitmentsRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
@@ -5707,6 +6237,56 @@ class $$RecurringTemplatesTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> standalonePayoutsRefs(
+    Expression<bool> Function($$StandalonePayoutsTableFilterComposer f) f,
+  ) {
+    final $$StandalonePayoutsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.standalonePayouts,
+      getReferencedColumn: (t) => t.templateId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StandalonePayoutsTableFilterComposer(
+            $db: $db,
+            $table: $db.standalonePayouts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> scheduleOverridesRefs(
+    Expression<bool> Function($$ScheduleOverridesTableFilterComposer f) f,
+  ) {
+    final $$ScheduleOverridesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.scheduleOverrides,
+      getReferencedColumn: (t) => t.templateId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ScheduleOverridesTableFilterComposer(
+            $db: $db,
+            $table: $db.scheduleOverrides,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 
   Expression<bool> budgetCommitmentsRefs(
@@ -5959,6 +6539,58 @@ class $$RecurringTemplatesTableAnnotationComposer
     return composer;
   }
 
+  Expression<T> standalonePayoutsRefs<T extends Object>(
+    Expression<T> Function($$StandalonePayoutsTableAnnotationComposer a) f,
+  ) {
+    final $$StandalonePayoutsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.standalonePayouts,
+          getReferencedColumn: (t) => t.templateId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$StandalonePayoutsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.standalonePayouts,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> scheduleOverridesRefs<T extends Object>(
+    Expression<T> Function($$ScheduleOverridesTableAnnotationComposer a) f,
+  ) {
+    final $$ScheduleOverridesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.scheduleOverrides,
+          getReferencedColumn: (t) => t.templateId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ScheduleOverridesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.scheduleOverrides,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
   Expression<T> budgetCommitmentsRefs<T extends Object>(
     Expression<T> Function($$BudgetCommitmentsTableAnnotationComposer a) f,
   ) {
@@ -6026,6 +6658,8 @@ class $$RecurringTemplatesTableTableManager
           RecurringTemplateRow,
           PrefetchHooks Function({
             bool cardId,
+            bool standalonePayoutsRefs,
+            bool scheduleOverridesRefs,
             bool budgetCommitmentsRefs,
             bool budgetEventsRefs,
           })
@@ -6131,12 +6765,16 @@ class $$RecurringTemplatesTableTableManager
           prefetchHooksCallback:
               ({
                 cardId = false,
+                standalonePayoutsRefs = false,
+                scheduleOverridesRefs = false,
                 budgetCommitmentsRefs = false,
                 budgetEventsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (standalonePayoutsRefs) db.standalonePayouts,
+                    if (scheduleOverridesRefs) db.scheduleOverrides,
                     if (budgetCommitmentsRefs) db.budgetCommitments,
                     if (budgetEventsRefs) db.budgetEvents,
                   ],
@@ -6173,6 +6811,46 @@ class $$RecurringTemplatesTableTableManager
                       },
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (standalonePayoutsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          RecurringTemplateRow,
+                          $RecurringTemplatesTable,
+                          StandalonePayoutRow,
+                          $StandalonePayoutsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$RecurringTemplatesTableReferences
+                              ._standalonePayoutsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$RecurringTemplatesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).standalonePayoutsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'template_id',
+                          typedResults: items,
+                        ),
+                      if (scheduleOverridesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          RecurringTemplateRow,
+                          $RecurringTemplatesTable,
+                          ScheduleOverrideRow,
+                          $ScheduleOverridesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$RecurringTemplatesTableReferences
+                              ._scheduleOverridesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$RecurringTemplatesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).scheduleOverridesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'template_id',
+                          typedResults: items,
+                        ),
                       if (budgetCommitmentsRefs)
                         await $_getPrefetchedDataByColumns<
                           RecurringTemplateRow,
@@ -6235,6 +6913,8 @@ typedef $$RecurringTemplatesTableProcessedTableManager =
       RecurringTemplateRow,
       PrefetchHooks Function({
         bool cardId,
+        bool standalonePayoutsRefs,
+        bool scheduleOverridesRefs,
         bool budgetCommitmentsRefs,
         bool budgetEventsRefs,
       })
@@ -6247,6 +6927,7 @@ typedef $$StandalonePayoutsTableCreateCompanionBuilder =
       required DateTime date,
       Value<bool> handledBefore,
       Value<String?> externalId,
+      Value<int?> templateId,
       Value<DateTime> createdAt,
     });
 typedef $$StandalonePayoutsTableUpdateCompanionBuilder =
@@ -6257,6 +6938,7 @@ typedef $$StandalonePayoutsTableUpdateCompanionBuilder =
       Value<DateTime> date,
       Value<bool> handledBefore,
       Value<String?> externalId,
+      Value<int?> templateId,
       Value<DateTime> createdAt,
     });
 
@@ -6272,6 +6954,24 @@ final class $$StandalonePayoutsTableReferences
     super.$_table,
     super.$_typedResult,
   );
+
+  static $RecurringTemplatesTable _templateIdTable(_$AppDatabase db) => db
+      .recurringTemplates
+      .createAlias('standalone_payouts__template_id__recurring_templates__id');
+
+  $$RecurringTemplatesTableProcessedTableManager? get templateId {
+    final $_column = $_itemColumn<int>('template_id');
+    if ($_column == null) return null;
+    final manager = $$RecurringTemplatesTableTableManager(
+      $_db,
+      $_db.recurringTemplates,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_templateIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static MultiTypedResultKey<$BudgetEventsTable, List<BudgetEventRow>>
   _budgetEventsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
@@ -6335,6 +7035,29 @@ class $$StandalonePayoutsTableFilterComposer
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  $$RecurringTemplatesTableFilterComposer get templateId {
+    final $$RecurringTemplatesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.templateId,
+      referencedTable: $db.recurringTemplates,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringTemplatesTableFilterComposer(
+            $db: $db,
+            $table: $db.recurringTemplates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<bool> budgetEventsRefs(
     Expression<bool> Function($$BudgetEventsTableFilterComposer f) f,
@@ -6405,6 +7128,29 @@ class $$StandalonePayoutsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$RecurringTemplatesTableOrderingComposer get templateId {
+    final $$RecurringTemplatesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.templateId,
+      referencedTable: $db.recurringTemplates,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringTemplatesTableOrderingComposer(
+            $db: $db,
+            $table: $db.recurringTemplates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$StandalonePayoutsTableAnnotationComposer
@@ -6440,6 +7186,30 @@ class $$StandalonePayoutsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$RecurringTemplatesTableAnnotationComposer get templateId {
+    final $$RecurringTemplatesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.templateId,
+          referencedTable: $db.recurringTemplates,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$RecurringTemplatesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.recurringTemplates,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
 
   Expression<T> budgetEventsRefs<T extends Object>(
     Expression<T> Function($$BudgetEventsTableAnnotationComposer a) f,
@@ -6480,7 +7250,7 @@ class $$StandalonePayoutsTableTableManager
           $$StandalonePayoutsTableUpdateCompanionBuilder,
           (StandalonePayoutRow, $$StandalonePayoutsTableReferences),
           StandalonePayoutRow,
-          PrefetchHooks Function({bool budgetEventsRefs})
+          PrefetchHooks Function({bool templateId, bool budgetEventsRefs})
         > {
   $$StandalonePayoutsTableTableManager(
     _$AppDatabase db,
@@ -6506,6 +7276,7 @@ class $$StandalonePayoutsTableTableManager
                 Value<DateTime> date = const Value.absent(),
                 Value<bool> handledBefore = const Value.absent(),
                 Value<String?> externalId = const Value.absent(),
+                Value<int?> templateId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => StandalonePayoutsCompanion(
                 id: id,
@@ -6514,6 +7285,7 @@ class $$StandalonePayoutsTableTableManager
                 date: date,
                 handledBefore: handledBefore,
                 externalId: externalId,
+                templateId: templateId,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -6524,6 +7296,7 @@ class $$StandalonePayoutsTableTableManager
                 required DateTime date,
                 Value<bool> handledBefore = const Value.absent(),
                 Value<String?> externalId = const Value.absent(),
+                Value<int?> templateId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => StandalonePayoutsCompanion.insert(
                 id: id,
@@ -6532,6 +7305,7 @@ class $$StandalonePayoutsTableTableManager
                 date: date,
                 handledBefore: handledBefore,
                 externalId: externalId,
+                templateId: templateId,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
@@ -6544,37 +7318,69 @@ class $$StandalonePayoutsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({budgetEventsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (budgetEventsRefs) db.budgetEvents],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (budgetEventsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      StandalonePayoutRow,
-                      $StandalonePayoutsTable,
-                      BudgetEventRow,
-                      $BudgetEventsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$StandalonePayoutsTableReferences
-                          ._budgetEventsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$StandalonePayoutsTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).budgetEventsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'payout_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({templateId = false, budgetEventsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (budgetEventsRefs) db.budgetEvents,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (templateId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.templateId,
+                            referencedTable: $$StandalonePayoutsTableReferences
+                                ._templateIdTable(db),
+                            referencedColumn: $$StandalonePayoutsTableReferences
+                                ._templateIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (budgetEventsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          StandalonePayoutRow,
+                          $StandalonePayoutsTable,
+                          BudgetEventRow,
+                          $BudgetEventsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$StandalonePayoutsTableReferences
+                              ._budgetEventsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$StandalonePayoutsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).budgetEventsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'payout_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -6591,7 +7397,321 @@ typedef $$StandalonePayoutsTableProcessedTableManager =
       $$StandalonePayoutsTableUpdateCompanionBuilder,
       (StandalonePayoutRow, $$StandalonePayoutsTableReferences),
       StandalonePayoutRow,
-      PrefetchHooks Function({bool budgetEventsRefs})
+      PrefetchHooks Function({bool templateId, bool budgetEventsRefs})
+    >;
+typedef $$ScheduleOverridesTableCreateCompanionBuilder =
+    ScheduleOverridesCompanion Function({
+      required int templateId,
+      required DateTime slot,
+      Value<int?> amount,
+      Value<DateTime?> dueDate,
+      Value<int> rowid,
+    });
+typedef $$ScheduleOverridesTableUpdateCompanionBuilder =
+    ScheduleOverridesCompanion Function({
+      Value<int> templateId,
+      Value<DateTime> slot,
+      Value<int?> amount,
+      Value<DateTime?> dueDate,
+      Value<int> rowid,
+    });
+
+final class $$ScheduleOverridesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ScheduleOverridesTable,
+          ScheduleOverrideRow
+        > {
+  $$ScheduleOverridesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $RecurringTemplatesTable _templateIdTable(_$AppDatabase db) => db
+      .recurringTemplates
+      .createAlias('schedule_overrides__template_id__recurring_templates__id');
+
+  $$RecurringTemplatesTableProcessedTableManager get templateId {
+    final $_column = $_itemColumn<int>('template_id')!;
+
+    final manager = $$RecurringTemplatesTableTableManager(
+      $_db,
+      $_db.recurringTemplates,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_templateIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ScheduleOverridesTableFilterComposer
+    extends Composer<_$AppDatabase, $ScheduleOverridesTable> {
+  $$ScheduleOverridesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<DateTime> get slot => $composableBuilder(
+    column: $table.slot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$RecurringTemplatesTableFilterComposer get templateId {
+    final $$RecurringTemplatesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.templateId,
+      referencedTable: $db.recurringTemplates,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringTemplatesTableFilterComposer(
+            $db: $db,
+            $table: $db.recurringTemplates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ScheduleOverridesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ScheduleOverridesTable> {
+  $$ScheduleOverridesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<DateTime> get slot => $composableBuilder(
+    column: $table.slot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$RecurringTemplatesTableOrderingComposer get templateId {
+    final $$RecurringTemplatesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.templateId,
+      referencedTable: $db.recurringTemplates,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringTemplatesTableOrderingComposer(
+            $db: $db,
+            $table: $db.recurringTemplates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ScheduleOverridesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ScheduleOverridesTable> {
+  $$ScheduleOverridesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<DateTime> get slot =>
+      $composableBuilder(column: $table.slot, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dueDate =>
+      $composableBuilder(column: $table.dueDate, builder: (column) => column);
+
+  $$RecurringTemplatesTableAnnotationComposer get templateId {
+    final $$RecurringTemplatesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.templateId,
+          referencedTable: $db.recurringTemplates,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$RecurringTemplatesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.recurringTemplates,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$ScheduleOverridesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ScheduleOverridesTable,
+          ScheduleOverrideRow,
+          $$ScheduleOverridesTableFilterComposer,
+          $$ScheduleOverridesTableOrderingComposer,
+          $$ScheduleOverridesTableAnnotationComposer,
+          $$ScheduleOverridesTableCreateCompanionBuilder,
+          $$ScheduleOverridesTableUpdateCompanionBuilder,
+          (ScheduleOverrideRow, $$ScheduleOverridesTableReferences),
+          ScheduleOverrideRow,
+          PrefetchHooks Function({bool templateId})
+        > {
+  $$ScheduleOverridesTableTableManager(
+    _$AppDatabase db,
+    $ScheduleOverridesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ScheduleOverridesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ScheduleOverridesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ScheduleOverridesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> templateId = const Value.absent(),
+                Value<DateTime> slot = const Value.absent(),
+                Value<int?> amount = const Value.absent(),
+                Value<DateTime?> dueDate = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ScheduleOverridesCompanion(
+                templateId: templateId,
+                slot: slot,
+                amount: amount,
+                dueDate: dueDate,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int templateId,
+                required DateTime slot,
+                Value<int?> amount = const Value.absent(),
+                Value<DateTime?> dueDate = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ScheduleOverridesCompanion.insert(
+                templateId: templateId,
+                slot: slot,
+                amount: amount,
+                dueDate: dueDate,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ScheduleOverridesTable, ScheduleOverrideRow>(
+                    table,
+                  ),
+                  $$ScheduleOverridesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({templateId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (templateId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.templateId,
+                        referencedTable: $$ScheduleOverridesTableReferences
+                            ._templateIdTable(db),
+                        referencedColumn: $$ScheduleOverridesTableReferences
+                            ._templateIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ScheduleOverridesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ScheduleOverridesTable,
+      ScheduleOverrideRow,
+      $$ScheduleOverridesTableFilterComposer,
+      $$ScheduleOverridesTableOrderingComposer,
+      $$ScheduleOverridesTableAnnotationComposer,
+      $$ScheduleOverridesTableCreateCompanionBuilder,
+      $$ScheduleOverridesTableUpdateCompanionBuilder,
+      (ScheduleOverrideRow, $$ScheduleOverridesTableReferences),
+      ScheduleOverrideRow,
+      PrefetchHooks Function({bool templateId})
     >;
 typedef $$CycleCardDuesTableCreateCompanionBuilder =
     CycleCardDuesCompanion Function({
@@ -6973,6 +8093,8 @@ typedef $$BudgetCommitmentsTableCreateCompanionBuilder =
       Value<int?> sequenceTotal,
       Value<bool> skipped,
       Value<int?> cardId,
+      Value<DateTime?> slot,
+      Value<bool> moved,
     });
 typedef $$BudgetCommitmentsTableUpdateCompanionBuilder =
     BudgetCommitmentsCompanion Function({
@@ -6988,6 +8110,8 @@ typedef $$BudgetCommitmentsTableUpdateCompanionBuilder =
       Value<int?> sequenceTotal,
       Value<bool> skipped,
       Value<int?> cardId,
+      Value<DateTime?> slot,
+      Value<bool> moved,
     });
 
 final class $$BudgetCommitmentsTableReferences
@@ -7139,6 +8263,16 @@ class $$BudgetCommitmentsTableFilterComposer
 
   ColumnFilters<bool> get skipped => $composableBuilder(
     column: $table.skipped,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get slot => $composableBuilder(
+    column: $table.slot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get moved => $composableBuilder(
+    column: $table.moved,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7309,6 +8443,16 @@ class $$BudgetCommitmentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get slot => $composableBuilder(
+    column: $table.slot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get moved => $composableBuilder(
+    column: $table.moved,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$BudgetCyclesTableOrderingComposer get cycleId {
     final $$BudgetCyclesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -7436,6 +8580,12 @@ class $$BudgetCommitmentsTableAnnotationComposer
 
   GeneratedColumn<bool> get skipped =>
       $composableBuilder(column: $table.skipped, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get slot =>
+      $composableBuilder(column: $table.slot, builder: (column) => column);
+
+  GeneratedColumn<bool> get moved =>
+      $composableBuilder(column: $table.moved, builder: (column) => column);
 
   $$BudgetCyclesTableAnnotationComposer get cycleId {
     final $$BudgetCyclesTableAnnotationComposer composer = $composerBuilder(
@@ -7608,6 +8758,8 @@ class $$BudgetCommitmentsTableTableManager
                 Value<int?> sequenceTotal = const Value.absent(),
                 Value<bool> skipped = const Value.absent(),
                 Value<int?> cardId = const Value.absent(),
+                Value<DateTime?> slot = const Value.absent(),
+                Value<bool> moved = const Value.absent(),
               }) => BudgetCommitmentsCompanion(
                 id: id,
                 cycleId: cycleId,
@@ -7621,6 +8773,8 @@ class $$BudgetCommitmentsTableTableManager
                 sequenceTotal: sequenceTotal,
                 skipped: skipped,
                 cardId: cardId,
+                slot: slot,
+                moved: moved,
               ),
           createCompanionCallback:
               ({
@@ -7636,6 +8790,8 @@ class $$BudgetCommitmentsTableTableManager
                 Value<int?> sequenceTotal = const Value.absent(),
                 Value<bool> skipped = const Value.absent(),
                 Value<int?> cardId = const Value.absent(),
+                Value<DateTime?> slot = const Value.absent(),
+                Value<bool> moved = const Value.absent(),
               }) => BudgetCommitmentsCompanion.insert(
                 id: id,
                 cycleId: cycleId,
@@ -7649,6 +8805,8 @@ class $$BudgetCommitmentsTableTableManager
                 sequenceTotal: sequenceTotal,
                 skipped: skipped,
                 cardId: cardId,
+                slot: slot,
+                moved: moved,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -8629,6 +9787,8 @@ class $AppDatabaseManager {
       $$RecurringTemplatesTableTableManager(_db, _db.recurringTemplates);
   $$StandalonePayoutsTableTableManager get standalonePayouts =>
       $$StandalonePayoutsTableTableManager(_db, _db.standalonePayouts);
+  $$ScheduleOverridesTableTableManager get scheduleOverrides =>
+      $$ScheduleOverridesTableTableManager(_db, _db.scheduleOverrides);
   $$CycleCardDuesTableTableManager get cycleCardDues =>
       $$CycleCardDuesTableTableManager(_db, _db.cycleCardDues);
   $$BudgetCommitmentsTableTableManager get budgetCommitments =>

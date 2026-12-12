@@ -854,4 +854,111 @@ class AppLocalizationsAr extends AppLocalizations {
   String widgetDaysLeft(String count) {
     return 'فاضل $count يوم';
   }
+
+  @override
+  String obligationTotals(String total, String paid, String remaining) {
+    return 'الإجمالي $total · اتدفع $paid · باقي $remaining';
+  }
+
+  @override
+  String obligationPaidSoFar(String paid) {
+    return 'اتدفع لحد دلوقتي $paid';
+  }
+
+  @override
+  String obligationNext(String date, String amount) {
+    return 'الجاي: $date · $amount';
+  }
+
+  @override
+  String paidBeforeHesba(String count, String amount) {
+    return '$count اتدفعوا قبل حسبة · $amount';
+  }
+
+  @override
+  String get scheduleDate => 'التاريخ';
+
+  @override
+  String get scheduleStatus => 'الحالة';
+
+  @override
+  String get statusPaid => 'اتدفع';
+
+  @override
+  String get statusDue => 'مستحق';
+
+  @override
+  String get statusMissed => 'فات ميعاده';
+
+  @override
+  String get statusUpcoming => 'جاي';
+
+  @override
+  String get statusExpected => 'مستني';
+
+  @override
+  String get payoutRow => 'القبض';
+
+  @override
+  String get paidOutsideTag => 'اتدفع من برّه الرصيد ده';
+
+  @override
+  String get onCardTag => 'على الكارت';
+
+  @override
+  String get rowChange => 'غيّر المبلغ أو الميعاد';
+
+  @override
+  String get rowPayFromBalance => 'ادفع من فلوسي الحالية';
+
+  @override
+  String get rowPayFromBalanceHelp => 'هيتخصم من رصيدك النهارده، زي ادفع.';
+
+  @override
+  String get rowPaidOutside => 'اتدفع من برّه الرصيد ده';
+
+  @override
+  String get rowPaidOutsideTitle => 'اتدفع من برّه الرصيد ده؟';
+
+  @override
+  String rowPaidOutsideBody(String amount) {
+    return 'ده مش هينقّص فلوسك. الـ$amount اللي كانت متشالة له هترجع للي تقدر تصرفه، ومش هتتشال تاني.';
+  }
+
+  @override
+  String get rowPaidOutsideConfirm => 'علّمه إنه اتدفع';
+
+  @override
+  String get rowEditTitle => 'تعديل الدفعة';
+
+  @override
+  String get rowDateLabel => 'ميعاد الدفع';
+
+  @override
+  String get rowActionsLocked => 'ابدأ الدورة الجديدة الأول.';
+
+  @override
+  String get linkPayout => 'اربط قبض متستورد';
+
+  @override
+  String get linkPayoutTitle => 'أنهي قبض متستورد بتاع الجمعية دي؟';
+
+  @override
+  String get linkPayoutNone => 'مش مربوط';
+
+  @override
+  String get linkPayoutEmpty => 'مفيش قبض متستورد تربطه.';
+
+  @override
+  String editTemplateNamed(String name) {
+    return 'تعديل $name';
+  }
+
+  @override
+  String activityPaidOutside(String title) {
+    return '$title اتدفع من برّه الرصيد';
+  }
+
+  @override
+  String get edit => 'تعديل';
 }

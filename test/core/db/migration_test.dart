@@ -11,11 +11,11 @@ void main() {
 
   setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
 
-  for (final from in [1, 2, 3, 4, 5, 6]) {
-    test('upgrades from v$from to v7 with the expected schema', () async {
+  for (final from in [1, 2, 3, 4, 5, 6, 7]) {
+    test('upgrades from v$from to v8 with the expected schema', () async {
       final schema = await verifier.schemaAt(from);
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 7);
+      await verifier.migrateAndValidate(db, 8);
       await db.close();
     });
   }
@@ -87,4 +87,58 @@ void main() {
       await db.close();
     },
   );
+
+  test('v7 to v8 gives every template row its slot', () async {
+    final schema = await verifier.schemaAt(7);
+    final old = schema.rawDatabase;
+    // Dec 1 2026 to Dec 21 2026; a Car installment row due Dec 15, a rent
+    // bill with no template, a card in credit and an imported payout.
+    old.execute(
+      'INSERT INTO budget_cycles (id, start_date, salary_date, '
+      'opening_balance, emergency_buffer) '
+      'VALUES (1, 1796083200, 1797811200, 1000000, 0)',
+    );
+    old.execute(
+      "INSERT INTO credit_cards (id, name, statement_day, due_day) "
+      "VALUES (1, 'Visa', 10, 28)",
+    );
+    old.execute(
+      'INSERT INTO cycle_card_dues (cycle_id, card_id, amount) '
+      'VALUES (1, 1, -20000)',
+    );
+    old.execute(
+      "INSERT INTO recurring_templates (id, name, type, amount, due_day, "
+      "first_due_month, tracked_from, months) "
+      "VALUES (1, 'Car', 'installment', 200000, 15, 1796083200, "
+      "1796083200, 12)",
+    );
+    old.execute(
+      "INSERT INTO budget_commitments (id, cycle_id, title, amount, "
+      "template_id, due_date, sequence, sequence_total) "
+      "VALUES (1, 1, 'Car', 200000, 1, 1797292800, 1, 12)",
+    );
+    old.execute(
+      "INSERT INTO budget_commitments (id, cycle_id, title, amount) "
+      "VALUES (2, 1, 'Rent', 300000)",
+    );
+    old.execute(
+      "INSERT INTO standalone_payouts (id, name, amount, date) "
+      "VALUES (1, 'Payout', 1000000, 1804204800)",
+    );
+
+    final db = AppDatabase(schema.newConnection());
+    final rows = await (db.select(
+      db.budgetCommitments,
+    )..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+    expect(rows[0].slot!.toUtc(), DateTime.utc(2026, 12));
+    expect(rows[0].moved, isFalse);
+    expect(rows[1].slot, isNull);
+    expect((await db.select(db.cycleCardDues).getSingle()).amount, -20000);
+    expect(
+      (await db.select(db.standalonePayouts).getSingle()).templateId,
+      isNull,
+    );
+    expect(await db.select(db.scheduleOverrides).get(), isEmpty);
+    await db.close();
+  });
 }

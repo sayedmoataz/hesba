@@ -110,7 +110,32 @@ class StandalonePayouts extends Table {
   BoolColumn get handledBefore =>
       boolean().withDefault(const Constant(false))();
   TextColumn get externalId => text().nullable().unique()();
+
+  /// The gam3eya this payout was linked to (v8): it is that gam3eya's
+  /// payout, with this amount and date.
+  IntColumn get templateId =>
+      integer().nullable().references(RecurringTemplates, #id)();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// Changes to one row of a template's schedule before it is in a cycle
+/// (v8). A row is a template's payment for one month, its [slot]; moving it
+/// keeps the slot, so installment counts hold.
+@DataClassName('ScheduleOverrideRow')
+class ScheduleOverrides extends Table {
+  IntColumn get templateId => integer().references(RecurringTemplates, #id)();
+
+  /// First of the row's original month (UTC midnight).
+  DateTimeColumn get slot => dateTime()();
+  IntColumn get amount => integer().nullable().check(
+    const CustomExpression<bool>('amount IS NULL OR amount > 0'),
+  )();
+
+  /// Date only (UTC midnight).
+  DateTimeColumn get dueDate => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {templateId, slot};
 }
 
 /// Commitments of a cycle. Never deleted: removal is a dated event.
@@ -145,6 +170,13 @@ class BudgetCommitments extends Table {
 
   /// A month of a card installment (v6): becomes card due on [dueDate].
   IntColumn get cardId => integer().nullable().references(CreditCards, #id)();
+
+  /// The template row this is (v8): first of its original month.
+  DateTimeColumn get slot => dateTime().nullable()();
+
+  /// Removed because its row moved out of the cycle (v8): the row lives
+  /// on at its new date, unlike a removed or skipped month.
+  BoolColumn get moved => boolean().withDefault(const Constant(false))();
 }
 
 enum BudgetEventKind {
@@ -198,6 +230,7 @@ class BudgetEvents extends Table {
     BudgetCycles,
     RecurringTemplates,
     StandalonePayouts,
+    ScheduleOverrides,
     CreditCards,
     CycleCardDues,
     BudgetCommitments,
@@ -209,7 +242,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'hesba'));
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -258,6 +291,20 @@ class AppDatabase extends _$AppDatabase {
       if (from >= 6 && from < 7) {
         // Drops the amount >= 0 check: a card in credit carries over.
         await m.alterTable(TableMigration(cycleCardDues));
+      }
+      if (from < 8) await m.createTable(scheduleOverrides);
+      if (from >= 3 && from < 8) {
+        await m.addColumn(budgetCommitments, budgetCommitments.slot);
+        await m.addColumn(budgetCommitments, budgetCommitments.moved);
+        // Until now a row never moved: its slot is its due date's month.
+        await customStatement(
+          "UPDATE budget_commitments SET slot = CAST(strftime('%s', "
+          "date(due_date, 'unixepoch', 'start of month')) AS INTEGER) "
+          'WHERE template_id IS NOT NULL AND due_date IS NOT NULL',
+        );
+      }
+      if (from >= 5 && from < 8) {
+        await m.addColumn(standalonePayouts, standalonePayouts.templateId);
       }
     },
     beforeOpen: (details) async {

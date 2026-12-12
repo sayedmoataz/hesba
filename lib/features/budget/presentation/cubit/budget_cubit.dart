@@ -11,6 +11,7 @@ import '../../domain/budget_repository.dart';
 import '../../domain/cycle_rollover.dart';
 import '../../domain/expense_date_rule.dart';
 import '../../domain/json_import.dart';
+import '../../domain/obligation_schedule.dart';
 import '../../domain/recurring.dart';
 import '../../domain/spend_preview.dart';
 
@@ -483,6 +484,7 @@ class BudgetCubit extends Cubit<BudgetState> {
       // installment payment can move to a later month in the same cycle.
       RecurringSnapshot(
         templates: recurring.templates,
+        overrides: recurring.overrides,
         occurrences: [
           ...recurring.occurrences,
           for (final d in skipped)
@@ -490,6 +492,7 @@ class BudgetCubit extends Cubit<BudgetState> {
               commitmentId: -1,
               templateId: d.templateId,
               dueDate: d.dueDate,
+              slot: d.slot,
               paid: false,
             ),
         ],
@@ -530,6 +533,69 @@ class BudgetCubit extends Cubit<BudgetState> {
       openCommitmentIds: {for (final c in replay.unpaidCommitments) c.id},
     );
   }
+
+  /// Every obligation's schedule as of now.
+  List<Obligation> obligations() {
+    final replay = state.replay;
+    final running = state.status == BudgetStatus.active && replay != null;
+    return ObligationSchedule.build(
+      state.recurring,
+      today: _clock(),
+      salaryDate: running ? replay.salaryDate : null,
+      openCommitmentIds: {
+        if (running)
+          for (final c in replay.unpaidCommitments) c.id,
+      },
+    );
+  }
+
+  /// Returns null on success, or why it was refused.
+  Future<Object?> editScheduleRow(
+    ScheduleRow row, {
+    required int amount,
+    required DateTime dueDate,
+  }) async {
+    try {
+      await _repository.editScheduleRow(
+        row.template.id,
+        row.slot,
+        amount: amount,
+        dueDate: dueDate,
+        at: _clock(),
+      );
+      return null;
+    } on BudgetStorageException catch (e) {
+      return e.error;
+    } on ExpenseDateException catch (e) {
+      return e.error;
+    }
+  }
+
+  /// [outside]: paid outside this balance, no cash moves. Otherwise
+  /// [amount] is paid from the balance today.
+  Future<Object?> markRowPaid(
+    ScheduleRow row, {
+    required bool outside,
+    int? amount,
+  }) async {
+    try {
+      await _repository.markRowPaid(
+        row.template.id,
+        row.slot,
+        outside: outside,
+        amount: amount,
+        at: _clock(),
+      );
+      return null;
+    } on BudgetStorageException catch (e) {
+      return e.error;
+    } on ExpenseDateException catch (e) {
+      return e.error;
+    }
+  }
+
+  Future<BudgetStorageError?> linkPayout(int payoutId, int? templateId) =>
+      _guard(() => _repository.linkPayout(payoutId, templateId));
 
   Future<BudgetStorageError?> addTemplate(TemplateInput input) =>
       _guard(() => _repository.addTemplate(input, at: _clock()));

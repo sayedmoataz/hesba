@@ -20,6 +20,7 @@ class StoredCommitment {
     this.sequenceTotal,
     this.skipped = false,
     this.cardId,
+    this.slot,
   });
 
   final int id;
@@ -45,6 +46,9 @@ class StoredCommitment {
 
   /// A month of a card installment: it becomes card due on [dueDate].
   final int? cardId;
+
+  /// The template row it is: first of the row's original month.
+  final DateTime? slot;
 }
 
 class NewCommitment {
@@ -56,6 +60,7 @@ class NewCommitment {
     this.sequence,
     this.sequenceTotal,
     this.cardId,
+    this.slot,
   });
 
   /// A template's due date, with the amount the user may have changed.
@@ -66,7 +71,8 @@ class NewCommitment {
       dueDate = due.dueDate,
       sequence = due.sequence,
       sequenceTotal = due.sequenceTotal,
-      cardId = due.cardId;
+      cardId = due.cardId,
+      slot = due.slot;
 
   final String title;
   final int amount;
@@ -75,6 +81,10 @@ class NewCommitment {
   final int? sequence;
   final int? sequenceTotal;
   final int? cardId;
+
+  /// The template row it is (first of its original month); defaults to
+  /// the due date's month.
+  final DateTime? slot;
 }
 
 /// What the user enters for a recurring template.
@@ -315,6 +325,39 @@ abstract interface class BudgetRepository {
     required IncomeMode mode,
     required DateTime at,
   });
+
+  /// Changes an unpaid row of [templateId]'s schedule ([slot]: first of
+  /// its original month) to [amount] on [dueDate]. The row stays the same
+  /// row wherever it moves, so installment counts hold. A row in the
+  /// running cycle moves its reserved money on [at]: out of the cycle it
+  /// goes back to the pot; into it, it is reserved from the pot. Throws
+  /// [BudgetStorageError.paidThroughCard] for a card installment and
+  /// [BudgetStorageError.commitmentClosed] for a paid row.
+  Future<void> editScheduleRow(
+    int templateId,
+    DateTime slot, {
+    required int amount,
+    required DateTime dueDate,
+    required DateTime at,
+  });
+
+  /// Marks a row of [templateId]'s schedule paid on [at]. A row not in the
+  /// running cycle yet is pulled into it first. [outside]: paid outside
+  /// this balance, so no cash moves and its reserved money is freed;
+  /// otherwise [amount] (default: the row's) is paid from the balance like
+  /// Pay. Either way the row is never reserved or expected again. Returns
+  /// the payment's id.
+  Future<int> markRowPaid(
+    int templateId,
+    DateTime slot, {
+    required bool outside,
+    int? amount,
+    required DateTime at,
+  });
+
+  /// Links an imported payout to gam3eya [templateId] (null unlinks): it
+  /// becomes that gam3eya's payout, with its own amount and date.
+  Future<void> linkPayout(int payoutId, int? templateId);
 
   /// Imports a file's templates and payouts into the running cycle. Items
   /// already imported (same id) are left alone. [uncheckedIds] are items

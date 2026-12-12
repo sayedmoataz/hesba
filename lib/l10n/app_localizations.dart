@@ -1576,6 +1576,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} days left'**
   String widgetDaysLeft(String count);
+
+  /// No description provided for @obligationTotals.
+  ///
+  /// In en, this message translates to:
+  /// **'Total {total} · Paid {paid} · Left {remaining}'**
+  String obligationTotals(String total, String paid, String remaining);
+
+  /// No description provided for @obligationPaidSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid so far {paid}'**
+  String obligationPaidSoFar(String paid);
+
+  /// No description provided for @obligationNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {date} · {amount}'**
+  String obligationNext(String date, String amount);
+
+  /// No description provided for @paidBeforeHesba.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} paid before Hesba · {amount}'**
+  String paidBeforeHesba(String count, String amount);
+
+  /// No description provided for @scheduleDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get scheduleDate;
+
+  /// No description provided for @scheduleStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get scheduleStatus;
+
+  /// No description provided for @statusPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get statusPaid;
+
+  /// No description provided for @statusDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get statusDue;
+
+  /// No description provided for @statusMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed'**
+  String get statusMissed;
+
+  /// No description provided for @statusUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get statusUpcoming;
+
+  /// No description provided for @statusExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected'**
+  String get statusExpected;
+
+  /// No description provided for @payoutRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Payout'**
+  String get payoutRow;
+
+  /// No description provided for @paidOutsideTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid outside this balance'**
+  String get paidOutsideTag;
+
+  /// No description provided for @onCardTag.
+  ///
+  /// In en, this message translates to:
+  /// **'On card'**
+  String get onCardTag;
+
+  /// No description provided for @rowChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change amount or date'**
+  String get rowChange;
+
+  /// No description provided for @rowPayFromBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay from my current money'**
+  String get rowPayFromBalance;
+
+  /// No description provided for @rowPayFromBalanceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken from your balance today, like Pay.'**
+  String get rowPayFromBalanceHelp;
+
+  /// No description provided for @rowPaidOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid outside this balance'**
+  String get rowPaidOutside;
+
+  /// No description provided for @rowPaidOutsideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid outside this balance?'**
+  String get rowPaidOutsideTitle;
+
+  /// No description provided for @rowPaidOutsideBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This won\'t reduce your cash. The {amount} set aside for it goes back to what you can spend, and it won\'t be reserved again.'**
+  String rowPaidOutsideBody(String amount);
+
+  /// No description provided for @rowPaidOutsideConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as paid'**
+  String get rowPaidOutsideConfirm;
+
+  /// No description provided for @rowEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change payment'**
+  String get rowEditTitle;
+
+  /// No description provided for @rowDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get rowDateLabel;
+
+  /// No description provided for @rowActionsLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the new cycle first.'**
+  String get rowActionsLocked;
+
+  /// No description provided for @linkPayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Link imported payout'**
+  String get linkPayout;
+
+  /// No description provided for @linkPayoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which imported payout is this gam3eya\'s?'**
+  String get linkPayoutTitle;
+
+  /// No description provided for @linkPayoutNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not linked'**
+  String get linkPayoutNone;
+
+  /// No description provided for @linkPayoutEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No imported payouts to link.'**
+  String get linkPayoutEmpty;
+
+  /// No description provided for @editTemplateNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String editTemplateNamed(String name);
+
+  /// No description provided for @activityPaidOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {title} outside this balance'**
+  String activityPaidOutside(String title);
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
 }
 
 class _AppLocalizationsDelegate
