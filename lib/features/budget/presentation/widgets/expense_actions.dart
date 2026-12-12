@@ -95,16 +95,16 @@ Future<void> openIncomeSheet(BuildContext context) {
   );
 }
 
-/// Records a gam3eya payout as received.
+/// Records a payout as received.
 Future<void> openPayoutSheet(BuildContext context, ExpectedPayout payout) {
   final cubit = context.read<BudgetCubit>();
   return showPayoutSheet(
     context,
-    name: payout.template.name,
+    name: payout.name,
     expected: payout.amount,
     days: entryDays(cubit),
     onSave: (amount, mode, day, slot) => cubit.receivePayout(
-      templateId: payout.template.id,
+      payout: payout,
       amount: amount,
       mode: mode,
       day: day,

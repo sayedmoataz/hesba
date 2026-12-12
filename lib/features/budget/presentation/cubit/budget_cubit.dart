@@ -9,6 +9,7 @@ import '../../domain/correction_slots.dart';
 import '../../domain/budget_repository.dart';
 import '../../domain/cycle_rollover.dart';
 import '../../domain/expense_date_rule.dart';
+import '../../domain/json_import.dart';
 import '../../domain/recurring.dart';
 
 enum BudgetStatus {
@@ -341,7 +342,7 @@ class BudgetCubit extends Cubit<BudgetState> {
       _guard(() => _repository.endTemplate(id));
 
   Future<ExpenseDateError?> receivePayout({
-    required int templateId,
+    required ExpectedPayout payout,
     required int amount,
     required IncomeMode mode,
     required DateTime day,
@@ -349,7 +350,8 @@ class BudgetCubit extends Cubit<BudgetState> {
   }) => _dated(() async {
     try {
       await _repository.receivePayout(
-        templateId,
+        templateId: payout.templateId,
+        payoutId: payout.payoutId,
         amount: amount,
         mode: mode,
         at: _entryTime(day, correctionSlot),
@@ -359,6 +361,34 @@ class BudgetCubit extends Cubit<BudgetState> {
     }
     return null;
   });
+
+  /// Reads a pasted file for the import preview.
+  ImportFile parseImport(String text) => JsonImportParser.parse(text);
+
+  /// True when an item with the same id was imported before.
+  bool alreadyImported(ImportItem item) => switch (item) {
+    ImportTemplateItem() => state.recurring.importedTemplateIds.contains(
+      item.externalId,
+    ),
+    ImportPayoutItem() => state.recurring.importedPayoutIds.contains(
+      item.externalId,
+    ),
+  };
+
+  Future<ImportResult?> importFile(
+    ImportFile file, {
+    required Set<String> uncheckedIds,
+  }) async {
+    try {
+      return await _repository.importFile(
+        file,
+        uncheckedIds: uncheckedIds,
+        at: _clock(),
+      );
+    } on BudgetStorageException {
+      return null;
+    }
+  }
 
   /// Saves a salary date change dated now. Also used for "salary not
   /// received yet" after the salary date.

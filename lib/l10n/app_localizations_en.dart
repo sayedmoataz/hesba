@@ -496,4 +496,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fromRecurring => 'From recurring';
+
+  @override
+  String get importJson => 'Import from JSON';
+
+  @override
+  String get importPasteHint => 'Paste the JSON here';
+
+  @override
+  String get paste => 'Paste';
+
+  @override
+  String get preview => 'Preview';
+
+  @override
+  String get importBadFile => 'This isn\'t a valid import file.';
+
+  @override
+  String get importNothing => 'Nothing in this file to import.';
+
+  @override
+  String importSalary(String day, String amount) {
+    return 'Salary on day $day, about $amount';
+  }
+
+  @override
+  String get importOverdueChecked =>
+      'Overdue: goes into this cycle as unpaid, due today';
+
+  @override
+  String get importOverdueUnchecked =>
+      'Overdue: this month counts as already handled';
+
+  @override
+  String get importAlready => 'Already imported';
+
+  @override
+  String get importInvalid =>
+      'Can\'t import: check its id, name, amount, type, date and payments.';
+
+  @override
+  String get importConfirm => 'Import';
+
+  @override
+  String importDone(String count) {
+    return 'Imported $count.';
+  }
+
+  @override
+  String get importFailed => 'Import failed. It needs a running cycle.';
+
+  @override
+  String paymentsCount(String n) {
+    return '$n payments';
+  }
+
+  @override
+  String get openEnded => 'Open-ended';
 }

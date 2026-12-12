@@ -3,6 +3,7 @@ import 'budget_cycle.dart';
 import 'budget_event.dart';
 import 'cycle_rollover.dart';
 import 'expense_date_rule.dart';
+import 'json_import.dart';
 import 'recurring.dart';
 
 /// A commitment as stored, with its title.
@@ -289,11 +290,48 @@ abstract interface class BudgetRepository {
   /// No more due dates. Commitments already in a cycle stay.
   Future<void> endTemplate(int id);
 
-  /// Records a gam3eya payout as income of the active cycle.
-  Future<int> receivePayout(
-    int templateId, {
+  /// Records a payout as income of the active cycle: a gam3eya template's
+  /// ([templateId]) or a standalone one ([payoutId]).
+  Future<int> receivePayout({
+    int? templateId,
+    int? payoutId,
     required int amount,
     required IncomeMode mode,
     required DateTime at,
   });
+
+  /// Imports a file's templates and payouts into the running cycle. Items
+  /// already imported (same id) are left alone. [uncheckedIds] are items
+  /// the user unchecked: a future one is not imported; one dated before
+  /// [at]'s day is imported with that month marked as handled. A checked
+  /// one dated before today goes into the cycle as unpaid now.
+  Future<ImportResult> importFile(
+    ImportFile file, {
+    required Set<String> uncheckedIds,
+    required DateTime at,
+  });
+
+  /// Salary day and expected salary saved by an import.
+  Future<SalaryHints> loadSalaryHints();
 }
+
+class ImportResult {
+  const ImportResult({required this.imported, required this.alreadyThere});
+
+  final int imported;
+  final int alreadyThere;
+}
+
+class SalaryHints {
+  const SalaryHints({this.salaryDay, this.expectedSalary});
+
+  final int? salaryDay;
+
+  /// Piasters.
+  final int? expectedSalary;
+}
+
+/// The key of an import item among unchecked ids: templates and payouts
+/// may share ids in the file.
+String importKey(ImportItem item) =>
+    '${item is ImportPayoutItem ? 'p' : 't'}:${item.externalId}';

@@ -251,6 +251,14 @@ class RecurringTemplates extends Table with TableInfo {
     $customConstraints: 'NOT NULL DEFAULT 0 CHECK (ended IN (0, 1))',
     defaultValue: const CustomExpression('0'),
   );
+  late final GeneratedColumn<String> externalId = GeneratedColumn<String>(
+    'external_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL UNIQUE',
+  );
   late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
     'created_at',
     aliasedName,
@@ -277,6 +285,7 @@ class RecurringTemplates extends Table with TableInfo {
     payoutAmount,
     payoutAlreadyReceived,
     ended,
+    externalId,
     createdAt,
   ];
   @override
@@ -294,6 +303,103 @@ class RecurringTemplates extends Table with TableInfo {
   @override
   RecurringTemplates createAlias(String alias) {
     return RecurringTemplates(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class StandalonePayouts extends Table with TableInfo {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  StandalonePayouts(this.attachedDatabase, [this._alias]);
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL PRIMARY KEY AUTOINCREMENT',
+  );
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (amount >= 0)',
+  );
+  late final GeneratedColumn<int> date = GeneratedColumn<int>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  late final GeneratedColumn<int> handledBefore = GeneratedColumn<int>(
+    'handled_before',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 0 CHECK (handled_before IN (0, 1))',
+    defaultValue: const CustomExpression('0'),
+  );
+  late final GeneratedColumn<String> externalId = GeneratedColumn<String>(
+    'external_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL UNIQUE',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT (CAST(strftime(\'%s\', CURRENT_TIMESTAMP) AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(strftime(\'%s\', CURRENT_TIMESTAMP) AS INTEGER)',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    amount,
+    date,
+    handledBefore,
+    externalId,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'standalone_payouts';
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
+    throw UnsupportedError('TableInfo.map in schema verification code');
+  }
+
+  @override
+  StandalonePayouts createAlias(String alias) {
+    return StandalonePayouts(attachedDatabase, alias);
   }
 
   @override
@@ -517,6 +623,14 @@ class BudgetEvents extends Table with TableInfo {
     requiredDuringInsert: false,
     $customConstraints: 'NULL REFERENCES recurring_templates(id)',
   );
+  late final GeneratedColumn<int> payoutId = GeneratedColumn<int>(
+    'payout_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL REFERENCES standalone_payouts(id)',
+  );
   late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
     'created_at',
     aliasedName,
@@ -540,6 +654,7 @@ class BudgetEvents extends Table with TableInfo {
     newSalaryDate,
     note,
     templateId,
+    payoutId,
     createdAt,
   ];
   @override
@@ -568,6 +683,7 @@ class DatabaseAtV5 extends GeneratedDatabase {
   late final AppSettings appSettings = AppSettings(this);
   late final BudgetCycles budgetCycles = BudgetCycles(this);
   late final RecurringTemplates recurringTemplates = RecurringTemplates(this);
+  late final StandalonePayouts standalonePayouts = StandalonePayouts(this);
   late final BudgetCommitments budgetCommitments = BudgetCommitments(this);
   late final BudgetEvents budgetEvents = BudgetEvents(this);
   late final Index budgetEventsByCycle = Index(
@@ -582,6 +698,7 @@ class DatabaseAtV5 extends GeneratedDatabase {
     appSettings,
     budgetCycles,
     recurringTemplates,
+    standalonePayouts,
     budgetCommitments,
     budgetEvents,
     budgetEventsByCycle,

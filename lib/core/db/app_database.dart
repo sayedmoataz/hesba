@@ -57,6 +57,28 @@ class RecurringTemplates extends Table {
   BoolColumn get payoutAlreadyReceived =>
       boolean().withDefault(const Constant(false))();
   BoolColumn get ended => boolean().withDefault(const Constant(false))();
+
+  /// The id from an imported JSON file, so a second import adds nothing.
+  TextColumn get externalId => text().nullable().unique()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// Money expected on a date that isn't tied to a gam3eya template (from an
+/// import). Never counted until received.
+@DataClassName('StandalonePayoutRow')
+class StandalonePayouts extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+  IntColumn get amount =>
+      integer().check(const CustomExpression<bool>('amount >= 0'))();
+
+  /// Date only (UTC midnight).
+  DateTimeColumn get date => dateTime()();
+
+  /// Already handled before the import: never expected.
+  BoolColumn get handledBefore =>
+      boolean().withDefault(const Constant(false))();
+  TextColumn get externalId => text().nullable().unique()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -124,6 +146,10 @@ class BudgetEvents extends Table {
   /// Income only: the gam3eya whose payout this is.
   IntColumn get templateId =>
       integer().nullable().references(RecurringTemplates, #id)();
+
+  /// Income only: the standalone payout this is.
+  IntColumn get payoutId =>
+      integer().nullable().references(StandalonePayouts, #id)();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -132,6 +158,7 @@ class BudgetEvents extends Table {
     AppSettings,
     BudgetCycles,
     RecurringTemplates,
+    StandalonePayouts,
     BudgetCommitments,
     BudgetEvents,
   ],
@@ -152,6 +179,7 @@ class AppDatabase extends _$AppDatabase {
         // Created with today's columns, so v5's additions are already there.
         await m.createTable(budgetCycles);
         await m.createTable(recurringTemplates);
+        await m.createTable(standalonePayouts);
         await m.createTable(budgetCommitments);
         await m.createTable(budgetEvents);
         await m.createIndex(budgetEventsByCycle);
@@ -165,12 +193,14 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from >= 3 && from < 5) {
         await m.createTable(recurringTemplates);
+        await m.createTable(standalonePayouts);
         await m.addColumn(budgetCommitments, budgetCommitments.templateId);
         await m.addColumn(budgetCommitments, budgetCommitments.dueDate);
         await m.addColumn(budgetCommitments, budgetCommitments.sequence);
         await m.addColumn(budgetCommitments, budgetCommitments.sequenceTotal);
         await m.addColumn(budgetCommitments, budgetCommitments.skipped);
         await m.addColumn(budgetEvents, budgetEvents.templateId);
+        await m.addColumn(budgetEvents, budgetEvents.payoutId);
       }
     },
     beforeOpen: (details) async {

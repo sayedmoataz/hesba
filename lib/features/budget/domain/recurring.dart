@@ -121,12 +121,35 @@ class TemplateOccurrence {
   final bool paid;
 }
 
+/// Money expected on a date with no gam3eya template behind it (imported).
+class StandalonePayout {
+  StandalonePayout({
+    required this.id,
+    required this.name,
+    required this.amount,
+    required DateTime date,
+    this.handledBefore = false,
+  }) : date = dateOnly(date);
+
+  final int id;
+  final String name;
+  final int amount;
+  final DateTime date;
+
+  /// Already handled before it was imported: never expected.
+  final bool handledBefore;
+}
+
 /// Templates plus what the cycles did with them.
 class RecurringSnapshot {
   const RecurringSnapshot({
     this.templates = const [],
     this.occurrences = const [],
     this.receivedPayouts = const {},
+    this.standalonePayouts = const [],
+    this.receivedStandalone = const {},
+    this.importedTemplateIds = const {},
+    this.importedPayoutIds = const {},
     this.firstCycleStart,
   });
 
@@ -137,6 +160,15 @@ class RecurringSnapshot {
 
   /// Templates whose payout was recorded with "Received".
   final Set<int> receivedPayouts;
+
+  final List<StandalonePayout> standalonePayouts;
+
+  /// Standalone payouts recorded with "Received".
+  final Set<int> receivedStandalone;
+
+  /// Ids from imported files already stored.
+  final Set<String> importedTemplateIds;
+  final Set<String> importedPayoutIds;
 
   /// Start of the oldest stored cycle; null before the first one.
   final DateTime? firstCycleStart;
@@ -180,16 +212,28 @@ class DueCommitment {
   String toString() => 'DueCommitment(${template.id}, $dueDate, $sequence)';
 }
 
-/// A gam3eya payout not received yet whose date is inside the cycle or
-/// earlier. It never counts in daily until it is received.
+/// A payout not received yet whose date is inside the cycle or earlier:
+/// a gam3eya template's, or a standalone one. It never counts in daily
+/// until it is received.
 class ExpectedPayout {
-  const ExpectedPayout({required this.template, required this.date});
+  const ExpectedPayout({
+    required this.name,
+    required this.amount,
+    required this.date,
+    this.templateId,
+    this.payoutId,
+  });
 
-  final RecurringTemplate template;
+  final String name;
+  final int amount;
   final DateTime date;
 
-  int get amount =>
-      template.payoutAmount ?? template.amount * (template.months ?? 1);
+  /// Exactly one of these is set.
+  final int? templateId;
+  final int? payoutId;
+
+  /// Unique among expected payouts, for widget keys.
+  String get key => templateId != null ? 't$templateId' : 'p$payoutId';
 }
 
 abstract final class RecurringPlanner {
@@ -234,18 +278,36 @@ abstract final class RecurringPlanner {
     return result;
   }
 
-  /// Payouts not received yet, dated before [before].
+  /// Payouts not received yet, dated before [before], earliest first.
   static List<ExpectedPayout> expectedPayouts(
     RecurringSnapshot snapshot, {
     required DateTime before,
-  }) => [
-    for (final t in snapshot.templates)
-      if (t.type == RecurringType.gam3eya &&
-          t.payoutDate != null &&
-          !snapshot.payoutReceived(t) &&
-          t.payoutDate!.isBefore(dateOnly(before)))
-        ExpectedPayout(template: t, date: t.payoutDate!),
-  ];
+  }) {
+    final end = dateOnly(before);
+    return [
+      for (final t in snapshot.templates)
+        if (t.type == RecurringType.gam3eya &&
+            t.payoutDate != null &&
+            !snapshot.payoutReceived(t) &&
+            t.payoutDate!.isBefore(end))
+          ExpectedPayout(
+            name: t.name,
+            amount: t.payoutAmount ?? t.amount * (t.months ?? 1),
+            date: t.payoutDate!,
+            templateId: t.id,
+          ),
+      for (final p in snapshot.standalonePayouts)
+        if (!p.handledBefore &&
+            !snapshot.receivedStandalone.contains(p.id) &&
+            p.date.isBefore(end))
+          ExpectedPayout(
+            name: p.name,
+            amount: p.amount,
+            date: p.date,
+            payoutId: p.id,
+          ),
+    ]..sort((a, b) => a.date.compareTo(b.date));
+  }
 }
 
 int _key(DateTime d) => d.year * 12 + d.month;

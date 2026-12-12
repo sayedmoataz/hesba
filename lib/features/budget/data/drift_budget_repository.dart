@@ -7,6 +7,7 @@ import '../domain/budget_event.dart';
 import '../domain/budget_repository.dart';
 import '../domain/cycle_rollover.dart';
 import '../domain/expense_date_rule.dart';
+import '../domain/json_import.dart';
 import '../domain/recurring.dart';
 
 class DriftBudgetRepository implements BudgetRepository {
@@ -33,6 +34,7 @@ class DriftBudgetRepository implements BudgetRepository {
           _db.budgetCommitments,
           _db.budgetEvents,
           _db.recurringTemplates,
+          _db.standalonePayouts,
         },
       )
       .watch()
@@ -137,6 +139,7 @@ class DriftBudgetRepository implements BudgetRepository {
       amount: e.amount!,
       mode: IncomeMode.values.byName(e.incomeMode!.name),
       templateId: e.templateId,
+      payoutId: e.payoutId,
     ),
     BudgetEventKind.balanceCorrection => BalanceCorrectionEvent(
       id: e.id,
@@ -596,7 +599,10 @@ class DriftBudgetRepository implements BudgetRepository {
     };
     final payouts = await (_db.select(
       _db.budgetEvents,
-    )..where((t) => t.templateId.isNotNull())).get();
+    )..where((t) => t.templateId.isNotNull() | t.payoutId.isNotNull())).get();
+    final standalone = await (_db.select(
+      _db.standalonePayouts,
+    )..orderBy([(t) => OrderingTerm.asc(t.date)])).get();
     final first =
         await (_db.select(_db.budgetCycles)
               ..orderBy([(t) => OrderingTerm.asc(t.startDate)])
@@ -614,7 +620,32 @@ class DriftBudgetRepository implements BudgetRepository {
               paid: paidIds.contains(r.id),
             ),
       ],
-      receivedPayouts: {for (final e in payouts) e.templateId!},
+      receivedPayouts: {
+        for (final e in payouts)
+          if (e.templateId != null) e.templateId!,
+      },
+      standalonePayouts: [
+        for (final p in standalone)
+          StandalonePayout(
+            id: p.id,
+            name: p.name,
+            amount: p.amount,
+            date: _day(p.date),
+            handledBefore: p.handledBefore,
+          ),
+      ],
+      receivedStandalone: {
+        for (final e in payouts)
+          if (e.payoutId != null) e.payoutId!,
+      },
+      importedTemplateIds: {
+        for (final t in templates)
+          if (t.externalId != null) t.externalId!,
+      },
+      importedPayoutIds: {
+        for (final p in standalone)
+          if (p.externalId != null) p.externalId!,
+      },
       firstCycleStart: first == null ? null : _day(first.startDate),
     );
   }
@@ -712,20 +743,36 @@ class DriftBudgetRepository implements BudgetRepository {
   });
 
   @override
-  Future<int> receivePayout(
-    int templateId, {
+  Future<int> receivePayout({
+    int? templateId,
+    int? payoutId,
     required int amount,
     required IncomeMode mode,
     required DateTime at,
   }) => _db.transaction(() async {
     _checkPositive(amount);
-    final row = await _requireTemplate(templateId);
-    if (row.type != StoredRecurringType.gam3eya || row.payoutMonth == null) {
-      throw const BudgetStorageException(BudgetStorageError.invalidTemplate);
+    if ((templateId == null) == (payoutId == null)) {
+      throw const BudgetStorageException(BudgetStorageError.notFound);
     }
     final snapshot = await loadRecurring();
-    if (snapshot.payoutReceived(snapshot.template(templateId)!)) {
-      throw const BudgetStorageException(BudgetStorageError.payoutReceived);
+    final expected = RecurringPlanner.expectedPayouts(
+      snapshot,
+      before: DateTime.utc(9999),
+    );
+    final open = expected.any(
+      (p) =>
+          (templateId != null && p.templateId == templateId) ||
+          (payoutId != null && p.payoutId == payoutId),
+    );
+    if (!open) {
+      final known = templateId != null
+          ? snapshot.template(templateId)?.payoutDate != null
+          : snapshot.standalonePayouts.any((p) => p.id == payoutId);
+      throw BudgetStorageException(
+        known
+            ? BudgetStorageError.payoutReceived
+            : BudgetStorageError.invalidTemplate,
+      );
     }
     final active = await _requireActive();
     _checkExpenseDate(active, at);
@@ -736,8 +783,168 @@ class DriftBudgetRepository implements BudgetRepository {
       amount: amount,
       incomeMode: StoredIncomeMode.values.byName(mode.name),
       templateId: templateId,
+      payoutId: payoutId,
     );
   });
+
+  // ----------------------------------------------------------------- import
+
+  static const salaryDayKey = 'salary_day';
+  static const expectedSalaryKey = 'expected_salary';
+
+  @override
+  Future<SalaryHints> loadSalaryHints() async {
+    Future<int?> read(String key) async {
+      final row = await (_db.select(
+        _db.appSettings,
+      )..where((t) => t.key.equals(key))).getSingleOrNull();
+      return row == null ? null : int.tryParse(row.value);
+    }
+
+    return SalaryHints(
+      salaryDay: await read(salaryDayKey),
+      expectedSalary: await read(expectedSalaryKey),
+    );
+  }
+
+  @override
+  Future<ImportResult> importFile(
+    ImportFile file, {
+    required Set<String> uncheckedIds,
+    required DateTime at,
+  }) => _db.transaction(() async {
+    if (file.problem != null) {
+      throw const BudgetStorageException(BudgetStorageError.invalidTemplate);
+    }
+    final active = await _requireActive();
+    final replay = active.replay(_clock());
+    if (replay.isFinished) {
+      throw const BudgetStorageException(BudgetStorageError.cycleNotFinished);
+    }
+    final today = dateOnly(at);
+
+    Future<void> save(String key, int? value) async {
+      if (value == null) return;
+      await _db
+          .into(_db.appSettings)
+          .insertOnConflictUpdate(
+            AppSettingsCompanion.insert(key: key, value: '$value'),
+          );
+    }
+
+    await save(salaryDayKey, file.salaryDay);
+    await save(expectedSalaryKey, file.expectedSalary);
+
+    final before = await loadRecurring();
+    var imported = 0;
+    var alreadyThere = 0;
+    for (final item in file.items.where((i) => i.isValid)) {
+      final checked = !uncheckedIds.contains(importKey(item));
+      final overdue = item.isOverdue(today);
+      final exists = switch (item) {
+        ImportTemplateItem() => before.importedTemplateIds.contains(
+          item.externalId,
+        ),
+        ImportPayoutItem() => before.importedPayoutIds.contains(
+          item.externalId,
+        ),
+      };
+      if (exists) {
+        alreadyThere++;
+        continue;
+      }
+      if (!checked && !overdue) continue;
+      imported++;
+      switch (item) {
+        case ImportTemplateItem():
+          await _importTemplate(
+            item,
+            cycleId: active.id,
+            salaryDate: replay.salaryDate,
+            today: today,
+            overdue: overdue,
+            checked: checked,
+            at: at,
+          );
+        case ImportPayoutItem():
+          await _db
+              .into(_db.standalonePayouts)
+              .insert(
+                StandalonePayoutsCompanion.insert(
+                  name: item.name,
+                  amount: item.amount,
+                  date: item.date,
+                  // Unchecked and already past: handled, never expected.
+                  handledBefore: Value(overdue && !checked),
+                  externalId: Value(item.externalId),
+                ),
+              );
+      }
+    }
+    return ImportResult(imported: imported, alreadyThere: alreadyThere);
+  });
+
+  Future<void> _importTemplate(
+    ImportTemplateItem item, {
+    required int cycleId,
+    required DateTime salaryDate,
+    required DateTime today,
+    required bool overdue,
+    required bool checked,
+    required DateTime at,
+  }) async {
+    final counted = item.months != null;
+    // An unchecked overdue month was handled outside Hesba: for
+    // installments and gam3eyas it counts as paid.
+    final alreadyPaid = overdue && !checked && counted ? 1 : 0;
+    final id = await _db
+        .into(_db.recurringTemplates)
+        .insert(
+          RecurringTemplatesCompanion.insert(
+            name: item.name,
+            type: StoredRecurringType.values.byName(item.type.name),
+            amount: item.amount,
+            dueDay: item.date.day,
+            firstDueMonth: DateTime.utc(item.date.year, item.date.month),
+            // Months before today are not tracked, except the overdue one
+            // handled right below.
+            trackedFrom: overdue ? today : item.date,
+            months: Value(item.months),
+            alreadyPaid: Value(alreadyPaid),
+            externalId: Value(item.externalId),
+          ),
+        );
+    final open = <int>{};
+    if (overdue) {
+      final due = NewCommitment(
+        title: item.name,
+        amount: item.amount,
+        templateId: id,
+        dueDate: item.date,
+        sequence: counted ? alreadyPaid + 1 : null,
+        sequenceTotal: item.months,
+      );
+      if (checked) {
+        // Unpaid in this cycle, due now.
+        open.add(await _addLater(cycleId, due, at));
+      } else {
+        await _insertNew(cycleId, due, skipped: true);
+      }
+    }
+    final snapshot = await loadRecurring();
+    final dueDates = RecurringPlanner.due(
+      RecurringSnapshot(
+        templates: [snapshot.template(id)!],
+        occurrences: snapshot.occurrences,
+      ),
+      from: today,
+      before: salaryDate,
+      openCommitmentIds: open,
+    );
+    for (final d in dueDates) {
+      await _addLater(cycleId, NewCommitment.due(d), at);
+    }
+  }
 
   Future<RecurringTemplateRow> _requireTemplate(int id) async =>
       await (_db.select(
@@ -782,8 +989,10 @@ class DriftBudgetRepository implements BudgetRepository {
                   i.alreadyPaid >= 0 &&
                   i.alreadyPaid <= months
             : months == null && i.alreadyPaid == 0) &&
+        // A gam3eya's payout is optional (it can be a standalone payout).
         (i.type == RecurringType.gam3eya
-            ? i.payoutMonth != null && (i.payoutAmount ?? 0) > 0
+            ? (i.payoutMonth == null) == (i.payoutAmount == null) &&
+                  (i.payoutAmount ?? 1) > 0
             : i.payoutMonth == null && i.payoutAmount == null);
     if (!ok) {
       throw const BudgetStorageException(BudgetStorageError.invalidTemplate);
@@ -806,6 +1015,7 @@ class DriftBudgetRepository implements BudgetRepository {
     DateTime? newSalaryDate,
     String? note,
     int? templateId,
+    int? payoutId,
   }) => _db
       .into(_db.budgetEvents)
       .insert(
@@ -819,6 +1029,7 @@ class DriftBudgetRepository implements BudgetRepository {
           newSalaryDate: Value(newSalaryDate),
           note: Value(note),
           templateId: Value(templateId),
+          payoutId: Value(payoutId),
         ),
       );
 

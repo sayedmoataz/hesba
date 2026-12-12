@@ -137,8 +137,10 @@ class _TemplateFormPageState extends State<TemplateFormPage> {
     final dueDay = _isEdit ? Money.tryParseWhole(_dueDay.text) : _firstDue.day;
     final months = _counted ? Money.tryParseWhole(_months.text) : null;
     final alreadyPaid = _counted ? Money.tryParseWhole(_alreadyPaid.text) : 0;
-    final gam3eya = _type == RecurringType.gam3eya;
-    final payoutAmount = gam3eya ? Money.tryParse(_payoutAmount.text) : null;
+    // A gam3eya without a payout month has no payout here (it can be a
+    // standalone expected payout instead).
+    final withPayout = _type == RecurringType.gam3eya && _payoutMonth != null;
+    final payoutAmount = withPayout ? Money.tryParse(_payoutAmount.text) : null;
     final ok =
         _name.text.trim().isNotEmpty &&
         amount != null &&
@@ -151,8 +153,7 @@ class _TemplateFormPageState extends State<TemplateFormPage> {
                 months > 0 &&
                 alreadyPaid != null &&
                 alreadyPaid <= months)) &&
-        (!gam3eya ||
-            (_payoutMonth != null && payoutAmount != null && payoutAmount > 0));
+        (!withPayout || (payoutAmount != null && payoutAmount > 0));
     if (!ok) return null;
     return TemplateInput(
       name: _name.text,
@@ -162,9 +163,9 @@ class _TemplateFormPageState extends State<TemplateFormPage> {
       firstDueMonth: widget.existing?.firstDueMonth ?? _firstDue,
       months: months,
       alreadyPaid: alreadyPaid ?? 0,
-      payoutMonth: gam3eya ? _payoutMonth : null,
+      payoutMonth: withPayout ? _payoutMonth : null,
       payoutAmount: payoutAmount,
-      payoutAlreadyReceived: gam3eya && _payoutReceived,
+      payoutAlreadyReceived: withPayout && _payoutReceived,
     );
   }
 

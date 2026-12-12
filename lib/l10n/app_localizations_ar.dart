@@ -491,4 +491,60 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get fromRecurring => 'من المتكررة';
+
+  @override
+  String get importJson => 'استيراد من JSON';
+
+  @override
+  String get importPasteHint => 'الصق الـ JSON هنا';
+
+  @override
+  String get paste => 'لصق';
+
+  @override
+  String get preview => 'معاينة';
+
+  @override
+  String get importBadFile => 'ده مش ملف استيراد صالح.';
+
+  @override
+  String get importNothing => 'مفيش حاجة في الملف ده تتستورد.';
+
+  @override
+  String importSalary(String day, String amount) {
+    return 'المرتب يوم $day، حوالي $amount';
+  }
+
+  @override
+  String get importOverdueChecked =>
+      'متأخر: هيتضاف للدورة دي كغير مدفوع، مستحق النهارده';
+
+  @override
+  String get importOverdueUnchecked => 'متأخر: الشهر ده هيتحسب إنه اتعمل خلاص';
+
+  @override
+  String get importAlready => 'اتستورد قبل كده';
+
+  @override
+  String get importInvalid =>
+      'مينفعش يتستورد: راجع الـ id والاسم والمبلغ والنوع والتاريخ وعدد الدفعات.';
+
+  @override
+  String get importConfirm => 'استورد';
+
+  @override
+  String importDone(String count) {
+    return 'اتستورد $count.';
+  }
+
+  @override
+  String get importFailed => 'الاستيراد فشل. لازم يكون فيه دورة شغالة.';
+
+  @override
+  String paymentsCount(String n) {
+    return '$n دفعات';
+  }
+
+  @override
+  String get openEnded => 'مفتوح';
 }

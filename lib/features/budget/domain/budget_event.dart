@@ -86,6 +86,7 @@ class ExtraIncomeEvent extends BudgetEvent {
     required this.amount,
     required this.mode,
     this.templateId,
+    this.payoutId,
   }) : assert(amount >= 0);
 
   final int amount;
@@ -93,6 +94,11 @@ class ExtraIncomeEvent extends BudgetEvent {
 
   /// Set when this is a gam3eya payout: the recurring template it came from.
   final int? templateId;
+
+  /// Set when this is a standalone (imported) payout.
+  final int? payoutId;
+
+  bool get isPayout => templateId != null || payoutId != null;
 }
 
 /// The user says how much money they really have. The difference from the

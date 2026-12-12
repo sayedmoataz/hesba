@@ -940,6 +940,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From recurring'**
   String get fromRecurring;
+
+  /// No description provided for @importJson.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from JSON'**
+  String get importJson;
+
+  /// No description provided for @importPasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the JSON here'**
+  String get importPasteHint;
+
+  /// No description provided for @paste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get paste;
+
+  /// No description provided for @preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get preview;
+
+  /// No description provided for @importBadFile.
+  ///
+  /// In en, this message translates to:
+  /// **'This isn\'t a valid import file.'**
+  String get importBadFile;
+
+  /// No description provided for @importNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this file to import.'**
+  String get importNothing;
+
+  /// No description provided for @importSalary.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary on day {day}, about {amount}'**
+  String importSalary(String day, String amount);
+
+  /// No description provided for @importOverdueChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue: goes into this cycle as unpaid, due today'**
+  String get importOverdueChecked;
+
+  /// No description provided for @importOverdueUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue: this month counts as already handled'**
+  String get importOverdueUnchecked;
+
+  /// No description provided for @importAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'Already imported'**
+  String get importAlready;
+
+  /// No description provided for @importInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t import: check its id, name, amount, type, date and payments.'**
+  String get importInvalid;
+
+  /// No description provided for @importConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get importConfirm;
+
+  /// No description provided for @importDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {count}.'**
+  String importDone(String count);
+
+  /// No description provided for @importFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed. It needs a running cycle.'**
+  String get importFailed;
+
+  /// No description provided for @paymentsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} payments'**
+  String paymentsCount(String n);
+
+  /// No description provided for @openEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-ended'**
+  String get openEnded;
 }
 
 class _AppLocalizationsDelegate

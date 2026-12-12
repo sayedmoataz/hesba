@@ -11,11 +11,13 @@ import '../widgets/expense_actions.dart';
 import '../../domain/budget_repository.dart';
 import '../../domain/recurring.dart';
 import 'activity_page.dart';
+import 'import_page.dart';
 import 'recurring_page.dart';
 
 enum _CycleAction {
   activity,
   recurring,
+  import,
   income,
   correction,
   salaryDate,
@@ -56,6 +58,9 @@ class HomePage extends StatelessWidget {
               _CycleAction.recurring => Navigator.of(
                 context,
               ).push(RecurringPage.route(context.read<BudgetCubit>())),
+              _CycleAction.import => Navigator.of(
+                context,
+              ).push(ImportPage.route(context.read<BudgetCubit>())),
               _CycleAction.income => openIncomeSheet(context),
               _CycleAction.correction => openCorrectionDialog(context),
               _CycleAction.salaryDate => pickSalaryDate(context),
@@ -71,6 +76,11 @@ class HomePage extends StatelessWidget {
                 key: const Key('menuRecurring'),
                 value: _CycleAction.recurring,
                 child: Text(l10n.manageRecurring),
+              ),
+              PopupMenuItem(
+                key: const Key('menuImport'),
+                value: _CycleAction.import,
+                child: Text(l10n.importJson),
               ),
               PopupMenuItem(
                 key: const Key('menuIncome'),
@@ -329,14 +339,14 @@ class _ExpectedSection extends StatelessWidget {
         Text(l10n.expectedHelp, style: theme.textTheme.bodySmall),
         for (final p in payouts)
           ListTile(
-            key: Key('payout-${p.template.id}'),
+            key: Key('payout-${p.key}'),
             contentPadding: EdgeInsets.zero,
-            title: Text(l10n.payoutName(p.template.name)),
+            title: Text(l10n.payoutName(p.name)),
             subtitle: Text(
               '${context.money(p.amount)} · ${context.date(p.date)}',
             ),
             trailing: FilledButton.tonal(
-              key: Key('receivePayout-${p.template.id}'),
+              key: Key('receivePayout-${p.key}'),
               onPressed: () => openPayoutSheet(context, p),
               child: Text(l10n.received),
             ),

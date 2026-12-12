@@ -787,6 +787,18 @@ class $RecurringTemplatesTable extends RecurringTemplates
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _externalIdMeta = const VerificationMeta(
+    'externalId',
+  );
+  @override
+  late final GeneratedColumn<String> externalId = GeneratedColumn<String>(
+    'external_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -814,6 +826,7 @@ class $RecurringTemplatesTable extends RecurringTemplates
     payoutAmount,
     payoutAlreadyReceived,
     ended,
+    externalId,
     createdAt,
   ];
   @override
@@ -925,6 +938,12 @@ class $RecurringTemplatesTable extends RecurringTemplates
         ended.isAcceptableOrUnknown(data['ended']!, _endedMeta),
       );
     }
+    if (data.containsKey('external_id')) {
+      context.handle(
+        _externalIdMeta,
+        externalId.isAcceptableOrUnknown(data['external_id']!, _externalIdMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -994,6 +1013,10 @@ class $RecurringTemplatesTable extends RecurringTemplates
         DriftSqlType.bool,
         data['${effectivePrefix}ended'],
       )!,
+      externalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}external_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -1031,6 +1054,9 @@ class RecurringTemplateRow extends DataClass
   final int? payoutAmount;
   final bool payoutAlreadyReceived;
   final bool ended;
+
+  /// The id from an imported JSON file, so a second import adds nothing.
+  final String? externalId;
   final DateTime createdAt;
   const RecurringTemplateRow({
     required this.id,
@@ -1046,6 +1072,7 @@ class RecurringTemplateRow extends DataClass
     this.payoutAmount,
     required this.payoutAlreadyReceived,
     required this.ended,
+    this.externalId,
     required this.createdAt,
   });
   @override
@@ -1074,6 +1101,9 @@ class RecurringTemplateRow extends DataClass
     }
     map['payout_already_received'] = Variable<bool>(payoutAlreadyReceived);
     map['ended'] = Variable<bool>(ended);
+    if (!nullToAbsent || externalId != null) {
+      map['external_id'] = Variable<String>(externalId);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -1099,6 +1129,9 @@ class RecurringTemplateRow extends DataClass
           : Value(payoutAmount),
       payoutAlreadyReceived: Value(payoutAlreadyReceived),
       ended: Value(ended),
+      externalId: externalId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(externalId),
       createdAt: Value(createdAt),
     );
   }
@@ -1126,6 +1159,7 @@ class RecurringTemplateRow extends DataClass
         json['payoutAlreadyReceived'],
       ),
       ended: serializer.fromJson<bool>(json['ended']),
+      externalId: serializer.fromJson<String?>(json['externalId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -1148,6 +1182,7 @@ class RecurringTemplateRow extends DataClass
       'payoutAmount': serializer.toJson<int?>(payoutAmount),
       'payoutAlreadyReceived': serializer.toJson<bool>(payoutAlreadyReceived),
       'ended': serializer.toJson<bool>(ended),
+      'externalId': serializer.toJson<String?>(externalId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -1166,6 +1201,7 @@ class RecurringTemplateRow extends DataClass
     Value<int?> payoutAmount = const Value.absent(),
     bool? payoutAlreadyReceived,
     bool? ended,
+    Value<String?> externalId = const Value.absent(),
     DateTime? createdAt,
   }) => RecurringTemplateRow(
     id: id ?? this.id,
@@ -1181,6 +1217,7 @@ class RecurringTemplateRow extends DataClass
     payoutAmount: payoutAmount.present ? payoutAmount.value : this.payoutAmount,
     payoutAlreadyReceived: payoutAlreadyReceived ?? this.payoutAlreadyReceived,
     ended: ended ?? this.ended,
+    externalId: externalId.present ? externalId.value : this.externalId,
     createdAt: createdAt ?? this.createdAt,
   );
   RecurringTemplateRow copyWithCompanion(RecurringTemplatesCompanion data) {
@@ -1210,6 +1247,9 @@ class RecurringTemplateRow extends DataClass
           ? data.payoutAlreadyReceived.value
           : this.payoutAlreadyReceived,
       ended: data.ended.present ? data.ended.value : this.ended,
+      externalId: data.externalId.present
+          ? data.externalId.value
+          : this.externalId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -1230,6 +1270,7 @@ class RecurringTemplateRow extends DataClass
           ..write('payoutAmount: $payoutAmount, ')
           ..write('payoutAlreadyReceived: $payoutAlreadyReceived, ')
           ..write('ended: $ended, ')
+          ..write('externalId: $externalId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -1250,6 +1291,7 @@ class RecurringTemplateRow extends DataClass
     payoutAmount,
     payoutAlreadyReceived,
     ended,
+    externalId,
     createdAt,
   );
   @override
@@ -1269,6 +1311,7 @@ class RecurringTemplateRow extends DataClass
           other.payoutAmount == this.payoutAmount &&
           other.payoutAlreadyReceived == this.payoutAlreadyReceived &&
           other.ended == this.ended &&
+          other.externalId == this.externalId &&
           other.createdAt == this.createdAt);
 }
 
@@ -1287,6 +1330,7 @@ class RecurringTemplatesCompanion
   final Value<int?> payoutAmount;
   final Value<bool> payoutAlreadyReceived;
   final Value<bool> ended;
+  final Value<String?> externalId;
   final Value<DateTime> createdAt;
   const RecurringTemplatesCompanion({
     this.id = const Value.absent(),
@@ -1302,6 +1346,7 @@ class RecurringTemplatesCompanion
     this.payoutAmount = const Value.absent(),
     this.payoutAlreadyReceived = const Value.absent(),
     this.ended = const Value.absent(),
+    this.externalId = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   RecurringTemplatesCompanion.insert({
@@ -1318,6 +1363,7 @@ class RecurringTemplatesCompanion
     this.payoutAmount = const Value.absent(),
     this.payoutAlreadyReceived = const Value.absent(),
     this.ended = const Value.absent(),
+    this.externalId = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : name = Value(name),
        type = Value(type),
@@ -1339,6 +1385,7 @@ class RecurringTemplatesCompanion
     Expression<int>? payoutAmount,
     Expression<bool>? payoutAlreadyReceived,
     Expression<bool>? ended,
+    Expression<String>? externalId,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -1356,6 +1403,7 @@ class RecurringTemplatesCompanion
       if (payoutAlreadyReceived != null)
         'payout_already_received': payoutAlreadyReceived,
       if (ended != null) 'ended': ended,
+      if (externalId != null) 'external_id': externalId,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -1374,6 +1422,7 @@ class RecurringTemplatesCompanion
     Value<int?>? payoutAmount,
     Value<bool>? payoutAlreadyReceived,
     Value<bool>? ended,
+    Value<String?>? externalId,
     Value<DateTime>? createdAt,
   }) {
     return RecurringTemplatesCompanion(
@@ -1391,6 +1440,7 @@ class RecurringTemplatesCompanion
       payoutAlreadyReceived:
           payoutAlreadyReceived ?? this.payoutAlreadyReceived,
       ended: ended ?? this.ended,
+      externalId: externalId ?? this.externalId,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -1441,6 +1491,9 @@ class RecurringTemplatesCompanion
     if (ended.present) {
       map['ended'] = Variable<bool>(ended.value);
     }
+    if (externalId.present) {
+      map['external_id'] = Variable<String>(externalId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1463,6 +1516,466 @@ class RecurringTemplatesCompanion
           ..write('payoutAmount: $payoutAmount, ')
           ..write('payoutAlreadyReceived: $payoutAlreadyReceived, ')
           ..write('ended: $ended, ')
+          ..write('externalId: $externalId, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $StandalonePayoutsTable extends StandalonePayouts
+    with TableInfo<$StandalonePayoutsTable, StandalonePayoutRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StandalonePayoutsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 80,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('amount >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _handledBeforeMeta = const VerificationMeta(
+    'handledBefore',
+  );
+  @override
+  late final GeneratedColumn<bool> handledBefore = GeneratedColumn<bool>(
+    'handled_before',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("handled_before" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _externalIdMeta = const VerificationMeta(
+    'externalId',
+  );
+  @override
+  late final GeneratedColumn<String> externalId = GeneratedColumn<String>(
+    'external_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    amount,
+    date,
+    handledBefore,
+    externalId,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'standalone_payouts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StandalonePayoutRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('handled_before')) {
+      context.handle(
+        _handledBeforeMeta,
+        handledBefore.isAcceptableOrUnknown(
+          data['handled_before']!,
+          _handledBeforeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('external_id')) {
+      context.handle(
+        _externalIdMeta,
+        externalId.isAcceptableOrUnknown(data['external_id']!, _externalIdMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StandalonePayoutRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StandalonePayoutRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date'],
+      )!,
+      handledBefore: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}handled_before'],
+      )!,
+      externalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}external_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $StandalonePayoutsTable createAlias(String alias) {
+    return $StandalonePayoutsTable(attachedDatabase, alias);
+  }
+}
+
+class StandalonePayoutRow extends DataClass
+    implements Insertable<StandalonePayoutRow> {
+  final int id;
+  final String name;
+  final int amount;
+
+  /// Date only (UTC midnight).
+  final DateTime date;
+
+  /// Already handled before the import: never expected.
+  final bool handledBefore;
+  final String? externalId;
+  final DateTime createdAt;
+  const StandalonePayoutRow({
+    required this.id,
+    required this.name,
+    required this.amount,
+    required this.date,
+    required this.handledBefore,
+    this.externalId,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['amount'] = Variable<int>(amount);
+    map['date'] = Variable<DateTime>(date);
+    map['handled_before'] = Variable<bool>(handledBefore);
+    if (!nullToAbsent || externalId != null) {
+      map['external_id'] = Variable<String>(externalId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  StandalonePayoutsCompanion toCompanion(bool nullToAbsent) {
+    return StandalonePayoutsCompanion(
+      id: Value(id),
+      name: Value(name),
+      amount: Value(amount),
+      date: Value(date),
+      handledBefore: Value(handledBefore),
+      externalId: externalId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(externalId),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory StandalonePayoutRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StandalonePayoutRow(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      amount: serializer.fromJson<int>(json['amount']),
+      date: serializer.fromJson<DateTime>(json['date']),
+      handledBefore: serializer.fromJson<bool>(json['handledBefore']),
+      externalId: serializer.fromJson<String?>(json['externalId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'amount': serializer.toJson<int>(amount),
+      'date': serializer.toJson<DateTime>(date),
+      'handledBefore': serializer.toJson<bool>(handledBefore),
+      'externalId': serializer.toJson<String?>(externalId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  StandalonePayoutRow copyWith({
+    int? id,
+    String? name,
+    int? amount,
+    DateTime? date,
+    bool? handledBefore,
+    Value<String?> externalId = const Value.absent(),
+    DateTime? createdAt,
+  }) => StandalonePayoutRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    amount: amount ?? this.amount,
+    date: date ?? this.date,
+    handledBefore: handledBefore ?? this.handledBefore,
+    externalId: externalId.present ? externalId.value : this.externalId,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  StandalonePayoutRow copyWithCompanion(StandalonePayoutsCompanion data) {
+    return StandalonePayoutRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      date: data.date.present ? data.date.value : this.date,
+      handledBefore: data.handledBefore.present
+          ? data.handledBefore.value
+          : this.handledBefore,
+      externalId: data.externalId.present
+          ? data.externalId.value
+          : this.externalId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StandalonePayoutRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('amount: $amount, ')
+          ..write('date: $date, ')
+          ..write('handledBefore: $handledBefore, ')
+          ..write('externalId: $externalId, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, amount, date, handledBefore, externalId, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StandalonePayoutRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.amount == this.amount &&
+          other.date == this.date &&
+          other.handledBefore == this.handledBefore &&
+          other.externalId == this.externalId &&
+          other.createdAt == this.createdAt);
+}
+
+class StandalonePayoutsCompanion extends UpdateCompanion<StandalonePayoutRow> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<int> amount;
+  final Value<DateTime> date;
+  final Value<bool> handledBefore;
+  final Value<String?> externalId;
+  final Value<DateTime> createdAt;
+  const StandalonePayoutsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.date = const Value.absent(),
+    this.handledBefore = const Value.absent(),
+    this.externalId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  StandalonePayoutsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    required int amount,
+    required DateTime date,
+    this.handledBefore = const Value.absent(),
+    this.externalId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : name = Value(name),
+       amount = Value(amount),
+       date = Value(date);
+  static Insertable<StandalonePayoutRow> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<int>? amount,
+    Expression<DateTime>? date,
+    Expression<bool>? handledBefore,
+    Expression<String>? externalId,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (amount != null) 'amount': amount,
+      if (date != null) 'date': date,
+      if (handledBefore != null) 'handled_before': handledBefore,
+      if (externalId != null) 'external_id': externalId,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  StandalonePayoutsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<int>? amount,
+    Value<DateTime>? date,
+    Value<bool>? handledBefore,
+    Value<String?>? externalId,
+    Value<DateTime>? createdAt,
+  }) {
+    return StandalonePayoutsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      amount: amount ?? this.amount,
+      date: date ?? this.date,
+      handledBefore: handledBefore ?? this.handledBefore,
+      externalId: externalId ?? this.externalId,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    if (handledBefore.present) {
+      map['handled_before'] = Variable<bool>(handledBefore.value);
+    }
+    if (externalId.present) {
+      map['external_id'] = Variable<String>(externalId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StandalonePayoutsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('amount: $amount, ')
+          ..write('date: $date, ')
+          ..write('handledBefore: $handledBefore, ')
+          ..write('externalId: $externalId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2279,6 +2792,20 @@ class $BudgetEventsTable extends BudgetEvents
       'REFERENCES recurring_templates (id)',
     ),
   );
+  static const VerificationMeta _payoutIdMeta = const VerificationMeta(
+    'payoutId',
+  );
+  @override
+  late final GeneratedColumn<int> payoutId = GeneratedColumn<int>(
+    'payout_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES standalone_payouts (id)',
+    ),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2303,6 +2830,7 @@ class $BudgetEventsTable extends BudgetEvents
     newSalaryDate,
     note,
     templateId,
+    payoutId,
     createdAt,
   ];
   @override
@@ -2369,6 +2897,12 @@ class $BudgetEventsTable extends BudgetEvents
         templateId.isAcceptableOrUnknown(data['template_id']!, _templateIdMeta),
       );
     }
+    if (data.containsKey('payout_id')) {
+      context.handle(
+        _payoutIdMeta,
+        payoutId.isAcceptableOrUnknown(data['payout_id']!, _payoutIdMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2428,6 +2962,10 @@ class $BudgetEventsTable extends BudgetEvents
         DriftSqlType.int,
         data['${effectivePrefix}template_id'],
       ),
+      payoutId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}payout_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2466,6 +3004,9 @@ class BudgetEventRow extends DataClass implements Insertable<BudgetEventRow> {
 
   /// Income only: the gam3eya whose payout this is.
   final int? templateId;
+
+  /// Income only: the standalone payout this is.
+  final int? payoutId;
   final DateTime createdAt;
   const BudgetEventRow({
     required this.id,
@@ -2478,6 +3019,7 @@ class BudgetEventRow extends DataClass implements Insertable<BudgetEventRow> {
     this.newSalaryDate,
     this.note,
     this.templateId,
+    this.payoutId,
     required this.createdAt,
   });
   @override
@@ -2511,6 +3053,9 @@ class BudgetEventRow extends DataClass implements Insertable<BudgetEventRow> {
     if (!nullToAbsent || templateId != null) {
       map['template_id'] = Variable<int>(templateId);
     }
+    if (!nullToAbsent || payoutId != null) {
+      map['payout_id'] = Variable<int>(payoutId);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -2537,6 +3082,9 @@ class BudgetEventRow extends DataClass implements Insertable<BudgetEventRow> {
       templateId: templateId == null && nullToAbsent
           ? const Value.absent()
           : Value(templateId),
+      payoutId: payoutId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(payoutId),
       createdAt: Value(createdAt),
     );
   }
@@ -2561,6 +3109,7 @@ class BudgetEventRow extends DataClass implements Insertable<BudgetEventRow> {
       newSalaryDate: serializer.fromJson<DateTime?>(json['newSalaryDate']),
       note: serializer.fromJson<String?>(json['note']),
       templateId: serializer.fromJson<int?>(json['templateId']),
+      payoutId: serializer.fromJson<int?>(json['payoutId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -2582,6 +3131,7 @@ class BudgetEventRow extends DataClass implements Insertable<BudgetEventRow> {
       'newSalaryDate': serializer.toJson<DateTime?>(newSalaryDate),
       'note': serializer.toJson<String?>(note),
       'templateId': serializer.toJson<int?>(templateId),
+      'payoutId': serializer.toJson<int?>(payoutId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -2597,6 +3147,7 @@ class BudgetEventRow extends DataClass implements Insertable<BudgetEventRow> {
     Value<DateTime?> newSalaryDate = const Value.absent(),
     Value<String?> note = const Value.absent(),
     Value<int?> templateId = const Value.absent(),
+    Value<int?> payoutId = const Value.absent(),
     DateTime? createdAt,
   }) => BudgetEventRow(
     id: id ?? this.id,
@@ -2611,6 +3162,7 @@ class BudgetEventRow extends DataClass implements Insertable<BudgetEventRow> {
         : this.newSalaryDate,
     note: note.present ? note.value : this.note,
     templateId: templateId.present ? templateId.value : this.templateId,
+    payoutId: payoutId.present ? payoutId.value : this.payoutId,
     createdAt: createdAt ?? this.createdAt,
   );
   BudgetEventRow copyWithCompanion(BudgetEventsCompanion data) {
@@ -2633,6 +3185,7 @@ class BudgetEventRow extends DataClass implements Insertable<BudgetEventRow> {
       templateId: data.templateId.present
           ? data.templateId.value
           : this.templateId,
+      payoutId: data.payoutId.present ? data.payoutId.value : this.payoutId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -2650,6 +3203,7 @@ class BudgetEventRow extends DataClass implements Insertable<BudgetEventRow> {
           ..write('newSalaryDate: $newSalaryDate, ')
           ..write('note: $note, ')
           ..write('templateId: $templateId, ')
+          ..write('payoutId: $payoutId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2667,6 +3221,7 @@ class BudgetEventRow extends DataClass implements Insertable<BudgetEventRow> {
     newSalaryDate,
     note,
     templateId,
+    payoutId,
     createdAt,
   );
   @override
@@ -2683,6 +3238,7 @@ class BudgetEventRow extends DataClass implements Insertable<BudgetEventRow> {
           other.newSalaryDate == this.newSalaryDate &&
           other.note == this.note &&
           other.templateId == this.templateId &&
+          other.payoutId == this.payoutId &&
           other.createdAt == this.createdAt);
 }
 
@@ -2697,6 +3253,7 @@ class BudgetEventsCompanion extends UpdateCompanion<BudgetEventRow> {
   final Value<DateTime?> newSalaryDate;
   final Value<String?> note;
   final Value<int?> templateId;
+  final Value<int?> payoutId;
   final Value<DateTime> createdAt;
   const BudgetEventsCompanion({
     this.id = const Value.absent(),
@@ -2709,6 +3266,7 @@ class BudgetEventsCompanion extends UpdateCompanion<BudgetEventRow> {
     this.newSalaryDate = const Value.absent(),
     this.note = const Value.absent(),
     this.templateId = const Value.absent(),
+    this.payoutId = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   BudgetEventsCompanion.insert({
@@ -2722,6 +3280,7 @@ class BudgetEventsCompanion extends UpdateCompanion<BudgetEventRow> {
     this.newSalaryDate = const Value.absent(),
     this.note = const Value.absent(),
     this.templateId = const Value.absent(),
+    this.payoutId = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : cycleId = Value(cycleId),
        kind = Value(kind),
@@ -2737,6 +3296,7 @@ class BudgetEventsCompanion extends UpdateCompanion<BudgetEventRow> {
     Expression<DateTime>? newSalaryDate,
     Expression<String>? note,
     Expression<int>? templateId,
+    Expression<int>? payoutId,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -2750,6 +3310,7 @@ class BudgetEventsCompanion extends UpdateCompanion<BudgetEventRow> {
       if (newSalaryDate != null) 'new_salary_date': newSalaryDate,
       if (note != null) 'note': note,
       if (templateId != null) 'template_id': templateId,
+      if (payoutId != null) 'payout_id': payoutId,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -2765,6 +3326,7 @@ class BudgetEventsCompanion extends UpdateCompanion<BudgetEventRow> {
     Value<DateTime?>? newSalaryDate,
     Value<String?>? note,
     Value<int?>? templateId,
+    Value<int?>? payoutId,
     Value<DateTime>? createdAt,
   }) {
     return BudgetEventsCompanion(
@@ -2778,6 +3340,7 @@ class BudgetEventsCompanion extends UpdateCompanion<BudgetEventRow> {
       newSalaryDate: newSalaryDate ?? this.newSalaryDate,
       note: note ?? this.note,
       templateId: templateId ?? this.templateId,
+      payoutId: payoutId ?? this.payoutId,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -2819,6 +3382,9 @@ class BudgetEventsCompanion extends UpdateCompanion<BudgetEventRow> {
     if (templateId.present) {
       map['template_id'] = Variable<int>(templateId.value);
     }
+    if (payoutId.present) {
+      map['payout_id'] = Variable<int>(payoutId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2838,6 +3404,7 @@ class BudgetEventsCompanion extends UpdateCompanion<BudgetEventRow> {
           ..write('newSalaryDate: $newSalaryDate, ')
           ..write('note: $note, ')
           ..write('templateId: $templateId, ')
+          ..write('payoutId: $payoutId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2851,6 +3418,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $BudgetCyclesTable budgetCycles = $BudgetCyclesTable(this);
   late final $RecurringTemplatesTable recurringTemplates =
       $RecurringTemplatesTable(this);
+  late final $StandalonePayoutsTable standalonePayouts =
+      $StandalonePayoutsTable(this);
   late final $BudgetCommitmentsTable budgetCommitments =
       $BudgetCommitmentsTable(this);
   late final $BudgetEventsTable budgetEvents = $BudgetEventsTable(this);
@@ -2866,6 +3435,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     appSettings,
     budgetCycles,
     recurringTemplates,
+    standalonePayouts,
     budgetCommitments,
     budgetEvents,
     budgetEventsByCycle,
@@ -3457,6 +4027,7 @@ typedef $$RecurringTemplatesTableCreateCompanionBuilder =
       Value<int?> payoutAmount,
       Value<bool> payoutAlreadyReceived,
       Value<bool> ended,
+      Value<String?> externalId,
       Value<DateTime> createdAt,
     });
 typedef $$RecurringTemplatesTableUpdateCompanionBuilder =
@@ -3474,6 +4045,7 @@ typedef $$RecurringTemplatesTableUpdateCompanionBuilder =
       Value<int?> payoutAmount,
       Value<bool> payoutAlreadyReceived,
       Value<bool> ended,
+      Value<String?> externalId,
       Value<DateTime> createdAt,
     });
 
@@ -3609,6 +4181,11 @@ class $$RecurringTemplatesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
@@ -3739,6 +4316,11 @@ class $$RecurringTemplatesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -3804,6 +4386,11 @@ class $$RecurringTemplatesTableAnnotationComposer
 
   GeneratedColumn<bool> get ended =>
       $composableBuilder(column: $table.ended, builder: (column) => column);
+
+  GeneratedColumn<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -3909,6 +4496,7 @@ class $$RecurringTemplatesTableTableManager
                 Value<int?> payoutAmount = const Value.absent(),
                 Value<bool> payoutAlreadyReceived = const Value.absent(),
                 Value<bool> ended = const Value.absent(),
+                Value<String?> externalId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => RecurringTemplatesCompanion(
                 id: id,
@@ -3924,6 +4512,7 @@ class $$RecurringTemplatesTableTableManager
                 payoutAmount: payoutAmount,
                 payoutAlreadyReceived: payoutAlreadyReceived,
                 ended: ended,
+                externalId: externalId,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -3941,6 +4530,7 @@ class $$RecurringTemplatesTableTableManager
                 Value<int?> payoutAmount = const Value.absent(),
                 Value<bool> payoutAlreadyReceived = const Value.absent(),
                 Value<bool> ended = const Value.absent(),
+                Value<String?> externalId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => RecurringTemplatesCompanion.insert(
                 id: id,
@@ -3956,6 +4546,7 @@ class $$RecurringTemplatesTableTableManager
                 payoutAmount: payoutAmount,
                 payoutAlreadyReceived: payoutAlreadyReceived,
                 ended: ended,
+                externalId: externalId,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
@@ -4043,6 +4634,360 @@ typedef $$RecurringTemplatesTableProcessedTableManager =
         bool budgetCommitmentsRefs,
         bool budgetEventsRefs,
       })
+    >;
+typedef $$StandalonePayoutsTableCreateCompanionBuilder =
+    StandalonePayoutsCompanion Function({
+      Value<int> id,
+      required String name,
+      required int amount,
+      required DateTime date,
+      Value<bool> handledBefore,
+      Value<String?> externalId,
+      Value<DateTime> createdAt,
+    });
+typedef $$StandalonePayoutsTableUpdateCompanionBuilder =
+    StandalonePayoutsCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<int> amount,
+      Value<DateTime> date,
+      Value<bool> handledBefore,
+      Value<String?> externalId,
+      Value<DateTime> createdAt,
+    });
+
+final class $$StandalonePayoutsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $StandalonePayoutsTable,
+          StandalonePayoutRow
+        > {
+  $$StandalonePayoutsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$BudgetEventsTable, List<BudgetEventRow>>
+  _budgetEventsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.budgetEvents,
+    aliasName: 'standalone_payouts__id__budget_events__payout_id',
+  );
+
+  $$BudgetEventsTableProcessedTableManager get budgetEventsRefs {
+    final manager = $$BudgetEventsTableTableManager(
+      $_db,
+      $_db.budgetEvents,
+    ).filter((f) => f.payoutId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_budgetEventsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$StandalonePayoutsTableFilterComposer
+    extends Composer<_$AppDatabase, $StandalonePayoutsTable> {
+  $$StandalonePayoutsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get handledBefore => $composableBuilder(
+    column: $table.handledBefore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> budgetEventsRefs(
+    Expression<bool> Function($$BudgetEventsTableFilterComposer f) f,
+  ) {
+    final $$BudgetEventsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.budgetEvents,
+      getReferencedColumn: (t) => t.payoutId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BudgetEventsTableFilterComposer(
+            $db: $db,
+            $table: $db.budgetEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$StandalonePayoutsTableOrderingComposer
+    extends Composer<_$AppDatabase, $StandalonePayoutsTable> {
+  $$StandalonePayoutsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get handledBefore => $composableBuilder(
+    column: $table.handledBefore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$StandalonePayoutsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StandalonePayoutsTable> {
+  $$StandalonePayoutsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<bool> get handledBefore => $composableBuilder(
+    column: $table.handledBefore,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  Expression<T> budgetEventsRefs<T extends Object>(
+    Expression<T> Function($$BudgetEventsTableAnnotationComposer a) f,
+  ) {
+    final $$BudgetEventsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.budgetEvents,
+      getReferencedColumn: (t) => t.payoutId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BudgetEventsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.budgetEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$StandalonePayoutsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StandalonePayoutsTable,
+          StandalonePayoutRow,
+          $$StandalonePayoutsTableFilterComposer,
+          $$StandalonePayoutsTableOrderingComposer,
+          $$StandalonePayoutsTableAnnotationComposer,
+          $$StandalonePayoutsTableCreateCompanionBuilder,
+          $$StandalonePayoutsTableUpdateCompanionBuilder,
+          (StandalonePayoutRow, $$StandalonePayoutsTableReferences),
+          StandalonePayoutRow,
+          PrefetchHooks Function({bool budgetEventsRefs})
+        > {
+  $$StandalonePayoutsTableTableManager(
+    _$AppDatabase db,
+    $StandalonePayoutsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StandalonePayoutsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StandalonePayoutsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StandalonePayoutsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+                Value<bool> handledBefore = const Value.absent(),
+                Value<String?> externalId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => StandalonePayoutsCompanion(
+                id: id,
+                name: name,
+                amount: amount,
+                date: date,
+                handledBefore: handledBefore,
+                externalId: externalId,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                required int amount,
+                required DateTime date,
+                Value<bool> handledBefore = const Value.absent(),
+                Value<String?> externalId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => StandalonePayoutsCompanion.insert(
+                id: id,
+                name: name,
+                amount: amount,
+                date: date,
+                handledBefore: handledBefore,
+                externalId: externalId,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$StandalonePayoutsTable, StandalonePayoutRow>(
+                    table,
+                  ),
+                  $$StandalonePayoutsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({budgetEventsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (budgetEventsRefs) db.budgetEvents],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (budgetEventsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      StandalonePayoutRow,
+                      $StandalonePayoutsTable,
+                      BudgetEventRow,
+                      $BudgetEventsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$StandalonePayoutsTableReferences
+                          ._budgetEventsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$StandalonePayoutsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).budgetEventsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'payout_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$StandalonePayoutsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StandalonePayoutsTable,
+      StandalonePayoutRow,
+      $$StandalonePayoutsTableFilterComposer,
+      $$StandalonePayoutsTableOrderingComposer,
+      $$StandalonePayoutsTableAnnotationComposer,
+      $$StandalonePayoutsTableCreateCompanionBuilder,
+      $$StandalonePayoutsTableUpdateCompanionBuilder,
+      (StandalonePayoutRow, $$StandalonePayoutsTableReferences),
+      StandalonePayoutRow,
+      PrefetchHooks Function({bool budgetEventsRefs})
     >;
 typedef $$BudgetCommitmentsTableCreateCompanionBuilder =
     BudgetCommitmentsCompanion Function({
@@ -4777,6 +5722,7 @@ typedef $$BudgetEventsTableCreateCompanionBuilder =
       Value<DateTime?> newSalaryDate,
       Value<String?> note,
       Value<int?> templateId,
+      Value<int?> payoutId,
       Value<DateTime> createdAt,
     });
 typedef $$BudgetEventsTableUpdateCompanionBuilder =
@@ -4791,6 +5737,7 @@ typedef $$BudgetEventsTableUpdateCompanionBuilder =
       Value<DateTime?> newSalaryDate,
       Value<String?> note,
       Value<int?> templateId,
+      Value<int?> payoutId,
       Value<DateTime> createdAt,
     });
 
@@ -4845,6 +5792,24 @@ final class $$BudgetEventsTableReferences
       $_db.recurringTemplates,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_templateIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $StandalonePayoutsTable _payoutIdTable(_$AppDatabase db) => db
+      .standalonePayouts
+      .createAlias('budget_events__payout_id__standalone_payouts__id');
+
+  $$StandalonePayoutsTableProcessedTableManager? get payoutId {
+    final $_column = $_itemColumn<int>('payout_id');
+    if ($_column == null) return null;
+    final manager = $$StandalonePayoutsTableTableManager(
+      $_db,
+      $_db.standalonePayouts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_payoutIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -4963,6 +5928,29 @@ class $$BudgetEventsTableFilterComposer
           }) => $$RecurringTemplatesTableFilterComposer(
             $db: $db,
             $table: $db.recurringTemplates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$StandalonePayoutsTableFilterComposer get payoutId {
+    final $$StandalonePayoutsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.payoutId,
+      referencedTable: $db.standalonePayouts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StandalonePayoutsTableFilterComposer(
+            $db: $db,
+            $table: $db.standalonePayouts,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5090,6 +6078,29 @@ class $$BudgetEventsTableOrderingComposer
     );
     return composer;
   }
+
+  $$StandalonePayoutsTableOrderingComposer get payoutId {
+    final $$StandalonePayoutsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.payoutId,
+      referencedTable: $db.standalonePayouts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StandalonePayoutsTableOrderingComposer(
+            $db: $db,
+            $table: $db.standalonePayouts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$BudgetEventsTableAnnotationComposer
@@ -5200,6 +6211,30 @@ class $$BudgetEventsTableAnnotationComposer
         );
     return composer;
   }
+
+  $$StandalonePayoutsTableAnnotationComposer get payoutId {
+    final $$StandalonePayoutsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.payoutId,
+          referencedTable: $db.standalonePayouts,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$StandalonePayoutsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.standalonePayouts,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
 }
 
 class $$BudgetEventsTableTableManager
@@ -5219,6 +6254,7 @@ class $$BudgetEventsTableTableManager
             bool cycleId,
             bool commitmentId,
             bool templateId,
+            bool payoutId,
           })
         > {
   $$BudgetEventsTableTableManager(_$AppDatabase db, $BudgetEventsTable table)
@@ -5244,6 +6280,7 @@ class $$BudgetEventsTableTableManager
                 Value<DateTime?> newSalaryDate = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<int?> templateId = const Value.absent(),
+                Value<int?> payoutId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => BudgetEventsCompanion(
                 id: id,
@@ -5256,6 +6293,7 @@ class $$BudgetEventsTableTableManager
                 newSalaryDate: newSalaryDate,
                 note: note,
                 templateId: templateId,
+                payoutId: payoutId,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -5270,6 +6308,7 @@ class $$BudgetEventsTableTableManager
                 Value<DateTime?> newSalaryDate = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<int?> templateId = const Value.absent(),
+                Value<int?> payoutId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => BudgetEventsCompanion.insert(
                 id: id,
@@ -5282,6 +6321,7 @@ class $$BudgetEventsTableTableManager
                 newSalaryDate: newSalaryDate,
                 note: note,
                 templateId: templateId,
+                payoutId: payoutId,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
@@ -5293,7 +6333,12 @@ class $$BudgetEventsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({cycleId = false, commitmentId = false, templateId = false}) {
+              ({
+                cycleId = false,
+                commitmentId = false,
+                templateId = false,
+                payoutId = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [],
@@ -5346,6 +6391,17 @@ class $$BudgetEventsTableTableManager
                                 .id,
                           ) as T;
                         }
+                        if (payoutId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.payoutId,
+                            referencedTable: $$BudgetEventsTableReferences
+                                ._payoutIdTable(db),
+                            referencedColumn: $$BudgetEventsTableReferences
+                                ._payoutIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
                         return state;
                       },
@@ -5370,7 +6426,12 @@ typedef $$BudgetEventsTableProcessedTableManager =
       $$BudgetEventsTableUpdateCompanionBuilder,
       (BudgetEventRow, $$BudgetEventsTableReferences),
       BudgetEventRow,
-      PrefetchHooks Function({bool cycleId, bool commitmentId, bool templateId})
+      PrefetchHooks Function({
+        bool cycleId,
+        bool commitmentId,
+        bool templateId,
+        bool payoutId,
+      })
     >;
 
 class $AppDatabaseManager {
@@ -5382,6 +6443,8 @@ class $AppDatabaseManager {
       $$BudgetCyclesTableTableManager(_db, _db.budgetCycles);
   $$RecurringTemplatesTableTableManager get recurringTemplates =>
       $$RecurringTemplatesTableTableManager(_db, _db.recurringTemplates);
+  $$StandalonePayoutsTableTableManager get standalonePayouts =>
+      $$StandalonePayoutsTableTableManager(_db, _db.standalonePayouts);
   $$BudgetCommitmentsTableTableManager get budgetCommitments =>
       $$BudgetCommitmentsTableTableManager(_db, _db.budgetCommitments);
   $$BudgetEventsTableTableManager get budgetEvents =>

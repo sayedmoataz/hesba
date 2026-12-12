@@ -6,7 +6,10 @@ import 'package:hesba/core/db/app_database.dart';
 import 'package:hesba/features/budget/data/drift_budget_repository.dart';
 import 'package:hesba/features/budget/domain/budget_repository.dart';
 import 'package:hesba/features/budget/domain/recurring.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'fixtures/fake_import.dart';
 
 DateTime dec(int day, [int hour = 10]) => DateTime(2026, 12, day, hour);
 
@@ -583,7 +586,7 @@ void main() {
       expect(find.text('Family payout'), findsOneWidget);
       expect(find.text('10,000 EGP · Dec 3, 2026'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('receivePayout-1')));
+      await tester.tap(find.byKey(const Key('receivePayout-t1')));
       await tester.pumpAndSettle();
       expect(
         find.text('Kept in the emergency buffer. Daily doesn\'t change.'),
@@ -598,6 +601,75 @@ void main() {
       expect(replay.emergencyBuffer, 1000000);
       await tearDownApp(tester);
     });
+  });
+
+  testWidgets('import from JSON: paste, preview, uncheck, confirm', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => call.method == 'Clipboard.getData'
+          ? <String, Object?>{'text': fakeImportJson}
+          : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await seedCycle();
+    now = dec(4);
+    await launch(tester);
+    final before = canSpend(tester);
+
+    await tester.tap(find.byKey(const Key('cycleMenu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('menuImport')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('importPaste')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Salary on day 21, about 15,000.50 EGP'), findsOneWidget);
+    expect(find.text('Fake phone'), findsOneWidget);
+    expect(
+      find.textContaining('Overdue: goes into this cycle as unpaid'),
+      findsNWidgets(3),
+    );
+    expect(find.text('Import (6)'), findsOneWidget);
+
+    // Internet was already paid: its month is handled. Bonus is skipped.
+    await tester.tap(find.byKey(const Key('importItem-t:t3')));
+    await tester.tap(find.byKey(const Key('importItem-p:p2')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Overdue: this month counts as already handled'),
+      findsOneWidget,
+    );
+    expect(find.text('Import (5)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('confirmImport')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Imported 5.'), findsOneWidget);
+    expect(find.text('Fake phone'), findsOneWidget);
+    expect(find.text('Fake internet'), findsNothing);
+    expect(find.text('Fake circle payout'), findsOneWidget);
+    expect(canSpend(tester), isNot(before));
+
+    // A second time: everything is already there.
+    await tester.tap(find.byKey(const Key('cycleMenu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('menuImport')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('importText')), fakeImportJson);
+    await tester.tap(find.byKey(const Key('importPreview')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Already imported'), findsNWidgets(5));
+    expect(find.text('Import (1)'), findsOneWidget); // the bonus
+    await tearDownApp(tester);
   });
 
   testWidgets('Arabic is the default and lays out right to left', (

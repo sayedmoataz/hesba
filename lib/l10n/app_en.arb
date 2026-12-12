@@ -343,5 +343,45 @@
   "received": "Received",
   "incomeToBuffer": "To buffer",
   "incomeToBufferHelp": "Kept in the emergency buffer. Daily doesn't change.",
-  "fromRecurring": "From recurring"
+  "fromRecurring": "From recurring",
+  "importJson": "Import from JSON",
+  "importPasteHint": "Paste the JSON here",
+  "paste": "Paste",
+  "preview": "Preview",
+  "importBadFile": "This isn't a valid import file.",
+  "importNothing": "Nothing in this file to import.",
+  "importSalary": "Salary on day {day}, about {amount}",
+  "@importSalary": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "importOverdueChecked": "Overdue: goes into this cycle as unpaid, due today",
+  "importOverdueUnchecked": "Overdue: this month counts as already handled",
+  "importAlready": "Already imported",
+  "importInvalid": "Can't import: check its id, name, amount, type, date and payments.",
+  "importConfirm": "Import",
+  "importDone": "Imported {count}.",
+  "@importDone": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "importFailed": "Import failed. It needs a running cycle.",
+  "paymentsCount": "{n} payments",
+  "@paymentsCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "openEnded": "Open-ended"
 }

@@ -140,5 +140,21 @@
   "received": "قبضت",
   "incomeToBuffer": "للطوارئ",
   "incomeToBufferHelp": "هتتحط في مبلغ الطوارئ. المصروف اليومي مش هيتغير.",
-  "fromRecurring": "من المتكررة"
+  "fromRecurring": "من المتكررة",
+  "importJson": "استيراد من JSON",
+  "importPasteHint": "الصق الـ JSON هنا",
+  "paste": "لصق",
+  "preview": "معاينة",
+  "importBadFile": "ده مش ملف استيراد صالح.",
+  "importNothing": "مفيش حاجة في الملف ده تتستورد.",
+  "importSalary": "المرتب يوم {day}، حوالي {amount}",
+  "importOverdueChecked": "متأخر: هيتضاف للدورة دي كغير مدفوع، مستحق النهارده",
+  "importOverdueUnchecked": "متأخر: الشهر ده هيتحسب إنه اتعمل خلاص",
+  "importAlready": "اتستورد قبل كده",
+  "importInvalid": "مينفعش يتستورد: راجع الـ id والاسم والمبلغ والنوع والتاريخ وعدد الدفعات.",
+  "importConfirm": "استورد",
+  "importDone": "اتستورد {count}.",
+  "importFailed": "الاستيراد فشل. لازم يكون فيه دورة شغالة.",
+  "paymentsCount": "{n} دفعات",
+  "openEnded": "مفتوح"
 }

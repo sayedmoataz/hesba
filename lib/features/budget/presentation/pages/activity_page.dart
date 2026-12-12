@@ -30,9 +30,11 @@ class ActivityPage extends StatelessWidget {
     final titles = <int, String>{
       for (final c in record?.commitments ?? const []) c.id: c.title,
     };
-    final templateNames = <int, String>{
-      for (final t in context.watch<BudgetCubit>().state.recurring.templates)
-        t.id: t.name,
+    final recurring = context.watch<BudgetCubit>().state.recurring;
+    // Payout names, keyed like ExpectedPayout.key.
+    final templateNames = <String, String>{
+      for (final t in recurring.templates) 't${t.id}': t.name,
+      for (final p in recurring.standalonePayouts) 'p${p.id}': p.name,
     };
 
     return Scaffold(
@@ -73,7 +75,7 @@ class _ActivityTile extends StatelessWidget {
 
   final BudgetEvent event;
   final Map<int, String> titles;
-  final Map<int, String> templateNames;
+  final Map<String, String> templateNames;
 
   @override
   Widget build(BuildContext context) {
@@ -92,15 +94,27 @@ class _ActivityTile extends StatelessWidget {
         l10n.activityPaid(title(commitmentId)),
         '-${context.money(paidAmount)}',
       ),
-      ExtraIncomeEvent(:final amount, :final mode, :final templateId) => (
-        Icons.add_card_outlined,
-        templateId != null
-            ? l10n.payoutName(templateNames[templateId] ?? '')
-            : mode == IncomeMode.addToPot
-            ? l10n.activityIncomePot
-            : l10n.activityIncomeSpread,
-        '+${context.money(amount)}',
-      ),
+      ExtraIncomeEvent(
+        :final amount,
+        :final mode,
+        :final templateId,
+        :final payoutId,
+        :final isPayout,
+      ) =>
+        (
+          Icons.add_card_outlined,
+          isPayout
+              ? l10n.payoutName(
+                  templateNames[templateId != null
+                          ? 't$templateId'
+                          : 'p$payoutId'] ??
+                      '',
+                )
+              : mode == IncomeMode.addToPot
+              ? l10n.activityIncomePot
+              : l10n.activityIncomeSpread,
+          '+${context.money(amount)}',
+        ),
       BalanceCorrectionEvent(:final actualBalance) => (
         Icons.account_balance_wallet_outlined,
         l10n.activityCorrection(context.money(actualBalance)),
