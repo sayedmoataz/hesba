@@ -140,6 +140,7 @@ class BudgetReplay {
     required this.balance,
     required this.unpaidCommitments,
     required this.emergencyBuffer,
+    this.cardDues = const {},
   });
 
   final BudgetCycle cycle;
@@ -160,13 +161,19 @@ class BudgetReplay {
   /// The cycle's buffer plus money kept in it later (gam3eya payout).
   final int emergencyBuffer;
 
+  /// What each card is owed now (zero dues left out).
+  final Map<int, int> cardDues;
+
+  int get cardDue => cardDues.values.fold(0, (sum, d) => sum + d);
+
   bool get isFinished => today == null;
 
   int get reservedCommitments =>
       unpaidCommitments.fold(0, (sum, c) => sum + c.amount);
 
   /// Unspent available money now.
-  int get remaining => balance - reservedCommitments - emergencyBuffer;
+  int get remaining =>
+      balance - reservedCommitments - cardDue - emergencyBuffer;
 }
 
 /// Replays a cycle and its events day by day. Pure: no clock, no storage.
@@ -194,8 +201,31 @@ abstract final class BudgetCalculator {
     final unpaid = {for (final c in cycle.commitments) c.id: c};
     var buffer = cycle.emergencyBuffer;
     var balance = cycle.openingBalance;
+    final cardDue = {...cycle.cardDues};
     int remaining() =>
-        balance - unpaid.values.fold<int>(0, (s, c) => s + c.amount) - buffer;
+        balance -
+        unpaid.values.fold<int>(0, (s, c) => s + c.amount) -
+        cardDue.values.fold<int>(0, (s, d) => s + d) -
+        buffer;
+
+    // A card installment's month becomes card due on its date. Both are
+    // reserved, so nothing else changes and it never counts twice.
+    void moveCardParts(DateTime day) {
+      final due = [
+        for (final c in unpaid.values)
+          if (c.cardId != null && c.dueDate != null && !c.dueDate!.isAfter(day))
+            c,
+      ];
+      for (final c in due) {
+        unpaid.remove(c.id);
+        cardDue[c.cardId!] = (cardDue[c.cardId!] ?? 0) + c.amount;
+      }
+    }
+
+    Map<int, int> dues() => {
+      for (final e in cardDue.entries)
+        if (e.value != 0) e.key: e.value,
+    };
 
     var salaryDate = cycle.salaryDate;
     var daily = _atLeastZero(cycle.available ~/ cycle.days);
@@ -247,6 +277,7 @@ abstract final class BudgetCalculator {
       }
       if (day.isAfter(firstOpenDay)) break;
 
+      moveCardParts(day);
       var spent = 0;
 
       // Apply this day's events. Events before the start date land here too.
@@ -268,6 +299,7 @@ abstract final class BudgetCalculator {
             if (unpaid.containsKey(commitment.id)) break;
             unpaid[commitment.id] = commitment;
             pot -= commitment.amount;
+            moveCardParts(day);
           case CommitmentRemovedEvent(:final commitmentId):
             final commitment = unpaid.remove(commitmentId);
             if (commitment == null) break; // unknown, paid or removed
@@ -287,6 +319,12 @@ abstract final class BudgetCalculator {
             balance = actualBalance;
           case SalaryDateChangedEvent(:final newSalaryDate):
             changeSalaryDate(day, newSalaryDate, spent);
+          case CardPurchaseEvent(:final cardId, :final amount):
+            spent += amount;
+            cardDue[cardId] = (cardDue[cardId] ?? 0) + amount;
+          case CardPaymentEvent(:final cardId, :final amount):
+            balance -= amount;
+            cardDue[cardId] = (cardDue[cardId] ?? 0) - amount;
         }
       }
 
@@ -306,6 +344,7 @@ abstract final class BudgetCalculator {
           balance: balance,
           unpaidCommitments: unpaid.values.toList(),
           emergencyBuffer: buffer,
+          cardDues: dues(),
         );
       }
 
@@ -340,6 +379,7 @@ abstract final class BudgetCalculator {
       balance: balance,
       unpaidCommitments: unpaid.values.toList(),
       emergencyBuffer: buffer,
+      cardDues: dues(),
     );
   }
 }

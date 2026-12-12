@@ -553,4 +553,104 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openEnded => 'Open-ended';
+
+  @override
+  String get cards => 'Credit cards';
+
+  @override
+  String get addCard => 'Add card';
+
+  @override
+  String get editCard => 'Edit card';
+
+  @override
+  String get cardName => 'Card name';
+
+  @override
+  String get statementDay => 'Statement day';
+
+  @override
+  String get cardDueDay => 'Payment due day';
+
+  @override
+  String get cardsEmpty =>
+      'No cards yet. The card limit is never part of your money, so Hesba doesn\'t ask for it.';
+
+  @override
+  String get cardInvalid => 'Check the name and the days (1 to 31).';
+
+  @override
+  String cardOwed(String amount) {
+    return 'Due $amount';
+  }
+
+  @override
+  String get cardOwedNothing => 'Nothing due';
+
+  @override
+  String payByDate(String date) {
+    return 'Pay by $date';
+  }
+
+  @override
+  String cardDays(String statement, String due) {
+    return 'Statement day $statement, due day $due';
+  }
+
+  @override
+  String get payCard => 'Pay';
+
+  @override
+  String payCardTitle(String name) {
+    return 'Pay $name';
+  }
+
+  @override
+  String cardPayHint(String amount) {
+    return 'Owed: $amount. Paying the card isn\'t an expense.';
+  }
+
+  @override
+  String get cardOverpay => 'That\'s more than the card is owed.';
+
+  @override
+  String get paidWith => 'Paid with';
+
+  @override
+  String get cash => 'Cash';
+
+  @override
+  String get installmentPurchase => 'Installment purchase';
+
+  @override
+  String get installmentPurchaseHelp =>
+      'Doesn\'t count against today. Each month moves to the card\'s due on its statement day.';
+
+  @override
+  String get whatYouBought => 'What you bought';
+
+  @override
+  String get cardDebtTitle => 'Card debt';
+
+  @override
+  String get cardDebtHelp =>
+      'What each card is owed now. Reserved until you pay it.';
+
+  @override
+  String onCard(String name) {
+    return 'On $name';
+  }
+
+  @override
+  String activityCardPurchase(String card, String note) {
+    return 'Card purchase ($card) $note';
+  }
+
+  @override
+  String activityCardPayment(String card) {
+    return 'Paid card $card';
+  }
+
+  @override
+  String get loadBuiltIn => 'Load my saved data';
 }

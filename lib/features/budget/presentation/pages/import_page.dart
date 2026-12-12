@@ -33,6 +33,16 @@ class _ImportPageState extends State<ImportPage> {
     super.dispose();
   }
 
+  /// The owner's saved file, bundled with the app.
+  static const builtInAsset = 'assets/data/hesba-import.json';
+
+  Future<void> _loadBuiltIn() async {
+    final text = await rootBundle.loadString(builtInAsset);
+    if (!mounted) return;
+    _text.text = text;
+    _preview();
+  }
+
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text;
@@ -113,6 +123,12 @@ class _ImportPageState extends State<ImportPage> {
                   onPressed: _paste,
                   icon: const Icon(Icons.content_paste),
                   label: Text(l10n.paste),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('importBuiltIn'),
+                  onPressed: _loadBuiltIn,
+                  icon: const Icon(Icons.folder_special_outlined),
+                  label: Text(l10n.loadBuiltIn),
                 ),
                 OutlinedButton.icon(
                   key: const Key('importPreview'),

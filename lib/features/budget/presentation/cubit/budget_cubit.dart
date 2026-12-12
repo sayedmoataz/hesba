@@ -274,6 +274,7 @@ class BudgetCubit extends Cubit<BudgetState> {
     required int emergencyBuffer,
     required List<NewCommitment> commitments,
     List<NewCommitment> skipped = const [],
+    Map<int, int> cardDues = const {},
   }) => _guard(
     () => _repository.createCycle(
       startDate: startDate,
@@ -282,6 +283,7 @@ class BudgetCubit extends Cubit<BudgetState> {
       emergencyBuffer: emergencyBuffer,
       commitments: commitments,
       skipped: skipped,
+      cardDues: cardDues,
     ),
   );
 
@@ -293,6 +295,7 @@ class BudgetCubit extends Cubit<BudgetState> {
     required int emergencyBuffer,
     required List<NewCommitment> newCommitments,
     List<NewCommitment> skipped = const [],
+    Map<int, int>? cardDues,
   }) {
     final replay = state.replay;
     if (state.status != BudgetStatus.ended || replay == null) {
@@ -310,9 +313,89 @@ class BudgetCubit extends Cubit<BudgetState> {
         emergencyBuffer: emergencyBuffer,
         newCommitments: newCommitments,
         skipped: skipped,
+        cardDues: cardDues,
       ),
     );
   }
+
+  // ------------------------------------------------------------ credit cards
+
+  Future<BudgetStorageError?> addCard({
+    required String name,
+    required int statementDay,
+    required int dueDay,
+  }) => _guard(
+    () => _repository.addCard(
+      name: name,
+      statementDay: statementDay,
+      dueDay: dueDay,
+    ),
+  );
+
+  Future<BudgetStorageError?> updateCard(
+    int id, {
+    required String name,
+    required int statementDay,
+    required int dueDay,
+  }) => _guard(
+    () => _repository.updateCard(
+      id,
+      name: name,
+      statementDay: statementDay,
+      dueDay: dueDay,
+    ),
+  );
+
+  Future<ExpenseDateError?> addCardPurchase({
+    required int cardId,
+    required int amount,
+    required DateTime day,
+    String? note,
+    int? correctionSlot,
+  }) => _dated(
+    () => _repository.addCardPurchase(
+      cardId: cardId,
+      amount: amount,
+      at: _entryTime(day, correctionSlot),
+      note: note,
+    ),
+  );
+
+  /// Returns null on success. A payment above what is owed is refused.
+  Future<Object?> payCard({
+    required int cardId,
+    required int amount,
+    required DateTime day,
+    int? correctionSlot,
+  }) async {
+    try {
+      await _repository.payCard(
+        cardId: cardId,
+        amount: amount,
+        at: _entryTime(day, correctionSlot),
+      );
+      return null;
+    } on ExpenseDateException catch (e) {
+      return e.error;
+    } on BudgetStorageException catch (e) {
+      return e.error;
+    }
+  }
+
+  Future<BudgetStorageError?> addCardInstallment({
+    required int cardId,
+    required String name,
+    required int monthlyAmount,
+    required int months,
+  }) => _guard(
+    () => _repository.addCardInstallment(
+      cardId: cardId,
+      name: name,
+      monthlyAmount: monthlyAmount,
+      months: months,
+      at: _clock(),
+    ),
+  );
 
   /// Template due dates for a new cycle from [startDate] until
   /// [salaryDate]. For the next cycle, [keptCarriedIds] are the carried

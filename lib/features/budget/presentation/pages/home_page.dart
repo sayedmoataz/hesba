@@ -11,12 +11,14 @@ import '../widgets/expense_actions.dart';
 import '../../domain/budget_repository.dart';
 import '../../domain/recurring.dart';
 import 'activity_page.dart';
+import 'cards_page.dart';
 import 'import_page.dart';
 import 'recurring_page.dart';
 
 enum _CycleAction {
   activity,
   recurring,
+  cards,
   import,
   income,
   correction,
@@ -58,6 +60,9 @@ class HomePage extends StatelessWidget {
               _CycleAction.recurring => Navigator.of(
                 context,
               ).push(RecurringPage.route(context.read<BudgetCubit>())),
+              _CycleAction.cards => Navigator.of(
+                context,
+              ).push(CardsPage.route(context.read<BudgetCubit>())),
               _CycleAction.import => Navigator.of(
                 context,
               ).push(ImportPage.route(context.read<BudgetCubit>())),
@@ -76,6 +81,11 @@ class HomePage extends StatelessWidget {
                 key: const Key('menuRecurring'),
                 value: _CycleAction.recurring,
                 child: Text(l10n.manageRecurring),
+              ),
+              PopupMenuItem(
+                key: const Key('menuCards'),
+                value: _CycleAction.cards,
+                child: Text(l10n.cards),
               ),
               PopupMenuItem(
                 key: const Key('menuImport'),
@@ -154,7 +164,17 @@ class HomePage extends StatelessWidget {
             ),
           for (final e in todayExpenses) ExpenseTile(expense: e),
           const Divider(height: 32),
-          _BillsSection(bills: unpaidBills),
+          _BillsSection(bills: unpaidBills, cards: state.recurring.cards),
+          if (state.recurring.cards.any(
+            (c) => (state.replay!.cardDues[c.id] ?? 0) > 0,
+          )) ...[
+            const Divider(height: 32),
+            _CardsSection(
+              cards: state.recurring.cards,
+              dues: state.replay!.cardDues,
+              today: today.date,
+            ),
+          ],
           if (state.expectedPayouts.isNotEmpty) ...[
             const Divider(height: 32),
             _ExpectedSection(payouts: state.expectedPayouts),
@@ -253,9 +273,10 @@ class _Stat extends StatelessWidget {
 
 /// Unpaid bills with Pay and Remove, and a button to add one.
 class _BillsSection extends StatelessWidget {
-  const _BillsSection({required this.bills});
+  const _BillsSection({required this.bills, required this.cards});
 
   final List<StoredCommitment> bills;
+  final List<CreditCard> cards;
 
   @override
   Widget build(BuildContext context) {
@@ -297,6 +318,11 @@ class _BillsSection extends StatelessWidget {
                     context.number(bill.sequence!),
                     context.number(bill.sequenceTotal!),
                   ),
+                if (bill.cardId != null)
+                  l10n.onCard(
+                    cards.where((c) => c.id == bill.cardId).firstOrNull?.name ??
+                        '',
+                  ),
               ].join(' · '),
             ),
             trailing: Row(
@@ -308,14 +334,56 @@ class _BillsSection extends StatelessWidget {
                   onPressed: () => removeBill(context, bill),
                   icon: const Icon(Icons.close),
                 ),
-                FilledButton.tonal(
-                  key: Key('payBill-${bill.id}'),
-                  onPressed: () => openPaySheet(context, bill),
-                  child: Text(l10n.pay),
-                ),
+                // A card installment month is paid through the card.
+                if (bill.cardId == null)
+                  FilledButton.tonal(
+                    key: Key('payBill-${bill.id}'),
+                    onPressed: () => openPaySheet(context, bill),
+                    child: Text(l10n.pay),
+                  ),
               ],
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Cards that are owed money, with Pay.
+class _CardsSection extends StatelessWidget {
+  const _CardsSection({
+    required this.cards,
+    required this.dues,
+    required this.today,
+  });
+
+  final List<CreditCard> cards;
+  final Map<int, int> dues;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l10n.cards, style: Theme.of(context).textTheme.titleMedium),
+        for (final card in cards)
+          if ((dues[card.id] ?? 0) > 0)
+            ListTile(
+              key: Key('homeCard-${card.id}'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(card.name),
+              subtitle: Text(
+                '${l10n.cardOwed(context.money(dues[card.id]!))} · '
+                '${l10n.payByDate(context.date(CreditCard.nextDay(card.dueDay, today)))}',
+              ),
+              trailing: FilledButton.tonal(
+                key: Key('homePayCard-${card.id}'),
+                onPressed: () => openCardPaySheet(context, card),
+                child: Text(l10n.payCard),
+              ),
+            ),
       ],
     );
   }

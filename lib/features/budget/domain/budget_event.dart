@@ -125,3 +125,34 @@ class SalaryDateChangedEvent extends BudgetEvent {
 
   final DateTime newSalaryDate;
 }
+
+/// Bought with a credit card. It counts against the day like cash, but cash
+/// doesn't move: the amount is reserved as the card's due. Fees and
+/// interest are entered the same way.
+class CardPurchaseEvent extends BudgetEvent {
+  const CardPurchaseEvent({
+    required super.id,
+    required super.at,
+    required this.cardId,
+    required this.amount,
+    this.note,
+  }) : assert(amount >= 0);
+
+  final int cardId;
+  final int amount;
+  final String? note;
+}
+
+/// Money paid to a card. Not an expense: cash and the card's due both go
+/// down, so the plan doesn't change.
+class CardPaymentEvent extends BudgetEvent {
+  const CardPaymentEvent({
+    required super.id,
+    required super.at,
+    required this.cardId,
+    required this.amount,
+  }) : assert(amount >= 0);
+
+  final int cardId;
+  final int amount;
+}

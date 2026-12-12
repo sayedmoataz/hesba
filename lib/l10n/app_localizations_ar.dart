@@ -547,4 +547,103 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get openEnded => 'مفتوح';
+
+  @override
+  String get cards => 'كروت الائتمان';
+
+  @override
+  String get addCard => 'ضيف كارت';
+
+  @override
+  String get editCard => 'تعديل الكارت';
+
+  @override
+  String get cardName => 'اسم الكارت';
+
+  @override
+  String get statementDay => 'يوم كشف الحساب';
+
+  @override
+  String get cardDueDay => 'يوم السداد';
+
+  @override
+  String get cardsEmpty =>
+      'مفيش كروت لسه. حد الكارت عمره ما بيتحسب من فلوسك، فحسبة مش بتسأل عليه.';
+
+  @override
+  String get cardInvalid => 'راجع الاسم والأيام (من ١ لـ ٣١).';
+
+  @override
+  String cardOwed(String amount) {
+    return 'عليه $amount';
+  }
+
+  @override
+  String get cardOwedNothing => 'مفيش حاجة عليه';
+
+  @override
+  String payByDate(String date) {
+    return 'السداد قبل $date';
+  }
+
+  @override
+  String cardDays(String statement, String due) {
+    return 'كشف الحساب يوم $statement، السداد يوم $due';
+  }
+
+  @override
+  String get payCard => 'ادفع';
+
+  @override
+  String payCardTitle(String name) {
+    return 'ادفع لـ $name';
+  }
+
+  @override
+  String cardPayHint(String amount) {
+    return 'عليه: $amount. الدفع للكارت مش مصروف.';
+  }
+
+  @override
+  String get cardOverpay => 'ده أكتر من اللي على الكارت.';
+
+  @override
+  String get paidWith => 'اتدفع بـ';
+
+  @override
+  String get cash => 'كاش';
+
+  @override
+  String get installmentPurchase => 'شراء بالتقسيط';
+
+  @override
+  String get installmentPurchaseHelp =>
+      'مش هيتحسب على النهارده. كل شهر هيتنقل لمديونية الكارت يوم كشف الحساب.';
+
+  @override
+  String get whatYouBought => 'اشتريت إيه';
+
+  @override
+  String get cardDebtTitle => 'مديونية الكروت';
+
+  @override
+  String get cardDebtHelp => 'اللي على كل كارت دلوقتي. هيتحجز لحد ما تدفعه.';
+
+  @override
+  String onCard(String name) {
+    return 'على $name';
+  }
+
+  @override
+  String activityCardPurchase(String card, String note) {
+    return 'شراء بالكارت ($card) $note';
+  }
+
+  @override
+  String activityCardPayment(String card) {
+    return 'دفعت للكارت $card';
+  }
+
+  @override
+  String get loadBuiltIn => 'حمّل بياناتي المحفوظة';
 }

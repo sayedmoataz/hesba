@@ -15,7 +15,11 @@ typedef SaveExpense = Future<ExpenseDateError?> Function(
   DateTime day,
   String? note,
   int? slot,
+  int? cardId,
 );
+
+/// A card the expense can be paid with.
+typedef CardChoice = ({int id, String name});
 
 /// Days an entry can be dated on, and the corrections of a given day.
 class EntryDays {
@@ -49,6 +53,7 @@ Future<void> showExpenseSheet(
   required EntryDays days,
   required SaveExpense onSave,
   Future<void> Function()? onDelete,
+  List<CardChoice> cards = const [],
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -63,6 +68,7 @@ Future<void> showExpenseSheet(
           days: days,
           onSave: onSave,
           onDelete: onDelete,
+          cards: cards,
         ),
       ),
     ),
@@ -75,9 +81,13 @@ class _ExpenseForm extends StatefulWidget {
     required this.days,
     required this.onSave,
     required this.onDelete,
+    this.cards = const [],
   });
 
   final ExpenseEvent? existing;
+
+  /// Offered for a new expense: cash or one of these cards.
+  final List<CardChoice> cards;
   final EntryDays days;
   final SaveExpense onSave;
   final Future<void> Function()? onDelete;
@@ -91,6 +101,9 @@ class _ExpenseFormState extends State<_ExpenseForm> {
   late final TextEditingController _note;
   late DateTime _day;
   int? _slot;
+
+  /// Null: cash.
+  int? _cardId;
   String? _amountError;
   String? _dateError;
   bool _slotMissing = false;
@@ -141,6 +154,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
       _day,
       _note.text,
       needsSlot ? _slot : null,
+      _cardId,
     );
     if (!mounted) return;
     if (error != null) {
@@ -186,6 +200,23 @@ class _ExpenseFormState extends State<_ExpenseForm> {
               onSubmitted: (_) => _submit(),
             ),
           ),
+          if (widget.existing == null && widget.cards.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int?>(
+              key: const Key('expensePaidWith'),
+              initialValue: _cardId,
+              decoration: InputDecoration(
+                labelText: l10n.paidWith,
+                border: const OutlineInputBorder(),
+              ),
+              items: [
+                DropdownMenuItem(value: null, child: Text(l10n.cash)),
+                for (final c in widget.cards)
+                  DropdownMenuItem(value: c.id, child: Text(c.name)),
+              ],
+              onChanged: (v) => setState(() => _cardId = v),
+            ),
+          ],
           const SizedBox(height: 12),
           TextField(
             key: const Key('expenseNote'),

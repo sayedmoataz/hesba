@@ -11,6 +11,7 @@ import '../../domain/cycle_rollover.dart';
 import '../../domain/recurring.dart';
 import '../cubit/budget_cubit.dart';
 import '../widgets/expense_actions.dart';
+import 'cards_page.dart';
 import 'recurring_page.dart';
 
 /// First cycle setup, or the next cycle's setup once the salary date came.
@@ -49,13 +50,32 @@ class _CommitmentRow {
   }
 }
 
-enum _Error { balance, salaryMissing, salaryNotAfter, buffer, bill, overlap }
+enum _Error {
+  balance,
+  salaryMissing,
+  salaryNotAfter,
+  buffer,
+  bill,
+  overlap,
+  cardDebt,
+}
 
 class _CycleSetupPageState extends State<CycleSetupPage> {
   final _balance = TextEditingController();
   final _buffer = TextEditingController();
   final _commitments = <_CommitmentRow>[];
   final _removedCarried = <int>{};
+
+  /// Card debt to start with, by card id (prefilled with carried dues).
+  final _cardDebt = <int, TextEditingController>{};
+
+  TextEditingController _debtFor(int cardId) =>
+      _cardDebt.putIfAbsent(cardId, () {
+        final carried = _rollover?.carriedCardDues[cardId];
+        return TextEditingController(
+          text: carried == null ? '' : Money.format(carried),
+        );
+      });
 
   /// Template due dates the user removed from this cycle, by [_dueKey].
   final _skippedDue = <String, DueCommitment>{};
@@ -161,6 +181,9 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
     for (final r in _commitments) {
       r.dispose();
     }
+    for (final c in _cardDebt.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -259,6 +282,17 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
       }
     }
     final skipped = [for (final d in _skippedDue.values) NewCommitment.due(d)];
+    final cardDues = <int, int>{};
+    for (final card in context.read<BudgetCubit>().state.recurring.cards) {
+      final text = _debtFor(card.id).text;
+      if (text.trim().isEmpty) continue;
+      final debt = Money.tryParse(text);
+      if (debt == null) {
+        errors.add(_Error.cardDebt);
+      } else if (debt > 0) {
+        cardDues[card.id] = debt;
+      }
+    }
     setState(() => _errors = errors);
     if (errors.isNotEmpty) return;
 
@@ -273,6 +307,7 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
             emergencyBuffer: buffer!,
             newCommitments: newCommitments,
             skipped: skipped,
+            cardDues: cardDues,
           )
         : await cubit.createCycle(
             startDate: _startDate,
@@ -281,6 +316,7 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
             emergencyBuffer: buffer!,
             commitments: newCommitments,
             skipped: skipped,
+            cardDues: cardDues,
           );
     if (!mounted) return;
     setState(() {
@@ -321,6 +357,7 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
   ) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final cards = context.watch<BudgetCubit>().state.recurring.cards;
     return Scaffold(
       appBar: AppBar(
         title: Text(_isNext ? l10n.newCycleTitle : l10n.setupTitle),
@@ -430,6 +467,14 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
                   label: Text(l10n.addBill),
                 ),
                 TextButton.icon(
+                  key: const Key('setupCards'),
+                  onPressed: () =>
+                      Navigator.of(context)
+                          .push(CardsPage.route(context.read<BudgetCubit>())),
+                  icon: const Icon(Icons.credit_card),
+                  label: Text(l10n.cards),
+                ),
+                TextButton.icon(
                   key: const Key('setupRecurring'),
                   onPressed: () => Navigator.of(context)
                       .push(RecurringPage.route(context.read<BudgetCubit>())),
@@ -438,6 +483,33 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
                 ),
               ],
             ),
+            if (cards.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              Text(l10n.cardDebtTitle, style: theme.textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Text(l10n.cardDebtHelp, style: theme.textTheme.bodySmall),
+              if (_errors.contains(_Error.cardDebt))
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    l10n.invalidAmount,
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                ),
+              const SizedBox(height: 8),
+              for (final card in cards)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: KeyedSubtree(
+                    key: Key('cardDebt-${card.id}'),
+                    child: MoneyField(
+                      controller: _debtFor(card.id),
+                      label: card.name,
+                      dense: true,
+                    ),
+                  ),
+                ),
+            ],
             const SizedBox(height: 24),
             FilledButton(
               key: const Key('saveCycle'),

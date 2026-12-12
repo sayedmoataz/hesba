@@ -96,6 +96,8 @@ void main() {
       '8000',
     );
     await pickDay(tester, const Key('salaryDateField'), 21);
+    await tester.ensureVisible(find.byKey(const Key('saveCycle')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('saveCycle')));
     await tester.pumpAndSettle();
 
@@ -637,6 +639,55 @@ void main() {
       expect(replay.emergencyBuffer, 1000000);
       await tearDownApp(tester);
     });
+  });
+
+  testWidgets('credit card: add, buy with it, pay it', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await seedCycle();
+    await launch(tester);
+    expect(canSpend(tester), '400 EGP');
+
+    await tester.tap(find.byKey(const Key('cycleMenu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('menuCards')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('addCard')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('cardName')), 'Visa');
+    await tester.enterText(find.byKey(const Key('cardStatementDay')), '25');
+    await tester.enterText(find.byKey(const Key('cardDueDay')), '15');
+    await tester.tap(find.byKey(const Key('saveCard')));
+    await tester.pumpAndSettle();
+    expect(find.text('Visa'), findsOneWidget);
+    expect(find.text('Nothing due'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // A 300 purchase on the card: counts against today, cash stays.
+    await tester.tap(find.byKey(const Key('addExpense')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('expensePaidWith')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Visa').last);
+    await tester.pumpAndSettle();
+    await enterExpense(tester, '300');
+    expect(canSpend(tester), '100 EGP');
+    expect(find.text('Due 300 EGP · Pay by Dec 15, 2026'), findsOneWidget);
+    expect((await repo.loadActive())!.replay(now).balance, 800000);
+
+    // Paying the card isn't an expense.
+    await tester.tap(find.byKey(const Key('homePayCard-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('saveCardPayment')));
+    await tester.pumpAndSettle();
+    expect(canSpend(tester), '100 EGP');
+    expect(find.byKey(const Key('homeCard-1')), findsNothing);
+    final r = (await repo.loadActive())!.replay(now);
+    expect(r.balance, 770000);
+    expect(r.cardDues, isEmpty);
+    await tearDownApp(tester);
   });
 
   testWidgets('import from JSON: paste, preview, uncheck, confirm', (
