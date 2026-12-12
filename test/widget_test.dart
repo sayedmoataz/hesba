@@ -564,6 +564,42 @@ void main() {
       await tearDownApp(tester);
     });
 
+    testWidgets('skipping a due date in setup moves the payment later', (
+      tester,
+    ) async {
+      tall(tester);
+      await repo.addTemplate(
+        TemplateInput(
+          name: 'Car',
+          type: RecurringType.installment,
+          amount: 200000,
+          dueDay: 5,
+          firstDueMonth: DateTime.utc(2026, 12),
+          months: 2,
+        ),
+        at: now,
+      );
+      await launch(tester);
+      // Salary on Feb 21: Dec, Jan and Feb 5 are inside, two payments left.
+      await tester.tap(find.byKey(const Key('salaryDateField')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, '2/21/2027');
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.text('Due Dec 5, 2026 · 1 of 2'), findsOneWidget);
+      expect(find.text('Due Jan 5, 2027 · 2 of 2'), findsOneWidget);
+      expect(find.textContaining('Feb 5, 2027'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('removeCommitment0')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Dec 5, 2026'), findsNothing);
+      expect(find.text('Due Jan 5, 2027 · 1 of 2'), findsOneWidget);
+      expect(find.text('Due Feb 5, 2027 · 2 of 2'), findsOneWidget);
+      await tearDownApp(tester);
+    });
+
     testWidgets('gam3eya payout received into the buffer', (tester) async {
       tall(tester);
       await seedCycle();

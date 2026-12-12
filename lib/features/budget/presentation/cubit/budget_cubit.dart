@@ -317,15 +317,32 @@ class BudgetCubit extends Cubit<BudgetState> {
   /// Template due dates for a new cycle from [startDate] until
   /// [salaryDate]. For the next cycle, [keptCarriedIds] are the carried
   /// commitments the user kept; months missed earlier are offered too.
+  /// [skipped] are due dates the user already removed on the setup screen.
   List<DueCommitment> dueForNewCycle({
     required DateTime startDate,
     required DateTime salaryDate,
     Set<int> keptCarriedIds = const {},
+    Iterable<DueCommitment> skipped = const [],
   }) {
-    final first = state.recurring.firstCycleStart;
+    final recurring = state.recurring;
+    final first = recurring.firstCycleStart;
     final isNext = state.status == BudgetStatus.ended && first != null;
     return RecurringPlanner.due(
-      state.recurring,
+      // Due dates skipped on the setup screen count as handled, so a freed
+      // installment payment can move to a later month in the same cycle.
+      RecurringSnapshot(
+        templates: recurring.templates,
+        occurrences: [
+          ...recurring.occurrences,
+          for (final d in skipped)
+            TemplateOccurrence(
+              commitmentId: -1,
+              templateId: d.templateId,
+              dueDate: d.dueDate,
+              paid: false,
+            ),
+        ],
+      ),
       from: isNext ? first : startDate,
       before: salaryDate,
       openCommitmentIds: keptCarriedIds,

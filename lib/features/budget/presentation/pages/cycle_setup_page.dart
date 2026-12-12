@@ -39,8 +39,9 @@ class _CommitmentRow {
   /// Id of the previous cycle's commitment this row carries over.
   final int? carriedId;
 
-  /// Set when the row is a recurring template's due date.
-  final DueCommitment? due;
+  /// Set when the row is a recurring template's due date. Replaced when the
+  /// plan changes (its "3 of 12" may move).
+  DueCommitment? due;
 
   void dispose() {
     title.dispose();
@@ -114,22 +115,33 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
               for (final r in _commitments)
                 if (r.carriedId != null) r.carriedId!,
             },
+            skipped: _skippedDue.values,
           );
-    final keys = {for (final d in due) _dueKey(d)};
+    final byKey = {for (final d in due) _dueKey(d): d};
     for (final row in [..._commitments]) {
-      if (row.due != null && !keys.contains(_dueKey(row.due!))) {
+      if (row.due == null) continue;
+      final next = byKey[_dueKey(row.due!)];
+      if (next == null) {
         _commitments.remove(row);
         row.dispose();
+      } else {
+        row.due = next;
       }
     }
-    _skippedDue.removeWhere((key, _) => !keys.contains(key));
+    // Skips outside the chosen dates no longer apply.
+    _skippedDue.removeWhere(
+      (_, d) =>
+          salary == null ||
+          !d.dueDate.isBefore(salary) ||
+          (!_isNext && d.dueDate.isBefore(_startDate)),
+    );
     final present = {
       for (final r in _commitments)
         if (r.due != null) _dueKey(r.due!),
     };
     for (final d in due) {
       final key = _dueKey(d);
-      if (present.contains(key) || _skippedDue.containsKey(key)) continue;
+      if (present.contains(key)) continue;
       _commitments.add(_CommitmentRow.due(d));
     }
   }
@@ -199,7 +211,12 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
   void _removeRow(_CommitmentRow row) {
     setState(() {
       _commitments.remove(row);
-      if (row.due != null) _skippedDue[_dueKey(row.due!)] = row.due!;
+      final due = row.due;
+      if (due != null) {
+        _skippedDue[_dueKey(due)] = due;
+        // The freed installment payment may fit a later month.
+        _refreshDue();
+      }
       if (row.carriedId != null) {
         _removedCarried.add(row.carriedId!);
         if (_bufferIsSuggestion) {
