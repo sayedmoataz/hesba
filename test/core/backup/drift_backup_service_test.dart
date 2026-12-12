@@ -107,6 +107,9 @@ void main() {
     final broken = jsonDecode(jsonEncode(good)) as Map<String, dynamic>;
     (broken['tables']['budget_events'] as List).add({'nope': 1});
     expect(await problem(jsonEncode(broken)), BackupProblem.invalidData);
+    final missing = jsonDecode(jsonEncode(good)) as Map<String, dynamic>;
+    (missing['tables'] as Map).remove('budget_events');
+    expect(await problem(jsonEncode(missing)), BackupProblem.invalidData);
     final badRow = jsonDecode(jsonEncode(good)) as Map<String, dynamic>;
     (badRow['tables']['budget_cycles'] as List).first['emergency_buffer'] = -5;
     expect(await problem(jsonEncode(badRow)), BackupProblem.invalidData);

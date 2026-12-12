@@ -61,7 +61,9 @@ class DriftBackupService implements BackupService {
     }
     final tables = decoded['tables']! as Map<String, Object?>;
     final known = {for (final t in _db.allTables) t.actualTableName: t};
-    if (tables.keys.any((k) => !known.containsKey(k))) {
+    // Every table must be there: a missing one would wipe its data.
+    if (tables.length != known.length ||
+        tables.keys.any((k) => !known.containsKey(k))) {
       throw const BackupFormatException(BackupProblem.invalidData);
     }
 
@@ -74,7 +76,6 @@ class DriftBackupService implements BackupService {
         }
         for (final table in _db.allTables) {
           final rows = tables[table.actualTableName];
-          if (rows == null) continue;
           if (rows is! List) {
             throw const BackupFormatException(BackupProblem.invalidData);
           }
