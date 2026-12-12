@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/l10n.dart';
 import '../../../../core/money/money.dart';
 import '../../../cycle/presentation/widgets/money_field.dart';
 
@@ -51,7 +52,7 @@ class _AddExpenseFormState extends State<_AddExpenseForm> {
     if (_saving) return;
     final value = Money.tryParse(_amount.text);
     if (value == null || value == 0) {
-      setState(() => _error = 'Enter an amount like 45 or 12.50');
+      setState(() => _error = context.l10n.expenseAmountError);
       return;
     }
     setState(() => _saving = true);
@@ -60,19 +61,23 @@ class _AddExpenseFormState extends State<_AddExpenseForm> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Log an expense', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            l10n.logExpenseTitle,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: 16),
           KeyedSubtree(
             key: const Key('expenseAmount'),
             child: MoneyField(
               controller: _amount,
-              label: 'Amount',
+              label: l10n.amountLabel,
               error: _error,
               autofocus: true,
               onSubmitted: (_) => _submit(),
@@ -82,8 +87,8 @@ class _AddExpenseFormState extends State<_AddExpenseForm> {
           TextField(
             key: const Key('expenseNote'),
             controller: _note,
-            decoration: const InputDecoration(
-              labelText: 'Note (optional)',
+            decoration: InputDecoration(
+              labelText: l10n.noteOptional,
               border: OutlineInputBorder(),
             ),
             textInputAction: TextInputAction.done,
@@ -93,7 +98,7 @@ class _AddExpenseFormState extends State<_AddExpenseForm> {
           FilledButton(
             key: const Key('saveExpense'),
             onPressed: _saving ? null : _submit,
-            child: const Text('Save'),
+            child: Text(l10n.save),
           ),
         ],
       ),

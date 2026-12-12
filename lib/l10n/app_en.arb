@@ -1,0 +1,87 @@
+{
+  "@@locale": "en",
+  "appTitle": "Hesba",
+  "amountWithCurrency": "{amount} EGP",
+  "@amountWithCurrency": {
+    "description": "An amount of money with the currency label. amount is already formatted.",
+    "placeholders": {"amount": {"type": "String"}}
+  },
+  "currencyLabel": "EGP",
+  "@currencyLabel": {"description": "Suffix shown in amount input fields."},
+
+  "loadError": "Something went wrong reading your data.",
+  "tryAgain": "Try again",
+
+  "setupTitle": "Set up your cycle",
+  "editCycleTitle": "Edit cycle",
+  "currentBalance": "Current balance",
+  "currentBalanceHelper": "All the money you have right now",
+  "invalidAmount": "Enter a valid amount",
+  "nextSalaryDate": "Next salary date",
+  "salaryDateMissing": "Pick the day your next salary arrives",
+  "salaryDateNotInFuture": "The salary date must be after today",
+  "notSet": "Not set",
+  "emergencyBuffer": "Emergency buffer (optional)",
+  "emergencyBufferHelper": "Money you never want to touch",
+  "billsTitle": "Bills to pay before salary",
+  "billsHelper": "Rent, installments, subscriptions... Paid ones are not deducted.",
+  "billInvalid": "Every bill needs a name and an amount above zero",
+  "addBill": "Add a bill",
+  "saveCycle": "Save cycle",
+  "billLabel": "Bill",
+  "amountLabel": "Amount",
+  "alreadyPaid": "Already paid",
+  "remove": "Remove",
+
+  "editCycleTooltip": "Edit cycle",
+  "expensesLoadError": "Could not read your expenses.",
+  "addExpenseButton": "Expense",
+  "cycleEndedHeadline": "Salary day. Set up your new cycle.",
+  "nothingLeftHeadline": "Nothing left to spend",
+  "overBy": "Over by {amount}",
+  "@overBy": {"placeholders": {"amount": {"type": "String"}}},
+  "leftToSpendToday": "Left to spend today",
+  "dailyAllowanceInfo": "{days, plural, =1{Daily allowance {amount} · 1 day until salary} other{Daily allowance {amount} · {daysText} days until salary}}",
+  "@dailyAllowanceInfo": {
+    "description": "days picks the plural form; daysText is the same number formatted for display.",
+    "placeholders": {
+      "days": {"type": "int"},
+      "daysText": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "coveredBySavingsNote": "The extra comes out of your savings pot.",
+  "uncoveredSpreadNote": "{days, plural, =1{{amount} is more than your savings. It will come out of the next day.} other{{amount} is more than your savings. It will come out of the next {daysText} days.}}",
+  "@uncoveredSpreadNote": {
+    "placeholders": {
+      "days": {"type": "int"},
+      "daysText": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "uncoveredNote": "{amount} is more than your savings.",
+  "@uncoveredNote": {"placeholders": {"amount": {"type": "String"}}},
+  "savingsPot": "Savings pot",
+  "savingsPotSubtitle": "Unspent allowance from earlier days",
+  "spentToday": "Spent today",
+  "nothingLoggedToday": "Nothing logged today.",
+  "cycleDetails": "Cycle details",
+  "detailsBalance": "Balance",
+  "detailsUnpaidBills": "Unpaid bills",
+  "detailsEmergencyBuffer": "Emergency buffer",
+  "detailsFreeToSpend": "Free to spend this cycle",
+
+  "logExpenseTitle": "Log an expense",
+  "noteOptional": "Note (optional)",
+  "save": "Save",
+  "expenseAmountError": "Enter an amount like 45 or 12.50",
+
+  "language": "Language",
+  "languageArabic": "العربية",
+  "languageEnglish": "English",
+  "settings": "Settings",
+  "appearance": "Appearance",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark"
+}

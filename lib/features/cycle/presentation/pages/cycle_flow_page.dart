@@ -1,8 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/l10n.dart';
 import '../../../allowance/presentation/pages/today_page.dart';
-
 import '../cubit/cycle_setup_cubit.dart';
 import 'cycle_setup_page.dart';
 
@@ -26,11 +26,11 @@ class CycleFlowPage extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Something went wrong reading your data.'),
+                    Text(context.l10n.loadError),
                     const SizedBox(height: 12),
                     FilledButton(
                       onPressed: () => context.read<CycleSetupCubit>().load(),
-                      child: const Text('Try again'),
+                      child: Text(context.l10n.tryAgain),
                     ),
                   ],
                 ),
