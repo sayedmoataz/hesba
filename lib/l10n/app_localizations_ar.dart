@@ -645,5 +645,49 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get loadBuiltIn => 'حمّل بياناتي المحفوظة';
+  String get backup => 'نسخة احتياطية';
+
+  @override
+  String get backupHint =>
+      'انسخ كل بياناتك كنص واحفظه في مكان آمن، زي نوت أو رسالة لنفسك. والصقه هنا تاني عشان ترجّعه.';
+
+  @override
+  String get backupExport => 'انسخ النسخة الاحتياطية';
+
+  @override
+  String get backupCopied => 'اتنسخت. الصقها في مكان آمن.';
+
+  @override
+  String get backupRestore => 'رجّع من الحافظة';
+
+  @override
+  String get backupRestoreTitle => 'تستبدل كل البيانات؟';
+
+  @override
+  String get backupRestoreBody =>
+      'كل اللي في التطبيق دلوقتي هيتبدل بالنسخة الاحتياطية. مينفعش ترجع في الخطوة دي.';
+
+  @override
+  String get backupRestoreConfirm => 'استبدل';
+
+  @override
+  String get backupRestored => 'النسخة الاحتياطية رجعت.';
+
+  @override
+  String get backupEmptyClipboard =>
+      'الحافظة فاضية. انسخ نص النسخة الاحتياطية الأول.';
+
+  @override
+  String get backupNotBackup => 'النص ده مش نسخة احتياطية من حسبة.';
+
+  @override
+  String get backupNewer =>
+      'النسخة دي من إصدار أحدث من حسبة. حدّث التطبيق الأول.';
+
+  @override
+  String get backupInvalid =>
+      'النسخة دي بايظة أو من إصدار أقدم، فمفيش حاجة اتغيرت.';
+
+  @override
+  String get backupFailed => 'معرفناش نعمل النسخة. جرب تاني.';
 }

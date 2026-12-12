@@ -3,6 +3,8 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hesba/app.dart';
 import 'package:hesba/core/db/app_database.dart';
+import 'package:hesba/core/db/drift_backup_service.dart';
+import 'package:hesba/core/settings/settings_store.dart';
 import 'package:hesba/features/budget/data/drift_budget_repository.dart';
 import 'package:hesba/features/budget/domain/budget_repository.dart';
 import 'package:hesba/features/budget/domain/recurring.dart';
@@ -777,6 +779,79 @@ void main() {
       Directionality.of(tester.element(find.byKey(const Key('canSpend')))),
       TextDirection.rtl,
     );
+    await tearDownApp(tester);
+  });
+
+  testWidgets('backup copies everything and restores it', (tester) async {
+    String? clipboard;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          clipboard = (call.arguments as Map)['text'] as String;
+        }
+        return call.method == 'Clipboard.getData'
+            ? <String, Object?>{'text': clipboard}
+            : null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await seedCycle();
+    // Restoring applies the backup's saved language too.
+    await DriftSettingsStore(db).write('locale', 'en');
+    await tester.pumpWidget(
+      HesbaApp(
+        budgetRepository: repo,
+        backupService: DriftBackupService(db),
+        settingsStore: DriftSettingsStore(db),
+        clock: () => now,
+        refreshAtMidnight: false,
+        locale: const Locale('en'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final before = canSpend(tester);
+
+    await tester.tap(find.byKey(const Key('openSettings')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('backupExport')));
+    await tester.tap(find.byKey(const Key('backupExport')));
+    await tester.pumpAndSettle();
+    expect(clipboard, contains('hesba-backup'));
+    expect(
+      find.text('Backup copied. Paste it somewhere safe.'),
+      findsOneWidget,
+    );
+
+    // Spend after the backup, then restore: the expense is gone again.
+    await repo.addExpense(amount: 10000, at: now);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('backupRestore')));
+    await tester.tap(find.byKey(const Key('backupRestore')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('backupRestoreConfirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Backup restored.'), findsOneWidget);
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(canSpend(tester), before);
+
+    // Text that isn't a backup changes nothing.
+    clipboard = 'not a backup';
+    await tester.tap(find.byKey(const Key('openSettings')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('backupRestore')));
+    await tester.tap(find.byKey(const Key('backupRestore')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('backupRestoreConfirm')));
+    await tester.pumpAndSettle();
+    expect(find.text("That text isn't a Hesba backup."), findsOneWidget);
     await tearDownApp(tester);
   });
 }

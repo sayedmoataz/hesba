@@ -1193,11 +1193,89 @@ abstract class AppLocalizations {
   /// **'Paid card {card}'**
   String activityCardPayment(String card);
 
-  /// No description provided for @loadBuiltIn.
+  /// No description provided for @backup.
   ///
   /// In en, this message translates to:
-  /// **'Load my saved data'**
-  String get loadBuiltIn;
+  /// **'Backup'**
+  String get backup;
+
+  /// No description provided for @backupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy all your data as text and keep it somewhere safe, like a note or a message to yourself. Paste it back here to restore it.'**
+  String get backupHint;
+
+  /// No description provided for @backupExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy backup'**
+  String get backupExport;
+
+  /// No description provided for @backupCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup copied. Paste it somewhere safe.'**
+  String get backupCopied;
+
+  /// No description provided for @backupRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from clipboard'**
+  String get backupRestore;
+
+  /// No description provided for @backupRestoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace all data?'**
+  String get backupRestoreTitle;
+
+  /// No description provided for @backupRestoreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in the app now will be replaced by the backup. This can\'t be undone.'**
+  String get backupRestoreBody;
+
+  /// No description provided for @backupRestoreConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get backupRestoreConfirm;
+
+  /// No description provided for @backupRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored.'**
+  String get backupRestored;
+
+  /// No description provided for @backupEmptyClipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'The clipboard is empty. Copy your backup text first.'**
+  String get backupEmptyClipboard;
+
+  /// No description provided for @backupNotBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'That text isn\'t a Hesba backup.'**
+  String get backupNotBackup;
+
+  /// No description provided for @backupNewer.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup is from a newer version of Hesba. Update the app first.'**
+  String get backupNewer;
+
+  /// No description provided for @backupInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup is damaged or from an older version, so nothing was changed.'**
+  String get backupInvalid;
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t make the backup. Try again.'**
+  String get backupFailed;
 }
 
 class _AppLocalizationsDelegate

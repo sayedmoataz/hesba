@@ -24,6 +24,13 @@ class ThemeCubit extends Cubit<ThemeMode> {
     }
   }
 
+  /// Applies the saved mode again, e.g. after a restore.
+  Future<void> reload() async {
+    _chosen = false;
+    if (!isClosed) emit(ThemeMode.system);
+    await load();
+  }
+
   Future<void> setMode(ThemeMode mode) async {
     _chosen = true;
     if (mode == state) return;

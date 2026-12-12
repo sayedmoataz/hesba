@@ -27,6 +27,12 @@ class LocaleCubit extends Cubit<Locale> {
     }
   }
 
+  /// Applies the saved language again, e.g. after a restore.
+  Future<void> reload() async {
+    final saved = await readSaved(_store);
+    if (!isClosed) emit(saved);
+  }
+
   Future<void> setLocale(Locale locale) async {
     if (locale == state) return;
     emit(locale);
