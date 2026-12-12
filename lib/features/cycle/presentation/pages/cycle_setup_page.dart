@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/date_only.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/money/money.dart';
+import '../../../settings/presentation/pages/settings_page.dart';
 import '../../domain/cycle.dart';
 import '../../domain/cycle_validation.dart';
 import '../cubit/cycle_setup_cubit.dart';
@@ -121,6 +122,7 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
         title: Text(
           widget.initial == null ? l10n.setupTitle : l10n.editCycleTitle,
         ),
+        actions: const [SettingsButton()],
       ),
       body: SafeArea(
         child: ListView(

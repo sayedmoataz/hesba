@@ -2,8 +2,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../cycle/domain/cycle.dart';
 import '../../../cycle/presentation/cubit/cycle_setup_cubit.dart';
+import '../../../settings/presentation/pages/settings_page.dart';
 import '../../domain/allowance.dart';
 import '../../domain/expense.dart';
 import '../../domain/expense_repository.dart';
@@ -76,6 +78,7 @@ class _TodayViewState extends State<_TodayView> with WidgetsBindingObserver {
             onPressed: context.read<CycleSetupCubit>().edit,
             icon: const Icon(Icons.edit),
           ),
+          const SettingsButton(),
         ],
       ),
       body: BlocBuilder<AllowanceCubit, AllowanceState>(
@@ -136,7 +139,7 @@ class _TodayBody extends StatelessWidget {
     };
     final color = switch (a.status) {
       AllowanceStatus.onTrack => null,
-      AllowanceStatus.coveredBySavings => Colors.orange.shade800,
+      AllowanceStatus.coveredBySavings => StatusColors.of(context).warning,
       _ => theme.colorScheme.error,
     };
     final daysAfterToday = a.daysLeft - 1;

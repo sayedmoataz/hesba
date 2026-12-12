@@ -56,5 +56,10 @@
 
   "language": "اللغة",
   "languageArabic": "العربية",
-  "languageEnglish": "English"
+  "languageEnglish": "English",
+  "settings": "الإعدادات",
+  "appearance": "المظهر",
+  "themeSystem": "زي الجهاز",
+  "themeLight": "فاتح",
+  "themeDark": "داكن"
 }
