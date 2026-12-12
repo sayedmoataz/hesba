@@ -11,17 +11,21 @@ class ThemeCubit extends Cubit<ThemeMode> {
 
   final SettingsStore _store;
 
+  /// Set once the user picks a mode, so a slow [load] can't undo it.
+  bool _chosen = false;
+
   Future<void> load() async {
     try {
       final saved = await _store.read(storageKey);
       final mode = ThemeMode.values.where((m) => m.name == saved).firstOrNull;
-      if (mode != null && !isClosed) emit(mode);
+      if (mode != null && !_chosen && !isClosed) emit(mode);
     } catch (_) {
       // Keep following the system if the preference can't be read.
     }
   }
 
   Future<void> setMode(ThemeMode mode) async {
+    _chosen = true;
     if (mode == state) return;
     emit(mode);
     try {
