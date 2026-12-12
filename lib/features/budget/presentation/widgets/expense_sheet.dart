@@ -6,7 +6,9 @@ import '../../../../core/money/money.dart';
 import '../../../../core/widgets/money_field.dart';
 import '../../domain/budget_event.dart';
 import '../../domain/expense_date_rule.dart';
+import '../../domain/spend_preview.dart';
 import 'day_slot_field.dart';
+import 'spend_preview_panel.dart';
 
 /// Saves an entry. [slot] is where it goes among the day's balance
 /// corrections, or null when the day has none (or the time is kept).
@@ -54,6 +56,7 @@ Future<void> showExpenseSheet(
   required SaveExpense onSave,
   Future<void> Function()? onDelete,
   List<CardChoice> cards = const [],
+  PreviewSpend? preview,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -69,6 +72,7 @@ Future<void> showExpenseSheet(
           onSave: onSave,
           onDelete: onDelete,
           cards: cards,
+          preview: preview,
         ),
       ),
     ),
@@ -82,8 +86,10 @@ class _ExpenseForm extends StatefulWidget {
     required this.onSave,
     required this.onDelete,
     this.cards = const [],
+    this.preview,
   });
 
+  final PreviewSpend? preview;
   final ExpenseEvent? existing;
 
   /// Offered for a new expense: cash or one of these cards.
@@ -115,7 +121,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
     final e = widget.existing;
     _amount = TextEditingController(
       text: e == null ? '' : Money.format(e.amount),
-    );
+    )..addListener(() => setState(() {}));
     _note = TextEditingController(text: e?.note ?? '');
     _day = DaySlotField.local(e?.at ?? widget.days.initialDay);
   }
@@ -134,6 +140,13 @@ class _ExpenseFormState extends State<_ExpenseForm> {
   }
 
   List<DateTime> get _corrections => widget.days.correctionsOn(_day);
+
+  SpendPreview? _preview() {
+    final amount = Money.tryParse(_amount.text);
+    if (widget.preview == null || amount == null) return null;
+    final needsSlot = _askSlot && _corrections.isNotEmpty;
+    return widget.preview!(amount, _day, needsSlot ? _slot : null, _cardId);
+  }
 
   Future<void> _submit() async {
     if (_saving) return;
@@ -249,6 +262,10 @@ class _ExpenseFormState extends State<_ExpenseForm> {
               _slotMissing = false;
             }),
           ),
+          if (_preview() case final p?) ...[
+            const SizedBox(height: 12),
+            SpendPreviewPanel(p),
+          ],
           const SizedBox(height: 16),
           Row(
             children: [

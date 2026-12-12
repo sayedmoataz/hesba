@@ -794,4 +794,31 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get quickAddShortcut => 'سجّل مصروف';
+
+  @override
+  String get previewLeftToday => 'الفاضل للنهارده بعدها';
+
+  @override
+  String get previewOverBy => 'زيادة عن مبلغ النهارده بـ';
+
+  @override
+  String get previewPotAfter => 'الحصالة بعد النهارده';
+
+  @override
+  String get previewDailyFromTomorrow => 'اليومي من بكرة';
+
+  @override
+  String get previewUsesBuffer => 'كده هتاكل من فلوس الطوارئ.';
+
+  @override
+  String get whatIfTitle => 'لو صرفت…';
+
+  @override
+  String get whatIfHint => 'مفيش حاجة بتتسجل غير لما تدوس سجّلها.';
+
+  @override
+  String get whatIfLogIt => 'سجّلها';
+
+  @override
+  String get menuWhatIf => 'لو صرفت…';
 }
