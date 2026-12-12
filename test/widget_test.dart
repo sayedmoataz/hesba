@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hesba/app.dart';
 import 'package:hesba/core/db/app_database.dart';
 import 'package:hesba/core/db/drift_backup_service.dart';
+import 'package:hesba/core/launch/launch_actions.dart';
 import 'package:hesba/core/settings/settings_store.dart';
 import 'package:hesba/features/budget/data/drift_budget_repository.dart';
 import 'package:hesba/features/budget/domain/budget_repository.dart';
@@ -151,6 +154,8 @@ void main() {
     expect(canSpend(tester), '1,200 EGP');
 
     await tester.tap(find.byKey(const Key('addExpense')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quickAddDay')));
     await tester.pumpAndSettle();
     await pickDay(tester, const Key('entryDate'), 1);
     await enterExpense(tester, '100');
@@ -670,9 +675,7 @@ void main() {
     // A 300 purchase on the card: counts against today, cash stays.
     await tester.tap(find.byKey(const Key('addExpense')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('expensePaidWith')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Visa').last);
+    await tester.tap(find.byKey(const Key('payCard-1')));
     await tester.pumpAndSettle();
     await enterExpense(tester, '300');
     expect(canSpend(tester), '100 EGP');
@@ -930,4 +933,126 @@ void main() {
     expect(hints.minimumDaily, 26000);
     await tearDownApp(tester);
   });
+
+  group('quick add', () {
+    Future<void> openQuickAdd(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key('addExpense')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('amount is focused and takes Arabic digits and decimal', (
+      tester,
+    ) async {
+      await seedCycle();
+      await launch(tester, locale: const Locale('ar'));
+      await openQuickAdd(tester);
+      final field = tester.widget<TextField>(
+        find.descendant(
+          of: find.byKey(const Key('expenseAmount')),
+          matching: find.byType(TextField),
+        ),
+      );
+      expect(field.autofocus, isTrue);
+      // Two taps: type, save.
+      await enterExpense(tester, '١٬٢٥٠٫٥٠');
+      expect((await repo.loadActive())!.expenses.single.amount, 125050);
+      expect(find.byKey(const Key('quickAddSnack')), findsOneWidget);
+      await tearDownApp(tester);
+    });
+
+    testWidgets('remembers the last payment method', (tester) async {
+      final card = await repo.addCard(
+        name: 'Visa',
+        statementDay: 25,
+        dueDay: 15,
+      );
+      await seedCycle();
+      await launch(tester);
+      bool selected(String key) =>
+          tester.widget<ChoiceChip>(find.byKey(Key(key))).selected;
+
+      await openQuickAdd(tester);
+      expect(selected('payCash'), isTrue);
+      await tester.tap(find.byKey(Key('payCard-$card')));
+      await tester.pumpAndSettle();
+      await enterExpense(tester, '50');
+      expect((await repo.loadActive())!.replay(now).cardDues, {card: 5000});
+
+      await openQuickAdd(tester);
+      expect(selected('payCard-$card'), isTrue);
+      await tester.tap(find.byKey(const Key('payCash')));
+      await tester.pumpAndSettle();
+      await enterExpense(tester, '20');
+
+      await openQuickAdd(tester);
+      expect(selected('payCash'), isTrue);
+      await tearDownApp(tester);
+    });
+
+    testWidgets('shows the new amount and undoes', (tester) async {
+      await seedCycle();
+      await launch(tester);
+      await openQuickAdd(tester);
+      await tester.tap(find.byKey(const Key('quickAddNote')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('expenseNote')), 'Koshary');
+      await enterExpense(tester, '75');
+      expect(canSpend(tester), '325 EGP');
+      expect(
+        find.text('Logged 75 EGP. Can spend today: 325 EGP'),
+        findsOneWidget,
+      );
+      expect((await repo.loadActive())!.expenses.single.note, 'Koshary');
+
+      await tester.tap(find.byKey(const Key('quickAddUndo')));
+      await tester.pumpAndSettle();
+      expect(canSpend(tester), '400 EGP');
+      expect((await repo.loadActive())!.expenses, isEmpty);
+      await tearDownApp(tester);
+    });
+  });
+
+  testWidgets('the app shortcut opens quick add', (tester) async {
+    final launches = _FakeLaunchActions(LaunchAction.quickAdd);
+    await seedCycle();
+    await tester.pumpWidget(
+      HesbaApp(
+        budgetRepository: repo,
+        launchActions: launches,
+        clock: () => now,
+        refreshAtMidnight: false,
+        locale: const Locale('en'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Started from the shortcut: the sheet is already open.
+    expect(find.byKey(const Key('expenseAmount')), findsOneWidget);
+    await enterExpense(tester, '30');
+    expect(canSpend(tester), '370 EGP');
+
+    // While running, from another page.
+    await tester.tap(find.byKey(const Key('openSettings')));
+    await tester.pumpAndSettle();
+    launches.controller.add(LaunchAction.quickAdd);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('expenseAmount')), findsOneWidget);
+    await tearDownApp(tester);
+  });
+}
+
+class _FakeLaunchActions implements LaunchActions {
+  _FakeLaunchActions(this.initial);
+
+  LaunchAction? initial;
+  final controller = StreamController<LaunchAction>.broadcast();
+
+  @override
+  Stream<LaunchAction> get actions => controller.stream;
+
+  @override
+  Future<LaunchAction?> takeInitial() async {
+    final a = initial;
+    initial = null;
+    return a;
+  }
 }

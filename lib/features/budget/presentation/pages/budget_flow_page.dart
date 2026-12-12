@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
 import '../cubit/budget_cubit.dart';
+import '../widgets/launch_action_handler.dart';
 import 'cycle_setup_page.dart';
 import 'home_page.dart';
 
@@ -63,7 +64,7 @@ class _BudgetFlowPageState extends State<BudgetFlowPage>
         BudgetStatus.ended => CycleSetupPage(
           key: ValueKey('nextSetup-${state.record!.id}'),
         ),
-        BudgetStatus.active => const HomePage(),
+        BudgetStatus.active => const LaunchActionHandler(child: HomePage()),
       },
     );
   }

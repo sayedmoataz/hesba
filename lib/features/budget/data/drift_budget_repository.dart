@@ -876,6 +876,25 @@ class DriftBudgetRepository implements BudgetRepository {
   static const salaryDayKey = 'salary_day';
   static const expectedSalaryKey = 'expected_salary';
   static const minimumDailyKey = 'minimum_daily';
+  static const lastPaymentKey = 'last_payment';
+
+  @override
+  Future<int?> loadLastCardId() async {
+    final row = await (_db.select(
+      _db.appSettings,
+    )..where((t) => t.key.equals(lastPaymentKey))).getSingleOrNull();
+    return row == null ? null : int.tryParse(row.value);
+  }
+
+  @override
+  Future<void> saveLastCardId(int? cardId) => _db
+      .into(_db.appSettings)
+      .insertOnConflictUpdate(
+        AppSettingsCompanion.insert(
+          key: lastPaymentKey,
+          value: cardId == null ? 'cash' : '$cardId',
+        ),
+      );
 
   @override
   Future<SalaryHints> loadSalaryHints() async {

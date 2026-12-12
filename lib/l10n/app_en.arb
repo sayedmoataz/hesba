@@ -543,5 +543,19 @@
     }
   },
   "affordAddFailed": "Couldn't add it. Check the amounts and try again.",
-  "menuAfford": "Can I afford it?"
+  "menuAfford": "Can I afford it?",
+  "addNote": "Note",
+  "undo": "Undo",
+  "quickAddSaved": "Logged {amount}. Can spend today: {canSpend}",
+  "@quickAddSaved": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "canSpend": {
+        "type": "String"
+      }
+    }
+  },
+  "quickAddShortcut": "Add expense"
 }

@@ -780,4 +780,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get menuAfford => 'أقدر عليه؟';
+
+  @override
+  String get addNote => 'ملاحظة';
+
+  @override
+  String get undo => 'تراجع';
+
+  @override
+  String quickAddSaved(String amount, String canSpend) {
+    return 'اتسجل $amount. تقدر تصرف النهارده: $canSpend';
+  }
+
+  @override
+  String get quickAddShortcut => 'سجّل مصروف';
 }

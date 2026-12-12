@@ -790,4 +790,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuAfford => 'Can I afford it?';
+
+  @override
+  String get addNote => 'Note';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String quickAddSaved(String amount, String canSpend) {
+    return 'Logged $amount. Can spend today: $canSpend';
+  }
+
+  @override
+  String get quickAddShortcut => 'Add expense';
 }

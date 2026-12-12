@@ -11,6 +11,7 @@ import '../../domain/recurring.dart';
 import '../cubit/budget_cubit.dart';
 import 'entry_sheets.dart';
 import 'expense_sheet.dart';
+import 'quick_add_sheet.dart';
 
 /// Days an entry of the active cycle can be dated on: the cycle's days up
 /// to today, not before [notBefore].
@@ -31,6 +32,68 @@ EntryDays entryDays(BudgetCubit cubit, {DateTime? notBefore}) {
     today: today,
     correctionsOn: cubit.correctionsOn,
   );
+}
+
+/// Quick add from home: the amount is focused right away and the payment
+/// method starts on the last one used. After saving, a snackbar shows the
+/// new "can spend today" with Undo.
+Future<void> openQuickAdd(BuildContext context) async {
+  final cubit = context.read<BudgetCubit>();
+  final messenger = ScaffoldMessenger.of(context);
+  final lastCard = await cubit.loadLastCardId();
+  if (!context.mounted || cubit.state.replay?.today == null) return;
+  int? saved;
+  int? savedAmount;
+  await showQuickAddSheet(
+    context,
+    days: entryDays(cubit),
+    cards: [
+      for (final c in cubit.state.recurring.cards) (id: c.id, name: c.name),
+    ],
+    initialCardId: lastCard,
+    onSave: (amount, day, note, slot, cardId) async {
+      final result = await cubit.quickAdd(
+        amount: amount,
+        day: day,
+        note: note,
+        correctionSlot: slot,
+        cardId: cardId,
+      );
+      saved = result.id;
+      savedAmount = amount;
+      return result.error;
+    },
+  );
+  final id = saved;
+  if (id == null) return;
+  // Wait for the stored change to be replayed before reading the amount.
+  bool has(BudgetState s) => s.record?.events.any((e) => e.id == id) ?? false;
+  if (!has(cubit.state)) {
+    await cubit.stream
+        .firstWhere(has)
+        .timeout(const Duration(seconds: 2), onTimeout: () => cubit.state);
+  }
+  if (!context.mounted) return;
+  final l10n = context.l10n;
+  final canSpend = cubit.state.today?.canSpend ?? 0;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        key: const Key('quickAddSnack'),
+        content: Text(
+          l10n.quickAddSaved(
+            context.money(savedAmount!),
+            context.money(canSpend),
+          ),
+        ),
+        action: SnackBarAction(
+          key: const Key('quickAddUndo'),
+          label: l10n.undo,
+          onPressed: () => cubit.deleteEntry(id),
+        ),
+      ),
+    );
 }
 
 /// Opens the expense sheet for the active cycle: new when [existing] is null,

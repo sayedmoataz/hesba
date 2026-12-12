@@ -223,5 +223,9 @@
   "affordAddIt": "ضيفه",
   "affordAdded": "{name} اتضاف للمتكرر",
   "affordAddFailed": "معرفناش نضيفه. راجع المبالغ وجرب تاني.",
-  "menuAfford": "أقدر عليه؟"
+  "menuAfford": "أقدر عليه؟",
+  "addNote": "ملاحظة",
+  "undo": "تراجع",
+  "quickAddSaved": "اتسجل {amount}. تقدر تصرف النهارده: {canSpend}",
+  "quickAddShortcut": "سجّل مصروف"
 }
