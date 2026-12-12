@@ -4,6 +4,7 @@ import 'app.dart';
 import 'core/db/app_database.dart';
 import 'core/db/drift_backup_service.dart';
 import 'core/launch/launch_actions.dart';
+import 'core/reminder/reminder_scheduler.dart';
 import 'core/settings/settings_store.dart';
 import 'features/budget/data/drift_budget_repository.dart';
 import 'features/settings/presentation/cubit/locale_cubit.dart';
@@ -18,6 +19,7 @@ Future<void> main() async {
       budgetRepository: DriftBudgetRepository(db),
       backupService: DriftBackupService(db),
       launchActions: PlatformLaunchActions(),
+      reminderScheduler: PlatformReminderScheduler(),
       settingsStore: settings,
       locale: locale,
     ),

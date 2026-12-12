@@ -6,6 +6,7 @@ import '../../../../core/backup/backup_service.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../budget/presentation/cubit/budget_cubit.dart';
 import '../cubit/locale_cubit.dart';
+import '../cubit/reminder_cubit.dart';
 import '../cubit/theme_cubit.dart';
 
 /// App preferences. Opened from the gear icon in the app bar.
@@ -67,10 +68,71 @@ class SettingsPage extends StatelessWidget {
               onSelectionChanged: (s) =>
                   context.read<LocaleCubit>().setLocale(Locale(s.first)),
             ),
+            if (context.read<ReminderCubit>().available)
+              const _ReminderSection(),
             if (context.read<BackupService?>() case final backup?)
               _BackupSection(backup),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ReminderSection extends StatelessWidget {
+  const _ReminderSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final settings = context.watch<ReminderCubit>().state;
+    final cubit = context.read<ReminderCubit>();
+    final time = TimeOfDay(
+      hour: settings.minuteOfDay ~/ 60,
+      minute: settings.minuteOfDay % 60,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SwitchListTile(
+            key: const Key('reminderSwitch'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.reminder, style: theme.textTheme.titleMedium),
+            subtitle: Text(
+              settings.permissionDenied
+                  ? l10n.reminderDenied
+                  : l10n.reminderHelp,
+              style: settings.permissionDenied
+                  ? TextStyle(color: theme.colorScheme.error)
+                  : null,
+            ),
+            value: settings.enabled,
+            onChanged: cubit.setEnabled,
+          ),
+          ListTile(
+            key: const Key('reminderTime'),
+            contentPadding: EdgeInsets.zero,
+            enabled: settings.enabled,
+            leading: const Icon(Icons.schedule),
+            title: Text(l10n.reminderTime),
+            trailing: Text(
+              time.format(context),
+              key: const Key('reminderTimeValue'),
+            ),
+            onTap: () async {
+              final picked = await showTimePicker(
+                context: context,
+                initialTime: time,
+              );
+              if (picked != null) {
+                await cubit.setMinuteOfDay(picked.hour * 60 + picked.minute);
+              }
+            },
+          ),
+        ],
       ),
     );
   }

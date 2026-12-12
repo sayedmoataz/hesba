@@ -1,19 +1,26 @@
 package com.hesba.hesba
 
+import android.Manifest
+import android.app.NotificationManager
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * Passes app shortcut launches ("Add expense") to Flutter over the
- * hesba/launch channel: the launch that started the app is taken once with
- * takeLaunchAction, later ones arrive as launchAction calls.
+ * Bridges to Flutter:
+ * - hesba/launch: app shortcut and reminder taps ("Add expense"). The
+ *   launch that started the app is taken once with takeLaunchAction, later
+ *   ones arrive as launchAction calls.
+ * - hesba/reminder: the end-of-day reminder (see [Reminders]).
  */
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var pending: String? = null
+    private var permissionResult: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Not on a restore: the shortcut was already handled then.
@@ -23,7 +30,8 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).apply {
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        channel = MethodChannel(messenger, LAUNCH_CHANNEL).apply {
             setMethodCallHandler { call, result ->
                 if (call.method == "takeLaunchAction") {
                     result.success(pending)
@@ -33,6 +41,58 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+        MethodChannel(messenger, REMINDER_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "configure" -> {
+                    Reminders.configure(
+                        applicationContext,
+                        call.argument<Boolean>("enabled") ?: false,
+                        call.argument<Int>("minuteOfDay") ?: 21 * 60,
+                        call.argument<String>("title") ?: "",
+                        call.argument<String>("body") ?: "",
+                    )
+                    result.success(null)
+                }
+                "setLogged" -> {
+                    Reminders.setLogged(
+                        applicationContext,
+                        call.argument<String>("day") ?: "",
+                        call.argument<Boolean>("logged") ?: false,
+                    )
+                    result.success(null)
+                }
+                "requestPermission" -> requestNotificationPermission(result)
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun notificationsEnabled(): Boolean =
+        getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() ?: false
+
+    private fun requestNotificationPermission(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            result.success(notificationsEnabled())
+            return
+        }
+        permissionResult?.success(false)
+        permissionResult = result
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), PERMISSION_REQUEST)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != PERMISSION_REQUEST) return
+        val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+        permissionResult?.success(granted)
+        permissionResult = null
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -46,7 +106,9 @@ class MainActivity : FlutterActivity() {
         if (intent?.action == QUICK_ADD) "quickAdd" else null
 
     companion object {
-        private const val CHANNEL = "hesba/launch"
-        private const val QUICK_ADD = "com.hesba.hesba.QUICK_ADD"
+        const val QUICK_ADD = "com.hesba.hesba.QUICK_ADD"
+        private const val LAUNCH_CHANNEL = "hesba/launch"
+        private const val REMINDER_CHANNEL = "hesba/reminder"
+        private const val PERMISSION_REQUEST = 7001
     }
 }

@@ -1,16 +1,19 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'core/backup/backup_service.dart';
-import 'core/launch/launch_actions.dart';
 import 'core/l10n/l10n.dart';
+import 'core/launch/launch_actions.dart';
+import 'core/reminder/reminder_scheduler.dart';
 import 'core/settings/settings_store.dart';
 import 'core/theme/app_theme.dart';
 import 'features/budget/domain/budget_repository.dart';
 import 'features/budget/presentation/cubit/budget_cubit.dart';
 import 'features/budget/presentation/pages/budget_flow_page.dart';
 import 'features/settings/presentation/cubit/locale_cubit.dart';
+import 'features/settings/presentation/cubit/reminder_cubit.dart';
 import 'features/settings/presentation/cubit/theme_cubit.dart';
+import 'features/settings/presentation/widgets/reminder_sync.dart';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 class HesbaApp extends StatelessWidget {
   const HesbaApp({
@@ -18,6 +21,7 @@ class HesbaApp extends StatelessWidget {
     required this.budgetRepository,
     this.backupService,
     this.launchActions,
+    this.reminderScheduler,
     this.clock,
     this.refreshAtMidnight = true,
     this.settingsStore,
@@ -31,6 +35,9 @@ class HesbaApp extends StatelessWidget {
 
   /// App shortcut launches ("Add expense"); none when null.
   final LaunchActions? launchActions;
+
+  /// The end-of-day reminder on the device; the setting is hidden when null.
+  final ReminderScheduler? reminderScheduler;
 
   /// Defaults to the real clock; tests pass a fixed one.
   final DateTime Function()? clock;
@@ -50,6 +57,7 @@ class HesbaApp extends StatelessWidget {
         RepositoryProvider<BudgetRepository>.value(value: budgetRepository),
         RepositoryProvider<BackupService?>.value(value: backupService),
         RepositoryProvider<LaunchActions?>.value(value: launchActions),
+        RepositoryProvider<ReminderScheduler?>.value(value: reminderScheduler),
       ],
       child: MultiBlocProvider(
         providers: [
@@ -62,6 +70,9 @@ class HesbaApp extends StatelessWidget {
           ),
           BlocProvider(create: (_) => ThemeCubit(store)..load()),
           BlocProvider(create: (_) => LocaleCubit(store, initial: locale)),
+          BlocProvider(
+            create: (_) => ReminderCubit(store, reminderScheduler)..load(),
+          ),
         ],
         child: Builder(
           builder: (context) {
@@ -79,7 +90,7 @@ class HesbaApp extends StatelessWidget {
               theme: AppTheme.light,
               darkTheme: AppTheme.dark,
               themeMode: themeMode,
-              home: const BudgetFlowPage(),
+              home: const ReminderSync(child: BudgetFlowPage()),
             );
           },
         ),

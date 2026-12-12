@@ -831,4 +831,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuWhatIf => 'What if I spend…';
+
+  @override
+  String get reminder => 'Daily reminder';
+
+  @override
+  String get reminderHelp => 'Only on days you logged nothing.';
+
+  @override
+  String get reminderTime => 'Reminder time';
+
+  @override
+  String get reminderDenied =>
+      'Notifications are blocked for Hesba. Allow them in the phone\'s settings, then try again.';
+
+  @override
+  String get reminderTitle => 'Nothing logged today';
+
+  @override
+  String get reminderBody =>
+      'You haven\'t logged anything today. Tap to add an expense.';
 }
