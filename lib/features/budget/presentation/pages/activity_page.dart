@@ -31,10 +31,11 @@ class ActivityPage extends StatelessWidget {
       for (final c in record?.commitments ?? const []) c.id: c.title,
     };
     final recurring = context.watch<BudgetCubit>().state.recurring;
-    // Payout names, keyed like ExpectedPayout.key.
+    // Payout names keyed like ExpectedPayout.key, card names as c<id>.
     final templateNames = <String, String>{
       for (final t in recurring.templates) 't${t.id}': t.name,
       for (final p in recurring.standalonePayouts) 'p${p.id}': p.name,
+      for (final c in recurring.cards) 'c${c.id}': c.name,
     };
 
     return Scaffold(
@@ -130,6 +131,16 @@ class _ActivityTile extends StatelessWidget {
         l10n.activityBillRemoved(title(commitmentId)),
         null,
       ),
+      CardPurchaseEvent(:final cardId, :final amount, :final note) => (
+        Icons.credit_card,
+        l10n.activityCardPurchase(templateNames['c$cardId'] ?? '', note ?? ''),
+        '-${context.money(amount)}',
+      ),
+      CardPaymentEvent(:final cardId, :final amount) => (
+        Icons.credit_score,
+        l10n.activityCardPayment(templateNames['c$cardId'] ?? ''),
+        context.money(amount),
+      ),
       SalaryDateChangedEvent(:final newSalaryDate) => (
         Icons.event_outlined,
         l10n.activitySalaryDate(context.date(newSalaryDate)),
@@ -140,7 +151,9 @@ class _ActivityTile extends StatelessWidget {
         e is ExpenseEvent ||
         e is CommitmentPaidEvent ||
         e is ExtraIncomeEvent ||
-        e is BalanceCorrectionEvent;
+        e is BalanceCorrectionEvent ||
+        e is CardPurchaseEvent ||
+        e is CardPaymentEvent;
 
     final tile = ListTile(
       key: Key('activity-${e.id}'),

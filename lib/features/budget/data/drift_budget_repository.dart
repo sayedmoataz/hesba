@@ -35,6 +35,8 @@ class DriftBudgetRepository implements BudgetRepository {
           _db.budgetEvents,
           _db.recurringTemplates,
           _db.standalonePayouts,
+          _db.creditCards,
+          _db.cycleCardDues,
         },
       )
       .watch()
@@ -68,6 +70,9 @@ class DriftBudgetRepository implements BudgetRepository {
               ]))
             .get();
     final commitmentsById = {for (final c in commitmentRows) c.id: c};
+    final dueRows = await (_db.select(
+      _db.cycleCardDues,
+    )..where((t) => t.cycleId.equals(row.id))).get();
     return CycleRecord(
       id: row.id,
       cycle: BudgetCycle(
@@ -77,9 +82,9 @@ class DriftBudgetRepository implements BudgetRepository {
         emergencyBuffer: row.emergencyBuffer,
         commitments: [
           for (final c in commitmentRows)
-            if (c.fromStart && !c.skipped)
-              ReservedCommitment(id: c.id, amount: c.amount),
+            if (c.fromStart && !c.skipped) _reserved(c),
         ],
+        cardDues: {for (final d in dueRows) d.cardId: d.amount},
       ),
       commitments: [
         for (final c in commitmentRows)
@@ -94,6 +99,7 @@ class DriftBudgetRepository implements BudgetRepository {
             sequence: c.sequence,
             sequenceTotal: c.sequenceTotal,
             skipped: c.skipped,
+            cardId: c.cardId,
           ),
       ],
       events: [for (final e in eventRows) _toEvent(e, commitmentsById)],
@@ -103,6 +109,16 @@ class DriftBudgetRepository implements BudgetRepository {
   /// Date-only values are stored as UTC midnight; read them back in UTC so the
   /// day doesn't shift in time zones behind UTC.
   static DateTime _day(DateTime stored) => dateOnly(stored.toUtc());
+
+  static ReservedCommitment _reserved(BudgetCommitmentRow c) =>
+      ReservedCommitment(
+        id: c.id,
+        amount: c.amount,
+        cardId: c.cardId,
+        dueDate: c.cardId == null || c.dueDate == null
+            ? null
+            : _day(c.dueDate!),
+      );
 
   BudgetEvent _toEvent(
     BudgetEventRow e,
@@ -123,10 +139,7 @@ class DriftBudgetRepository implements BudgetRepository {
     BudgetEventKind.commitmentAdded => CommitmentAddedEvent(
       id: e.id,
       at: e.at,
-      commitment: ReservedCommitment(
-        id: e.commitmentId!,
-        amount: commitments[e.commitmentId!]!.amount,
-      ),
+      commitment: _reserved(commitments[e.commitmentId!]!),
     ),
     BudgetEventKind.commitmentRemoved => CommitmentRemovedEvent(
       id: e.id,
@@ -151,6 +164,19 @@ class DriftBudgetRepository implements BudgetRepository {
       at: e.at,
       newSalaryDate: _day(e.newSalaryDate!),
     ),
+    BudgetEventKind.cardPurchase => CardPurchaseEvent(
+      id: e.id,
+      at: e.at,
+      cardId: e.cardId!,
+      amount: e.amount!,
+      note: e.note,
+    ),
+    BudgetEventKind.cardPayment => CardPaymentEvent(
+      id: e.id,
+      at: e.at,
+      cardId: e.cardId!,
+      amount: e.amount!,
+    ),
   };
 
   // ----------------------------------------------------------------- cycles
@@ -163,6 +189,7 @@ class DriftBudgetRepository implements BudgetRepository {
     required int emergencyBuffer,
     List<NewCommitment> commitments = const [],
     List<NewCommitment> skipped = const [],
+    Map<int, int> cardDues = const {},
   }) {
     // Validates dates and amounts before anything is written.
     BudgetCycle(
@@ -170,6 +197,7 @@ class DriftBudgetRepository implements BudgetRepository {
       salaryDate: salaryDate,
       openingBalance: openingBalance,
       emergencyBuffer: emergencyBuffer,
+      cardDues: cardDues,
     );
     _checkAmounts(commitments.map((c) => c.amount));
     return _db.transaction(() async {
@@ -187,8 +215,24 @@ class DriftBudgetRepository implements BudgetRepository {
       for (final c in skipped) {
         await _insertNew(id, c, skipped: true);
       }
+      await _insertCardDues(id, cardDues);
       return id;
     });
+  }
+
+  Future<void> _insertCardDues(int cycleId, Map<int, int> dues) async {
+    for (final MapEntry(key: cardId, value: amount) in dues.entries) {
+      if (amount == 0) continue;
+      await _db
+          .into(_db.cycleCardDues)
+          .insert(
+            CycleCardDuesCompanion.insert(
+              cycleId: cycleId,
+              cardId: cardId,
+              amount: amount,
+            ),
+          );
+    }
   }
 
   @override
@@ -215,13 +259,16 @@ class DriftBudgetRepository implements BudgetRepository {
     required int emergencyBuffer,
     List<NewCommitment> newCommitments = const [],
     List<NewCommitment> skipped = const [],
+    Map<int, int>? cardDues,
   }) {
     final start = startDate ?? rollover.startDate;
+    final dues = cardDues ?? rollover.carriedCardDues;
     rollover.nextCycle(
       startDate: start,
       salaryDate: salaryDate,
       openingBalance: openingBalance,
       emergencyBuffer: emergencyBuffer,
+      cardDues: dues,
     ); // validates
     _checkAmounts(newCommitments.map((c) => c.amount));
     return _db.transaction(() async {
@@ -252,6 +299,7 @@ class DriftBudgetRepository implements BudgetRepository {
           dueDate: from.dueDate,
           sequence: from.sequence,
           sequenceTotal: from.sequenceTotal,
+          cardId: from.cardId,
         );
       }
       for (final c in newCommitments) {
@@ -260,6 +308,7 @@ class DriftBudgetRepository implements BudgetRepository {
       for (final c in skipped) {
         await _insertNew(id, c, skipped: true);
       }
+      await _insertCardDues(id, dues);
       return id;
     });
   }
@@ -303,6 +352,7 @@ class DriftBudgetRepository implements BudgetRepository {
     dueDate: c.dueDate,
     sequence: c.sequence,
     sequenceTotal: c.sequenceTotal,
+    cardId: c.cardId,
   );
 
   Future<int> _insertCommitment(
@@ -316,6 +366,7 @@ class DriftBudgetRepository implements BudgetRepository {
     int? sequence,
     int? sequenceTotal,
     bool skipped = false,
+    int? cardId,
   }) => _db
       .into(_db.budgetCommitments)
       .insert(
@@ -330,6 +381,7 @@ class DriftBudgetRepository implements BudgetRepository {
           sequence: Value(sequence),
           sequenceTotal: Value(sequenceTotal),
           skipped: Value(skipped),
+          cardId: Value(cardId),
         ),
       );
 
@@ -390,6 +442,8 @@ class DriftBudgetRepository implements BudgetRepository {
       BudgetEventKind.commitmentPaid,
       BudgetEventKind.extraIncome,
       BudgetEventKind.balanceCorrection,
+      BudgetEventKind.cardPurchase,
+      BudgetEventKind.cardPayment,
     };
     if (!deletable.contains(row.kind)) {
       throw const BudgetStorageException(BudgetStorageError.notDeletable);
@@ -492,6 +546,7 @@ class DriftBudgetRepository implements BudgetRepository {
       dueDate: c.dueDate,
       sequence: c.sequence,
       sequenceTotal: c.sequenceTotal,
+      cardId: c.cardId,
     );
     await _insertEvent(
       cycleId,
@@ -597,12 +652,31 @@ class DriftBudgetRepository implements BudgetRepository {
               .get())
         e.commitmentId,
     };
+    final removedIds = {
+      for (final e
+          in await (_db.select(_db.budgetEvents)..where(
+                (t) => t.kind.equalsValue(BudgetEventKind.commitmentRemoved),
+              ))
+              .get())
+        e.commitmentId,
+    };
+    final today = dateOnly(_clock());
+    // A card installment month counts as paid once it moved to the card's
+    // due on its date.
+    bool chargedToCard(BudgetCommitmentRow r) =>
+        r.cardId != null &&
+        !r.skipped &&
+        !removedIds.contains(r.id) &&
+        !_day(r.dueDate!).isAfter(today);
     final payouts = await (_db.select(
       _db.budgetEvents,
     )..where((t) => t.templateId.isNotNull() | t.payoutId.isNotNull())).get();
     final standalone = await (_db.select(
       _db.standalonePayouts,
     )..orderBy([(t) => OrderingTerm.asc(t.date)])).get();
+    final cards = await (_db.select(
+      _db.creditCards,
+    )..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
     final first =
         await (_db.select(_db.budgetCycles)
               ..orderBy([(t) => OrderingTerm.asc(t.startDate)])
@@ -617,7 +691,7 @@ class DriftBudgetRepository implements BudgetRepository {
               commitmentId: r.id,
               templateId: r.templateId!,
               dueDate: _day(r.dueDate!),
-              paid: paidIds.contains(r.id),
+              paid: paidIds.contains(r.id) || chargedToCard(r),
             ),
       ],
       receivedPayouts: {
@@ -646,6 +720,15 @@ class DriftBudgetRepository implements BudgetRepository {
         for (final p in standalone)
           if (p.externalId != null) p.externalId!,
       },
+      cards: [
+        for (final c in cards)
+          CreditCard(
+            id: c.id,
+            name: c.name,
+            statementDay: c.statementDay,
+            dueDay: c.dueDay,
+          ),
+      ],
       firstCycleStart: first == null ? null : _day(first.startDate),
     );
   }
@@ -665,6 +748,7 @@ class DriftBudgetRepository implements BudgetRepository {
         payoutAmount: t.payoutAmount,
         payoutAlreadyReceived: t.payoutAlreadyReceived,
         ended: t.ended,
+        cardId: t.cardId,
       );
 
   @override
@@ -999,6 +1083,157 @@ class DriftBudgetRepository implements BudgetRepository {
     }
   }
 
+  // ----------------------------------------------------------- credit cards
+
+  static void _checkCard(String name, int statementDay, int dueDay) {
+    final ok =
+        name.trim().isNotEmpty &&
+        name.trim().length <= 80 &&
+        statementDay >= 1 &&
+        statementDay <= 31 &&
+        dueDay >= 1 &&
+        dueDay <= 31;
+    if (!ok) {
+      throw const BudgetStorageException(BudgetStorageError.invalidTemplate);
+    }
+  }
+
+  @override
+  Future<int> addCard({
+    required String name,
+    required int statementDay,
+    required int dueDay,
+  }) {
+    _checkCard(name, statementDay, dueDay);
+    return _db
+        .into(_db.creditCards)
+        .insert(
+          CreditCardsCompanion.insert(
+            name: name.trim(),
+            statementDay: statementDay,
+            dueDay: dueDay,
+          ),
+        );
+  }
+
+  @override
+  Future<void> updateCard(
+    int id, {
+    required String name,
+    required int statementDay,
+    required int dueDay,
+  }) => _db.transaction(() async {
+    _checkCard(name, statementDay, dueDay);
+    await _requireCard(id);
+    await (_db.update(_db.creditCards)..where((t) => t.id.equals(id))).write(
+      CreditCardsCompanion(
+        name: Value(name.trim()),
+        statementDay: Value(statementDay),
+        dueDay: Value(dueDay),
+      ),
+    );
+  });
+
+  Future<CreditCardRow> _requireCard(int id) async =>
+      await (_db.select(
+        _db.creditCards,
+      )..where((t) => t.id.equals(id))).getSingleOrNull() ??
+      (throw const BudgetStorageException(BudgetStorageError.notFound));
+
+  @override
+  Future<int> addCardPurchase({
+    required int cardId,
+    required int amount,
+    required DateTime at,
+    String? note,
+  }) => _db.transaction(() async {
+    _checkPositive(amount);
+    await _requireCard(cardId);
+    final active = await _requireActive();
+    _checkExpenseDate(active, at);
+    return _insertEvent(
+      active.id,
+      BudgetEventKind.cardPurchase,
+      at,
+      amount: amount,
+      cardId: cardId,
+      note: _cleanNote(note),
+    );
+  });
+
+  @override
+  Future<int> payCard({
+    required int cardId,
+    required int amount,
+    required DateTime at,
+  }) => _db.transaction(() async {
+    _checkPositive(amount);
+    await _requireCard(cardId);
+    final active = await _requireActive();
+    _checkExpenseDate(active, at);
+    final owed = active.replay(_clock()).cardDues[cardId] ?? 0;
+    if (amount > owed) {
+      throw const BudgetStorageException(BudgetStorageError.overpaysCard);
+    }
+    return _insertEvent(
+      active.id,
+      BudgetEventKind.cardPayment,
+      at,
+      amount: amount,
+      cardId: cardId,
+    );
+  });
+
+  @override
+  Future<int> addCardInstallment({
+    required int cardId,
+    required String name,
+    required int monthlyAmount,
+    required int months,
+    required DateTime at,
+  }) => _db.transaction(() async {
+    final card = await _requireCard(cardId);
+    // The first month shows up on the statement after the purchase.
+    final firstStatement = CreditCard.nextDay(
+      card.statementDay,
+      dateOnly(at).add(const Duration(days: 1)),
+    );
+    final input = TemplateInput(
+      name: name,
+      type: RecurringType.installment,
+      amount: monthlyAmount,
+      dueDay: card.statementDay,
+      firstDueMonth: firstStatement,
+      months: months,
+    );
+    _checkTemplate(input);
+    final active = await loadActive();
+    final replay = active?.replay(_clock());
+    final id = await _db
+        .into(_db.recurringTemplates)
+        .insert(
+          _templateCompanion(
+            input,
+          ).copyWith(trackedFrom: Value(firstStatement), cardId: Value(cardId)),
+        );
+    if (active != null && replay != null && !replay.isFinished) {
+      final snapshot = await loadRecurring();
+      final due = RecurringPlanner.due(
+        RecurringSnapshot(
+          templates: [snapshot.template(id)!],
+          occurrences: snapshot.occurrences,
+        ),
+        from: firstStatement,
+        before: replay.salaryDate,
+        openCommitmentIds: const {},
+      );
+      for (final d in due) {
+        await _addLater(active.id, NewCommitment.due(d), at);
+      }
+    }
+    return id;
+  });
+
   // ---------------------------------------------------------------- helpers
 
   Future<CycleRecord> _requireActive() async =>
@@ -1016,6 +1251,7 @@ class DriftBudgetRepository implements BudgetRepository {
     String? note,
     int? templateId,
     int? payoutId,
+    int? cardId,
   }) => _db
       .into(_db.budgetEvents)
       .insert(
@@ -1030,6 +1266,7 @@ class DriftBudgetRepository implements BudgetRepository {
           note: Value(note),
           templateId: Value(templateId),
           payoutId: Value(payoutId),
+          cardId: Value(cardId),
         ),
       );
 

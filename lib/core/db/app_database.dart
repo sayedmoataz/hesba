@@ -32,6 +32,33 @@ class BudgetCycles extends Table {
 
 enum StoredRecurringType { installment, bill, subscription, gam3eya }
 
+/// Credit cards (schema v6). The limit is never part of the balance, so it
+/// isn't stored.
+@DataClassName('CreditCardRow')
+class CreditCards extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+  IntColumn get statementDay => integer().check(
+    const CustomExpression<bool>('statement_day BETWEEN 1 AND 31'),
+  )();
+  IntColumn get dueDay => integer().check(
+    const CustomExpression<bool>('due_day BETWEEN 1 AND 31'),
+  )();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// Card debt a cycle starts with: carried over or entered at setup.
+@DataClassName('CycleCardDueRow')
+class CycleCardDues extends Table {
+  IntColumn get cycleId => integer().references(BudgetCycles, #id)();
+  IntColumn get cardId => integer().references(CreditCards, #id)();
+  IntColumn get amount =>
+      integer().check(const CustomExpression<bool>('amount >= 0'))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {cycleId, cardId};
+}
+
 /// Monthly commitments (schema v5). Cycles copy their due dates when they
 /// are created, so edits only change future cycles.
 @DataClassName('RecurringTemplateRow')
@@ -60,6 +87,9 @@ class RecurringTemplates extends Table {
 
   /// The id from an imported JSON file, so a second import adds nothing.
   TextColumn get externalId => text().nullable().unique()();
+
+  /// An installment bought on this card (v6).
+  IntColumn get cardId => integer().nullable().references(CreditCards, #id)();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -111,6 +141,9 @@ class BudgetCommitments extends Table {
   /// A due date the user removed while setting up the cycle. Never part of
   /// the budget; kept so the month isn't offered again.
   BoolColumn get skipped => boolean().withDefault(const Constant(false))();
+
+  /// A month of a card installment (v6): becomes card due on [dueDate].
+  IntColumn get cardId => integer().nullable().references(CreditCards, #id)();
 }
 
 enum BudgetEventKind {
@@ -121,6 +154,8 @@ enum BudgetEventKind {
   extraIncome,
   balanceCorrection,
   salaryDateChanged,
+  cardPurchase,
+  cardPayment,
 }
 
 enum StoredIncomeMode { addToPot, spreadOverDays, addToBuffer }
@@ -150,6 +185,9 @@ class BudgetEvents extends Table {
   /// Income only: the standalone payout this is.
   IntColumn get payoutId =>
       integer().nullable().references(StandalonePayouts, #id)();
+
+  /// Card purchases and payments (v6).
+  IntColumn get cardId => integer().nullable().references(CreditCards, #id)();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -159,6 +197,8 @@ class BudgetEvents extends Table {
     BudgetCycles,
     RecurringTemplates,
     StandalonePayouts,
+    CreditCards,
+    CycleCardDues,
     BudgetCommitments,
     BudgetEvents,
   ],
@@ -168,7 +208,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'hesba'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -176,10 +216,12 @@ class AppDatabase extends _$AppDatabase {
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.createTable(appSettings);
       if (from < 3) {
-        // Created with today's columns, so v5's additions are already there.
+        // Created with today's columns, so later additions are already there.
         await m.createTable(budgetCycles);
         await m.createTable(recurringTemplates);
         await m.createTable(standalonePayouts);
+        await m.createTable(creditCards);
+        await m.createTable(cycleCardDues);
         await m.createTable(budgetCommitments);
         await m.createTable(budgetEvents);
         await m.createIndex(budgetEventsByCycle);
@@ -201,6 +243,16 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(budgetCommitments, budgetCommitments.skipped);
         await m.addColumn(budgetEvents, budgetEvents.templateId);
         await m.addColumn(budgetEvents, budgetEvents.payoutId);
+      }
+      if (from >= 3 && from < 6) {
+        await m.createTable(creditCards);
+        await m.createTable(cycleCardDues);
+        // Templates created by the v5 step above already have it.
+        if (from == 5) {
+          await m.addColumn(recurringTemplates, recurringTemplates.cardId);
+        }
+        await m.addColumn(budgetCommitments, budgetCommitments.cardId);
+        await m.addColumn(budgetEvents, budgetEvents.cardId);
       }
     },
     beforeOpen: (details) async {

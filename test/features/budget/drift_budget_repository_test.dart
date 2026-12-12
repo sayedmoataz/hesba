@@ -862,4 +862,120 @@ void main() {
       );
     });
   });
+
+  group('credit cards', () {
+    test('purchase, overpay refused, partial payment, undo', () async {
+      await createSpecCycle();
+      final card = await repo.addCard(
+        name: 'Visa',
+        statementDay: 25,
+        dueDay: 15,
+      );
+      final before = (await repo.loadActive())!.replay(now).today!;
+      final purchase = await repo.addCardPurchase(
+        cardId: card,
+        amount: 30000,
+        at: now,
+        note: 'Shoes',
+      );
+      var r = (await repo.loadActive())!.replay(now);
+      expect(r.cardDues, {card: 30000});
+      expect(r.balance, 850000 + 0); // cash doesn't move
+      expect(r.today!.canSpend, before.canSpend - 30000);
+
+      expect(
+        () => repo.payCard(cardId: card, amount: 30001, at: now),
+        throwsA(
+          isA<BudgetStorageException>().having(
+            (e) => e.error,
+            'error',
+            BudgetStorageError.overpaysCard,
+          ),
+        ),
+      );
+      await repo.payCard(cardId: card, amount: 10000, at: now);
+      r = (await repo.loadActive())!.replay(now);
+      expect(r.cardDues, {card: 20000});
+      expect(r.balance, 840000);
+      expect(r.today!.canSpend, before.canSpend - 30000);
+
+      await repo.deleteEntry(purchase);
+      r = (await repo.loadActive())!.replay(now);
+      expect(r.cardDues, {card: -10000});
+    });
+
+    test('debt at setup is stored and carried to the next cycle', () async {
+      final card = await repo.addCard(
+        name: 'Visa',
+        statementDay: 25,
+        dueDay: 15,
+      );
+      await repo.createCycle(
+        startDate: dec(1),
+        salaryDate: dec(21),
+        openingBalance: 1000000,
+        emergencyBuffer: 0,
+        cardDues: {card: 200000},
+      );
+      var active = (await repo.loadActive())!;
+      expect(active.cycle.cardDues, {card: 200000});
+      expect(active.cycle.available, 800000);
+
+      now = dec(21);
+      final plan = CycleRolloverPlanner.plan(active.replay(now));
+      expect(plan.carriedCardDues, {card: 200000});
+      await repo.startNextCycle(
+        rollover: plan,
+        salaryDate: DateTime(2027, 1, 21),
+        openingBalance: plan.moneyHeld,
+        emergencyBuffer: 0,
+      );
+      active = (await repo.loadActive())!;
+      expect(active.cycle.cardDues, {card: 200000});
+    });
+
+    test(
+      'an installment purchase moves to card due on statement day',
+      () async {
+        await createSpecCycle();
+        final card = await repo.addCard(
+          name: 'Visa',
+          statementDay: 10,
+          dueDay: 28,
+        );
+        final before = (await repo.loadActive())!.replay(now).today!;
+        await repo.addCardInstallment(
+          cardId: card,
+          name: 'TV',
+          monthlyAmount: 100000,
+          months: 6,
+          at: now,
+        );
+        final active = (await repo.loadActive())!;
+        final part = active.commitments.single;
+        expect(part.cardId, card);
+        expect(part.dueDate, DateTime.utc(2026, 12, 10));
+        expect((part.sequence, part.sequenceTotal), (1, 6));
+        final today = active.replay(now).today!;
+        // Not spent today; the first month is reserved like any bill.
+        expect(today.spent, 0);
+        expect(today.pot, before.pot - 100000);
+
+        now = dec(10);
+        final r = active.replay(now);
+        expect(r.unpaidCommitments, isEmpty);
+        expect(r.cardDues, {card: 100000});
+        final snapshot = await repo.loadRecurring();
+        final next = RecurringPlanner.due(
+          snapshot,
+          from: dec(1),
+          before: DateTime(2027, 1, 21),
+          openCommitmentIds: const {},
+        ).single;
+        expect(next.cardId, card);
+        expect(next.dueDate, DateTime.utc(2027, 1, 10));
+        expect(next.sequence, 2);
+      },
+    );
+  });
 }

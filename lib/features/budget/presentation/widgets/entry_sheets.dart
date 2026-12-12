@@ -53,6 +53,26 @@ Future<void> showPaySheet(
   ),
 );
 
+/// Pays a card: amount (prefilled with what it's owed) and day.
+Future<void> showCardPaySheet(
+  BuildContext context, {
+  required String name,
+  required int owed,
+  required EntryDays days,
+  required Future<Object?> Function(int amount, DateTime day, int? slot) onSave,
+}) => _sheet(
+  context,
+  _DatedAmountForm(
+    title: context.l10n.payCardTitle(name),
+    amountLabel: context.l10n.paidAmount,
+    helper: context.l10n.cardPayHint(context.money(owed)),
+    initialAmount: owed,
+    days: days,
+    saveKey: const Key('saveCardPayment'),
+    onSave: (amount, day, slot, _) => onSave(amount, day, slot),
+  ),
+);
+
 /// Extra income: amount, day, and add to pot or spread over the days left.
 Future<void> showIncomeSheet(
   BuildContext context, {
@@ -116,7 +136,10 @@ class _DatedAmountForm extends StatefulWidget {
   /// Where the money can go; the first is the default. Empty: not income.
   final List<IncomeMode> incomeModes;
   final Key saveKey;
-  final Future<ExpenseDateError?> Function(
+
+  /// Returns null on success, an [ExpenseDateError] for a refused date, or
+  /// [BudgetStorageError.overpaysCard].
+  final Future<Object?> Function(
     int amount,
     DateTime day,
     int? slot,
@@ -172,7 +195,11 @@ class _DatedAmountFormState extends State<_DatedAmountForm> {
     if (error != null) {
       setState(() {
         _saving = false;
-        _dateError = dateErrorText(l10n, error);
+        if (error is ExpenseDateError) {
+          _dateError = dateErrorText(l10n, error);
+        } else {
+          _amountError = l10n.cardOverpay;
+        }
       });
       return;
     }

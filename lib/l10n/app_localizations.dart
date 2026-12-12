@@ -1036,6 +1036,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open-ended'**
   String get openEnded;
+
+  /// No description provided for @cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit cards'**
+  String get cards;
+
+  /// No description provided for @addCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Add card'**
+  String get addCard;
+
+  /// No description provided for @editCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit card'**
+  String get editCard;
+
+  /// No description provided for @cardName.
+  ///
+  /// In en, this message translates to:
+  /// **'Card name'**
+  String get cardName;
+
+  /// No description provided for @statementDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement day'**
+  String get statementDay;
+
+  /// No description provided for @cardDueDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment due day'**
+  String get cardDueDay;
+
+  /// No description provided for @cardsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No cards yet. The card limit is never part of your money, so Hesba doesn\'t ask for it.'**
+  String get cardsEmpty;
+
+  /// No description provided for @cardInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the name and the days (1 to 31).'**
+  String get cardInvalid;
+
+  /// No description provided for @cardOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {amount}'**
+  String cardOwed(String amount);
+
+  /// No description provided for @cardOwedNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing due'**
+  String get cardOwedNothing;
+
+  /// No description provided for @payByDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay by {date}'**
+  String payByDate(String date);
+
+  /// No description provided for @cardDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement day {statement}, due day {due}'**
+  String cardDays(String statement, String due);
+
+  /// No description provided for @payCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay'**
+  String get payCard;
+
+  /// No description provided for @payCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {name}'**
+  String payCardTitle(String name);
+
+  /// No description provided for @cardPayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed: {amount}. Paying the card isn\'t an expense.'**
+  String cardPayHint(String amount);
+
+  /// No description provided for @cardOverpay.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s more than the card is owed.'**
+  String get cardOverpay;
+
+  /// No description provided for @paidWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid with'**
+  String get paidWith;
+
+  /// No description provided for @cash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get cash;
+
+  /// No description provided for @installmentPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Installment purchase'**
+  String get installmentPurchase;
+
+  /// No description provided for @installmentPurchaseHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Doesn\'t count against today. Each month moves to the card\'s due on its statement day.'**
+  String get installmentPurchaseHelp;
+
+  /// No description provided for @whatYouBought.
+  ///
+  /// In en, this message translates to:
+  /// **'What you bought'**
+  String get whatYouBought;
+
+  /// No description provided for @cardDebtTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Card debt'**
+  String get cardDebtTitle;
+
+  /// No description provided for @cardDebtHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'What each card is owed now. Reserved until you pay it.'**
+  String get cardDebtHelp;
+
+  /// No description provided for @onCard.
+  ///
+  /// In en, this message translates to:
+  /// **'On {name}'**
+  String onCard(String name);
+
+  /// No description provided for @activityCardPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Card purchase ({card}) {note}'**
+  String activityCardPurchase(String card, String note);
+
+  /// No description provided for @activityCardPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid card {card}'**
+  String activityCardPayment(String card);
+
+  /// No description provided for @loadBuiltIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Load my saved data'**
+  String get loadBuiltIn;
 }
 
 class _AppLocalizationsDelegate

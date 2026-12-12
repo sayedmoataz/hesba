@@ -19,6 +19,7 @@ class StoredCommitment {
     this.sequence,
     this.sequenceTotal,
     this.skipped = false,
+    this.cardId,
   });
 
   final int id;
@@ -41,6 +42,9 @@ class StoredCommitment {
 
   /// Removed at cycle setup; never part of the budget.
   final bool skipped;
+
+  /// A month of a card installment: it becomes card due on [dueDate].
+  final int? cardId;
 }
 
 class NewCommitment {
@@ -51,6 +55,7 @@ class NewCommitment {
     this.dueDate,
     this.sequence,
     this.sequenceTotal,
+    this.cardId,
   });
 
   /// A template's due date, with the amount the user may have changed.
@@ -60,7 +65,8 @@ class NewCommitment {
       templateId = due.templateId,
       dueDate = due.dueDate,
       sequence = due.sequence,
-      sequenceTotal = due.sequenceTotal;
+      sequenceTotal = due.sequenceTotal,
+      cardId = due.cardId;
 
   final String title;
   final int amount;
@@ -68,6 +74,7 @@ class NewCommitment {
   final DateTime? dueDate;
   final int? sequence;
   final int? sequenceTotal;
+  final int? cardId;
 }
 
 /// What the user enters for a recurring template.
@@ -154,6 +161,9 @@ enum BudgetStorageError {
 
   /// The gam3eya payout was already received.
   payoutReceived,
+
+  /// A card payment above what the card is owed.
+  overpaysCard,
 }
 
 class BudgetStorageException implements Exception {
@@ -196,6 +206,7 @@ abstract interface class BudgetRepository {
     required int emergencyBuffer,
     List<NewCommitment> commitments = const [],
     List<NewCommitment> skipped = const [],
+    Map<int, int> cardDues = const {},
   });
 
   /// Fixes a typo in the active cycle's setup. The whole cycle is replayed
@@ -213,6 +224,7 @@ abstract interface class BudgetRepository {
     required int emergencyBuffer,
     List<NewCommitment> newCommitments = const [],
     List<NewCommitment> skipped = const [],
+    Map<int, int>? cardDues,
   });
 
   /// Throws [ExpenseDateException] unless [at] is inside the active cycle and
@@ -313,6 +325,47 @@ abstract interface class BudgetRepository {
 
   /// Salary day and expected salary saved by an import.
   Future<SalaryHints> loadSalaryHints();
+
+  // ------------------------------------------------------------ credit cards
+
+  Future<int> addCard({
+    required String name,
+    required int statementDay,
+    required int dueDay,
+  });
+
+  Future<void> updateCard(
+    int id, {
+    required String name,
+    required int statementDay,
+    required int dueDay,
+  });
+
+  /// A purchase (or fee) on a card: counts against [at]'s day, cash stays.
+  Future<int> addCardPurchase({
+    required int cardId,
+    required int amount,
+    required DateTime at,
+    String? note,
+  });
+
+  /// Pays part or all of what the card is owed now.
+  Future<int> payCard({
+    required int cardId,
+    required int amount,
+    required DateTime at,
+  });
+
+  /// A purchase split into [months] installments of [monthlyAmount]. It
+  /// doesn't count against today: each month is a reserved commitment until
+  /// the card's next statement days, then it becomes card due.
+  Future<int> addCardInstallment({
+    required int cardId,
+    required String name,
+    required int monthlyAmount,
+    required int months,
+    required DateTime at,
+  });
 }
 
 class ImportResult {

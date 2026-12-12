@@ -9,6 +9,7 @@ class CycleRollover {
     required this.leftover,
     required this.suggestedBuffer,
     required this.carriedCommitments,
+    this.carriedCardDues = const {},
   });
 
   /// The old salary date.
@@ -28,6 +29,9 @@ class CycleRollover {
   /// Unpaid commitments, still reserved in the new cycle.
   final List<ReservedCommitment> carriedCommitments;
 
+  /// Unpaid card dues, still reserved in the new cycle.
+  final Map<int, int> carriedCardDues;
+
   /// Builds the next cycle from these values and the user's entries.
   BudgetCycle nextCycle({
     DateTime? startDate,
@@ -35,12 +39,14 @@ class CycleRollover {
     required int openingBalance,
     int? emergencyBuffer,
     List<ReservedCommitment> newCommitments = const [],
+    Map<int, int>? cardDues,
   }) => BudgetCycle(
     startDate: startDate ?? this.startDate,
     salaryDate: salaryDate,
     openingBalance: openingBalance,
     emergencyBuffer: emergencyBuffer ?? suggestedBuffer,
     commitments: [...carriedCommitments, ...newCommitments],
+    cardDues: cardDues ?? carriedCardDues,
   );
 }
 
@@ -60,7 +66,12 @@ abstract final class CycleRolloverPlanner {
         .toList();
     final reserved = carried.fold(0, (sum, c) => sum + c.amount);
     final oldBuffer = finished.emergencyBuffer;
-    final leftover = finished.balance - reserved - oldBuffer;
+    final cardDues = {
+      for (final e in finished.cardDues.entries)
+        if (e.value > 0) e.key: e.value,
+    };
+    final cardDue = cardDues.values.fold(0, (sum, d) => sum + d);
+    final leftover = finished.balance - reserved - cardDue - oldBuffer;
     final buffer = oldBuffer + leftover;
     return CycleRollover(
       startDate: finished.salaryDate,
@@ -68,6 +79,7 @@ abstract final class CycleRolloverPlanner {
       leftover: leftover,
       suggestedBuffer: buffer < 0 ? 0 : buffer,
       carriedCommitments: carried,
+      carriedCardDues: cardDues,
     );
   }
 }

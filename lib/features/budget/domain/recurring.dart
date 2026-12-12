@@ -32,6 +32,7 @@ class RecurringTemplate {
     this.payoutAmount,
     this.payoutAlreadyReceived = false,
     this.ended = false,
+    this.cardId,
   }) : firstDueMonth = _month(firstDueMonth),
        trackedFrom = dateOnly(trackedFrom),
        payoutMonth = payoutMonth == null ? null : _month(payoutMonth) {
@@ -71,6 +72,10 @@ class RecurringTemplate {
 
   /// Ended by the user: no more due dates.
   final bool ended;
+
+  /// An installment bought on this card: each month moves to the card's
+  /// due on its date instead of being paid in cash.
+  final int? cardId;
 
   bool get isCounted => months != null;
 
@@ -121,6 +126,44 @@ class TemplateOccurrence {
   final bool paid;
 }
 
+/// A credit card. Its limit is never part of the balance, so it isn't
+/// stored.
+class CreditCard {
+  const CreditCard({
+    required this.id,
+    required this.name,
+    required this.statementDay,
+    required this.dueDay,
+  });
+
+  final int id;
+  final String name;
+
+  /// Day of the month the statement closes; installment months move to
+  /// the card's due on it.
+  final int statementDay;
+
+  /// Day of the month the payment is due.
+  final int dueDay;
+
+  /// The next [day]-of-month date on or after [from], clamped to the
+  /// month's length.
+  static DateTime nextDay(int day, DateTime from) {
+    final start = dateOnly(from);
+    for (var i = 0; i < 2; i++) {
+      final month = DateTime.utc(start.year, start.month + i);
+      final last = DateTime.utc(month.year, month.month + 1, 0).day;
+      final date = DateTime.utc(
+        month.year,
+        month.month,
+        day > last ? last : day,
+      );
+      if (!date.isBefore(start)) return date;
+    }
+    throw StateError('unreachable');
+  }
+}
+
 /// Money expected on a date with no gam3eya template behind it (imported).
 class StandalonePayout {
   StandalonePayout({
@@ -150,6 +193,7 @@ class RecurringSnapshot {
     this.receivedStandalone = const {},
     this.importedTemplateIds = const {},
     this.importedPayoutIds = const {},
+    this.cards = const [],
     this.firstCycleStart,
   });
 
@@ -169,6 +213,10 @@ class RecurringSnapshot {
   /// Ids from imported files already stored.
   final Set<String> importedTemplateIds;
   final Set<String> importedPayoutIds;
+
+  final List<CreditCard> cards;
+
+  CreditCard? card(int id) => cards.where((c) => c.id == id).firstOrNull;
 
   /// Start of the oldest stored cycle; null before the first one.
   final DateTime? firstCycleStart;
@@ -205,6 +253,7 @@ class DueCommitment {
 
   int? get sequenceTotal => template.months;
   int get templateId => template.id;
+  int? get cardId => template.cardId;
   String get title => template.name;
   int get amount => template.amount;
 

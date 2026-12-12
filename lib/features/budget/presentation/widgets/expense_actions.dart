@@ -41,13 +41,24 @@ Future<void> openExpenseSheet(BuildContext context, {ExpenseEvent? existing}) {
     context,
     existing: existing,
     days: entryDays(cubit),
-    onSave: (amount, day, note, slot) => existing == null
-        ? cubit.addExpense(
-            amount: amount,
-            day: day,
-            note: note,
-            correctionSlot: slot,
-          )
+    cards: [
+      for (final c in cubit.state.recurring.cards) (id: c.id, name: c.name),
+    ],
+    onSave: (amount, day, note, slot, cardId) => existing == null
+        ? cardId != null
+              ? cubit.addCardPurchase(
+                  cardId: cardId,
+                  amount: amount,
+                  day: day,
+                  note: note,
+                  correctionSlot: slot,
+                )
+              : cubit.addExpense(
+                  amount: amount,
+                  day: day,
+                  note: note,
+                  correctionSlot: slot,
+                )
         : cubit.updateExpense(
             id: existing.id,
             originalAt: existing.at,
@@ -107,6 +118,24 @@ Future<void> openPayoutSheet(BuildContext context, ExpectedPayout payout) {
       payout: payout,
       amount: amount,
       mode: mode,
+      day: day,
+      correctionSlot: slot,
+    ),
+  );
+}
+
+/// Pays part or all of a card's due.
+Future<void> openCardPaySheet(BuildContext context, CreditCard card) {
+  final cubit = context.read<BudgetCubit>();
+  final owed = cubit.state.replay!.cardDues[card.id] ?? 0;
+  return showCardPaySheet(
+    context,
+    name: card.name,
+    owed: owed,
+    days: entryDays(cubit),
+    onSave: (amount, day, slot) => cubit.payCard(
+      cardId: card.id,
+      amount: amount,
       day: day,
       correctionSlot: slot,
     ),

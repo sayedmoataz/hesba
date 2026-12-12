@@ -383,5 +383,94 @@
       }
     }
   },
-  "openEnded": "Open-ended"
+  "openEnded": "Open-ended",
+  "cards": "Credit cards",
+  "addCard": "Add card",
+  "editCard": "Edit card",
+  "cardName": "Card name",
+  "statementDay": "Statement day",
+  "cardDueDay": "Payment due day",
+  "cardsEmpty": "No cards yet. The card limit is never part of your money, so Hesba doesn't ask for it.",
+  "cardInvalid": "Check the name and the days (1 to 31).",
+  "cardOwed": "Due {amount}",
+  "@cardOwed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardOwedNothing": "Nothing due",
+  "payByDate": "Pay by {date}",
+  "@payByDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDays": "Statement day {statement}, due day {due}",
+  "@cardDays": {
+    "placeholders": {
+      "statement": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "payCard": "Pay",
+  "payCardTitle": "Pay {name}",
+  "@payCardTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cardPayHint": "Owed: {amount}. Paying the card isn't an expense.",
+  "@cardPayHint": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardOverpay": "That's more than the card is owed.",
+  "paidWith": "Paid with",
+  "cash": "Cash",
+  "installmentPurchase": "Installment purchase",
+  "installmentPurchaseHelp": "Doesn't count against today. Each month moves to the card's due on its statement day.",
+  "whatYouBought": "What you bought",
+  "cardDebtTitle": "Card debt",
+  "cardDebtHelp": "What each card is owed now. Reserved until you pay it.",
+  "onCard": "On {name}",
+  "@onCard": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "activityCardPurchase": "Card purchase ({card}) {note}",
+  "@activityCardPurchase": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      },
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "activityCardPayment": "Paid card {card}",
+  "@activityCardPayment": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "loadBuiltIn": "Load my saved data"
 }
