@@ -64,15 +64,17 @@ void main() {
   });
 }
 
-/// Holds reads until [release] completes.
+/// Reads the stored value at once but returns it only after [release]
+/// completes, like a slow disk read that started before a write.
 class _SlowStore implements SettingsStore {
   final inner = InMemorySettingsStore();
   final release = Completer<void>();
 
   @override
   Future<String?> read(String key) async {
+    final value = await inner.read(key);
     await release.future;
-    return inner.read(key);
+    return value;
   }
 
   @override
