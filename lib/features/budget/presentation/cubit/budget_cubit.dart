@@ -357,6 +357,7 @@ class BudgetCubit extends Cubit<BudgetState> {
     } on BudgetStorageException {
       // Already received (e.g. tapped twice): nothing more to do.
     }
+    return null;
   });
 
   /// Saves a salary date change dated now. Also used for "salary not
