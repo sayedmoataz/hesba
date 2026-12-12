@@ -172,7 +172,8 @@ abstract final class BudgetCalculator {
   /// last day, every day is closed and [BudgetReplay.today] is null.
   ///
   /// Events before the start date count on the start day. Events after
-  /// [asOf], or after the cycle's last day, are ignored.
+  /// [asOf], or after the cycle's last day, are ignored. If [asOf] is before
+  /// the start date, the start day is shown as today with no events.
   static BudgetReplay replay(
     BudgetCycle cycle,
     Iterable<BudgetEvent> events, {
@@ -204,7 +205,9 @@ abstract final class BudgetCalculator {
       var spent = 0;
 
       // Apply this day's events. Events before the start date land here too.
-      while (index < sorted.length && !sorted[index].day.isAfter(day)) {
+      while (index < sorted.length &&
+          !sorted[index].day.isAfter(day) &&
+          !sorted[index].day.isAfter(today)) {
         final event = sorted[index++];
         switch (event) {
           case ExpenseEvent(:final amount):
@@ -215,6 +218,14 @@ abstract final class BudgetCalculator {
             if (commitment == null) break; // unknown or already paid
             balance -= paidAmount;
             pot += commitment.amount - paidAmount;
+          case CommitmentAddedEvent(:final commitment):
+            if (unpaid.containsKey(commitment.id)) break;
+            unpaid[commitment.id] = commitment;
+            pot -= commitment.amount;
+          case CommitmentRemovedEvent(:final commitmentId):
+            final commitment = unpaid.remove(commitmentId);
+            if (commitment == null) break; // unknown, paid or removed
+            pot += commitment.amount;
           case ExtraIncomeEvent(:final amount, :final mode):
             balance += amount;
             switch (mode) {

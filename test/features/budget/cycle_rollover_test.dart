@@ -13,14 +13,16 @@ BudgetCycle fiveDays() => BudgetCycle(
   salaryDate: dec(6),
   openingBalance: 600000,
   emergencyBuffer: 50000,
-  commitments: const [ReservedCommitment(id: 'rent', amount: 50000)],
+  commitments: const [ReservedCommitment(id: rentId, amount: 50000)],
 );
 
 BudgetReplay finish(List<int> dailySpends) =>
     BudgetCalculator.replay(fiveDays(), [
       for (var i = 0; i < dailySpends.length; i++)
-        ExpenseEvent(id: 'e$i', at: dec(i + 1), amount: dailySpends[i]),
+        ExpenseEvent(id: i, at: dec(i + 1), amount: dailySpends[i]),
     ], asOf: dec(6));
+
+const rentId = 1;
 
 void main() {
   test('leftover goes to the next buffer; unpaid commitment carries over', () {
@@ -33,7 +35,7 @@ void main() {
     expect(plan.leftover, 50000);
     expect(plan.suggestedBuffer, 100000);
     expect(plan.carriedCommitments, [
-      const ReservedCommitment(id: 'rent', amount: 50000),
+      const ReservedCommitment(id: rentId, amount: 50000),
     ]);
   });
 
@@ -57,7 +59,7 @@ void main() {
   test('a deleted unpaid commitment becomes leftover', () {
     final plan = CycleRolloverPlanner.plan(
       finish([90000, 90000, 90000, 90000, 90000]),
-      deletedCommitmentIds: {'rent'},
+      deletedCommitmentIds: {rentId},
     );
     expect(plan.carriedCommitments, isEmpty);
     expect(plan.leftover, 100000);
@@ -67,9 +69,9 @@ void main() {
   test('a paid commitment does not carry over', () {
     final r = BudgetCalculator.replay(fiveDays(), [
       CommitmentPaidEvent(
-        id: 'p',
+        id: 100,
         at: dec(2),
-        commitmentId: 'rent',
+        commitmentId: rentId,
         paidAmount: 50000,
       ),
     ], asOf: dec(6));

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hesba/features/budget/domain/budget_calculator.dart';
 import 'package:hesba/features/budget/domain/budget_cycle.dart';
 import 'package:hesba/features/budget/domain/budget_event.dart';
+import 'package:hesba/features/budget/domain/expense_date_rule.dart';
 
 /// Dec [day], 2026 at [hour]:00 local time.
 DateTime dec(int day, [int hour = 12, int minute = 0]) =>
@@ -21,8 +22,8 @@ BudgetCycle cycle20({
   commitments: commitments,
 );
 
-var _ids = 0;
-String nextId() => 'e${(_ids++).toString().padLeft(4, '0')}';
+var _ids = 1000;
+int nextId() => _ids++;
 
 ExpenseEvent spend(int amount, DateTime at) =>
     ExpenseEvent(id: nextId(), at: at, amount: amount);
@@ -33,13 +34,15 @@ BudgetReplay replay(
   required DateTime asOf,
 }) => BudgetCalculator.replay(cycle, events, asOf: asOf);
 
+const rentId = 1;
+
 void main() {
   group('cycle', () {
     test('available = balance - unpaid commitments - buffer', () {
       final c = cycle20(
         balance: 1000000,
         buffer: 50000,
-        commitments: const [ReservedCommitment(id: 'rent', amount: 150000)],
+        commitments: const [ReservedCommitment(id: rentId, amount: 150000)],
       );
       expect(c.available, 800000);
       expect(c.days, 20);
@@ -84,7 +87,7 @@ void main() {
         cycle20(
           balance: 1000000,
           buffer: 50000,
-          commitments: const [ReservedCommitment(id: 'rent', amount: 150000)],
+          commitments: const [ReservedCommitment(id: rentId, amount: 150000)],
         ),
         [spend(30000, dec(1)), spend(45000, dec(2)), spend(65000, dec(3))],
         asOf: dec(4),
@@ -150,6 +153,15 @@ void main() {
         spend(10000, DateTime(2026, 11, 30)),
       ], asOf: dec(1));
       expect(r.today!.spent, 10000);
+    });
+
+    test('before the start date, nothing is applied yet', () {
+      final r = replay(cycle20(), [
+        spend(10000, dec(1)),
+      ], asOf: DateTime(2026, 11, 28));
+      expect(r.today!.date, DateTime.utc(2026, 12, 1));
+      expect(r.today!.spent, 0);
+      expect(r.balance, 800000);
     });
 
     test('events after today are ignored', () {
@@ -223,7 +235,7 @@ void main() {
   });
 
   group('commitments', () {
-    final rent = const ReservedCommitment(id: 'rent', amount: 100000);
+    final rent = const ReservedCommitment(id: rentId, amount: 100000);
     BudgetCycle withRent() => cycle20(balance: 900000, commitments: [rent]);
 
     test('reserved from the start', () {
@@ -237,7 +249,7 @@ void main() {
         CommitmentPaidEvent(
           id: nextId(),
           at: dec(1),
-          commitmentId: 'rent',
+          commitmentId: rentId,
           paidAmount: 80000,
         ),
       ], asOf: dec(1));
@@ -252,7 +264,7 @@ void main() {
         CommitmentPaidEvent(
           id: nextId(),
           at: dec(1),
-          commitmentId: 'rent',
+          commitmentId: rentId,
           paidAmount: 150000,
         ),
       ];
@@ -268,11 +280,73 @@ void main() {
       expect(after.today!.pot, 0);
     });
 
+    test(
+      'removing an unpaid commitment puts its money in the pot that day',
+      () {
+        final events = [
+          CommitmentRemovedEvent(
+            id: nextId(),
+            at: dec(3),
+            commitmentId: rentId,
+          ),
+        ];
+        final r = replay(withRent(), events, asOf: dec(3));
+        expect(r.today!.pot, 80000 + 100000);
+        expect(r.unpaidCommitments, isEmpty);
+        // Earlier days are not rewritten.
+        expect(r.closedDays.map((d) => d.daily), [40000, 40000]);
+        expect(r.closedDays.map((d) => d.pot), [40000, 80000]);
+      },
+    );
+
+    test('removing a paid commitment does nothing', () {
+      final r = replay(withRent(), [
+        CommitmentPaidEvent(
+          id: nextId(),
+          at: dec(1),
+          commitmentId: rentId,
+          paidAmount: 100000,
+        ),
+        CommitmentRemovedEvent(id: nextId(), at: dec(2), commitmentId: rentId),
+      ], asOf: dec(2));
+      expect(r.today!.pot, 40000);
+      expect(r.balance, 800000);
+    });
+
+    test('adding a commitment mid-cycle reserves it out of the pot', () {
+      final r = replay(cycle20(), [
+        CommitmentAddedEvent(
+          id: nextId(),
+          at: dec(3, 9),
+          commitment: const ReservedCommitment(id: 7, amount: 50000),
+        ),
+      ], asOf: dec(4));
+      // Pot was 80000 at the start of Dec 3; 30000 after reserving 50000,
+      // then +40000 at the close of Dec 3.
+      expect(r.closedDays.map((d) => d.pot), [40000, 80000, 70000]);
+      expect(r.closedDays.map((d) => d.daily), [40000, 40000, 40000]);
+      expect(r.unpaidCommitments.single.id, 7);
+      expect(r.today!.remaining, 750000);
+    });
+
+    test('a commitment added beyond the pot redistributes at day close', () {
+      final r = replay(cycle20(), [
+        CommitmentAddedEvent(
+          id: nextId(),
+          at: dec(1),
+          commitment: const ReservedCommitment(id: 7, amount: 95000),
+        ),
+      ], asOf: dec(2));
+      // pot -95000 + 40000 < 0: re-split 705000 over 19 days.
+      expect(r.closedDays.single.redistributed, isTrue);
+      expect(r.today!.daily, 705000 ~/ 19);
+    });
+
     test('paying the same commitment twice counts once', () {
       CommitmentPaidEvent pay(int day) => CommitmentPaidEvent(
         id: nextId(),
         at: dec(day),
-        commitmentId: 'rent',
+        commitmentId: rentId,
         paidAmount: 100000,
       );
       final r = replay(withRent(), [pay(1), pay(2)], asOf: dec(2));
@@ -337,14 +411,14 @@ void main() {
 
     test('same-day order follows the timestamp', () {
       final expenseFirst = replay(cycle20(), [
-        ExpenseEvent(id: 'z', at: dec(1, 9), amount: 10000),
-        BalanceCorrectionEvent(id: 'a', at: dec(1, 10), actualBalance: 790000),
+        ExpenseEvent(id: 2, at: dec(1, 9), amount: 10000),
+        BalanceCorrectionEvent(id: 1, at: dec(1, 10), actualBalance: 790000),
       ], asOf: dec(1));
       expect(expenseFirst.today!.pot, 0);
 
       final correctionFirst = replay(cycle20(), [
-        ExpenseEvent(id: 'z', at: dec(1, 10), amount: 10000),
-        BalanceCorrectionEvent(id: 'a', at: dec(1, 9), actualBalance: 790000),
+        ExpenseEvent(id: 2, at: dec(1, 10), amount: 10000),
+        BalanceCorrectionEvent(id: 1, at: dec(1, 9), actualBalance: 790000),
       ], asOf: dec(1));
       expect(correctionFirst.today!.pot, -10000);
       expect(correctionFirst.balance, 780000);
@@ -386,14 +460,14 @@ void main() {
       final r = replay(
         cycle20(
           balance: 900000,
-          commitments: const [ReservedCommitment(id: 'rent', amount: 100000)],
+          commitments: const [ReservedCommitment(id: rentId, amount: 100000)],
         ),
         [
           spend(40000, dec(1)), // pot 0
           CommitmentPaidEvent(
             id: nextId(),
             at: dec(2, 9),
-            commitmentId: 'rent',
+            commitmentId: rentId,
             paidAmount: 130000,
           ), // pot -30000
           SalaryDateChangedEvent(
@@ -415,6 +489,28 @@ void main() {
       expect(r.isFinished, isTrue);
       expect(r.closedDays, hasLength(5));
       expect(r.salaryDate, DateTime.utc(2026, 12, 6));
+    });
+  });
+
+  group('expense date', () {
+    ExpenseDateError? check(DateTime at, {DateTime? salary}) =>
+        checkExpenseDate(
+          cycle: cycle20(),
+          salaryDate: salary ?? dec(21),
+          at: at,
+          now: dec(10, 8),
+        );
+
+    test('inside the cycle and not in the future', () {
+      expect(check(dec(1, 0)), isNull);
+      expect(check(dec(10, 23)), isNull); // later today is fine
+      expect(check(dec(11)), ExpenseDateError.inFuture);
+      expect(check(DateTime(2026, 11, 30)), ExpenseDateError.beforeCycle);
+    });
+
+    test('uses the current salary date', () {
+      expect(check(dec(8), salary: dec(8)), ExpenseDateError.afterCycle);
+      expect(check(dec(7), salary: dec(8)), isNull);
     });
   });
 }

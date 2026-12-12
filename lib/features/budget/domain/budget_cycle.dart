@@ -4,7 +4,7 @@ import '../../../core/date_only.dart';
 class ReservedCommitment {
   const ReservedCommitment({required this.id, required this.amount});
 
-  final String id;
+  final int id;
 
   /// Reserved amount in piasters.
   final int amount;
