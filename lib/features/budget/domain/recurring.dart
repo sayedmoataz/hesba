@@ -487,6 +487,7 @@ abstract final class RecurringPlanner {
       for (final p in snapshot.standalonePayouts)
         if (!p.handledBefore &&
             !snapshot.receivedStandalone.contains(p.id) &&
+            !_gam3eyaReceived(snapshot, p.templateId) &&
             p.date.isBefore(end))
           ExpectedPayout(
             name: names[p.templateId] ?? p.name,
@@ -496,6 +497,15 @@ abstract final class RecurringPlanner {
           ),
     ]..sort((a, b) => a.date.compareTo(b.date));
   }
+}
+
+/// A linked payout is not expected again once its gam3eya's own payout was
+/// received.
+bool _gam3eyaReceived(RecurringSnapshot snapshot, int? templateId) {
+  if (templateId == null) return false;
+  final t = snapshot.template(templateId);
+  return t != null &&
+      (t.payoutAlreadyReceived || snapshot.receivedPayouts.contains(t.id));
 }
 
 int _key(DateTime d) => d.year * 12 + d.month;

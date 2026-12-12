@@ -358,4 +358,47 @@ void main() {
       id,
     );
   });
+
+  test(
+    'a payout linked after the gam3eya was received is not expected',
+    () async {
+      await cycle();
+      final id = await repo.addTemplate(
+        TemplateInput(
+          name: 'Circle',
+          type: RecurringType.gam3eya,
+          amount: 100000,
+          dueDay: 5,
+          firstDueMonth: DateTime.utc(2026, 1),
+          months: 10,
+          payoutMonth: DateTime.utc(2026, 12),
+          payoutAmount: 1000000,
+        ),
+        at: now,
+      );
+      await repo.receivePayout(
+        templateId: id,
+        amount: 1000000,
+        mode: IncomeMode.addToBuffer,
+        at: now,
+      );
+      final payoutId = await db
+          .into(db.standalonePayouts)
+          .insert(
+            StandalonePayoutsCompanion.insert(
+              name: 'Imported payout',
+              amount: 1000000,
+              date: DateTime.utc(2026, 12, 10),
+            ),
+          );
+      await repo.linkPayout(payoutId, id);
+      expect(
+        RecurringPlanner.expectedPayouts(
+          await repo.loadRecurring(),
+          before: DateTime.utc(2028),
+        ),
+        isEmpty,
+      );
+    },
+  );
 }
