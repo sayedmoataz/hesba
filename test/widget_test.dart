@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -6,13 +7,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hesba/app.dart';
 import 'package:hesba/core/db/app_database.dart';
 import 'package:hesba/core/db/drift_backup_service.dart';
+import 'package:hesba/core/home_widget/home_widget_bridge.dart';
 import 'package:hesba/core/launch/launch_actions.dart';
 import 'package:hesba/core/reminder/reminder_scheduler.dart';
 import 'package:hesba/core/settings/settings_store.dart';
 import 'package:hesba/features/budget/data/drift_budget_repository.dart';
 import 'package:hesba/features/budget/domain/budget_repository.dart';
 import 'package:hesba/features/budget/domain/recurring.dart';
+import 'package:hesba/features/settings/presentation/cubit/locale_cubit.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fixtures/fake_import.dart';
@@ -1205,6 +1209,62 @@ void main() {
       await tearDownApp(tester);
     });
   });
+
+  testWidgets('home widget gets every remaining day, localized', (
+    tester,
+  ) async {
+    final bridge = _FakeHomeWidget();
+    await seedCycle();
+    await tester.pumpWidget(
+      HesbaApp(
+        budgetRepository: repo,
+        homeWidget: bridge,
+        clock: () => now,
+        refreshAtMidnight: false,
+        locale: const Locale('en'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    var snap = bridge.last;
+    expect(snap['label'], 'You can spend today');
+    expect(snap['salaryDate'], '2026-12-21');
+    expect(snap['endText'], 'Salary day: tap to start the new cycle');
+    var days = snap['days'] as List;
+    expect(days.length, 20);
+    expect(days.first, {
+      'date': '2026-12-01',
+      'amount': '400 EGP',
+      'detail': '20 days left',
+      'warn': false,
+    });
+
+    await tester.tap(find.byKey(const Key('addExpense')));
+    await tester.pumpAndSettle();
+    await enterExpense(tester, '100');
+    days = bridge.last['days'] as List;
+    expect((days[0] as Map)['amount'], '300 EGP');
+    // Tomorrow: a new 400 plus today's unspent 300.
+    expect((days[1] as Map)['amount'], '700 EGP');
+
+    tester
+        .element(find.byKey(const Key('canSpend')))
+        .read<LocaleCubit>()
+        .setLocale(const Locale('ar'));
+    await tester.pumpAndSettle();
+    snap = bridge.last;
+    expect(((snap['days'] as List)[0] as Map)['amount'], '٣٠٠ ج.م');
+    await tearDownApp(tester);
+  });
+}
+
+class _FakeHomeWidget implements HomeWidgetBridge {
+  final sent = <String>[];
+
+  Map<String, dynamic> get last =>
+      jsonDecode(sent.last) as Map<String, dynamic>;
+
+  @override
+  Future<void> update(String snapshot) async => sent.add(snapshot);
 }
 
 class _FakeReminders implements ReminderScheduler {

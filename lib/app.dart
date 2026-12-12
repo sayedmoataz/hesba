@@ -1,4 +1,5 @@
 import 'core/backup/backup_service.dart';
+import 'core/home_widget/home_widget_bridge.dart';
 import 'core/l10n/l10n.dart';
 import 'core/launch/launch_actions.dart';
 import 'core/reminder/reminder_scheduler.dart';
@@ -7,6 +8,7 @@ import 'core/theme/app_theme.dart';
 import 'features/budget/domain/budget_repository.dart';
 import 'features/budget/presentation/cubit/budget_cubit.dart';
 import 'features/budget/presentation/pages/budget_flow_page.dart';
+import 'features/budget/presentation/widgets/home_widget_sync.dart';
 import 'features/settings/presentation/cubit/locale_cubit.dart';
 import 'features/settings/presentation/cubit/reminder_cubit.dart';
 import 'features/settings/presentation/cubit/theme_cubit.dart';
@@ -22,6 +24,7 @@ class HesbaApp extends StatelessWidget {
     this.backupService,
     this.launchActions,
     this.reminderScheduler,
+    this.homeWidget,
     this.clock,
     this.refreshAtMidnight = true,
     this.settingsStore,
@@ -38,6 +41,9 @@ class HesbaApp extends StatelessWidget {
 
   /// The end-of-day reminder on the device; the setting is hidden when null.
   final ReminderScheduler? reminderScheduler;
+
+  /// The home screen widget; nothing is sent when null.
+  final HomeWidgetBridge? homeWidget;
 
   /// Defaults to the real clock; tests pass a fixed one.
   final DateTime Function()? clock;
@@ -58,6 +64,7 @@ class HesbaApp extends StatelessWidget {
         RepositoryProvider<BackupService?>.value(value: backupService),
         RepositoryProvider<LaunchActions?>.value(value: launchActions),
         RepositoryProvider<ReminderScheduler?>.value(value: reminderScheduler),
+        RepositoryProvider<HomeWidgetBridge?>.value(value: homeWidget),
       ],
       child: MultiBlocProvider(
         providers: [
@@ -90,7 +97,9 @@ class HesbaApp extends StatelessWidget {
               theme: AppTheme.light,
               darkTheme: AppTheme.dark,
               themeMode: themeMode,
-              home: const ReminderSync(child: BudgetFlowPage()),
+              home: const HomeWidgetSync(
+                child: ReminderSync(child: BudgetFlowPage()),
+              ),
             );
           },
         ),

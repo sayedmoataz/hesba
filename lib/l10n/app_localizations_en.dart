@@ -851,4 +851,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reminderBody =>
       'You haven\'t logged anything today. Tap to add an expense.';
+
+  @override
+  String get widgetSetUp => 'Tap to set up your cycle';
+
+  @override
+  String get widgetSalaryDay => 'Salary day: tap to start the new cycle';
+
+  @override
+  String get widgetUsingBuffer => 'Using the emergency buffer';
+
+  @override
+  String widgetDaysLeft(String count) {
+    return '$count days left';
+  }
 }

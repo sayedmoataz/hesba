@@ -2,4 +2,6 @@
 <resources>
     <string name="shortcut_quick_add">سجّل مصروف</string>
     <string name="reminder_channel">تذكير يومي</string>
+    <string name="widget_description">تقدر تصرف كام النهارده، مع إضافة سريعة</string>
+    <string name="app_widget_name">حسبة: النهارده</string>
 </resources>

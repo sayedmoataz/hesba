@@ -840,4 +840,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get reminderBody => 'مسجلتش أي مصروف النهارده. دوس عشان تضيف واحد.';
+
+  @override
+  String get widgetSetUp => 'دوس عشان تعمل الدورة';
+
+  @override
+  String get widgetSalaryDay => 'يوم المرتب: دوس عشان تبدأ الدورة الجديدة';
+
+  @override
+  String get widgetUsingBuffer => 'بتصرف من فلوس الطوارئ';
+
+  @override
+  String widgetDaysLeft(String count) {
+    return 'فاضل $count يوم';
+  }
 }

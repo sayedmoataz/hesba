@@ -1552,6 +1552,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You haven\'t logged anything today. Tap to add an expense.'**
   String get reminderBody;
+
+  /// No description provided for @widgetSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to set up your cycle'**
+  String get widgetSetUp;
+
+  /// No description provided for @widgetSalaryDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary day: tap to start the new cycle'**
+  String get widgetSalaryDay;
+
+  /// No description provided for @widgetUsingBuffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Using the emergency buffer'**
+  String get widgetUsingBuffer;
+
+  /// No description provided for @widgetDaysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days left'**
+  String widgetDaysLeft(String count);
 }
 
 class _AppLocalizationsDelegate
