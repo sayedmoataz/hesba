@@ -56,9 +56,6 @@ class BudgetCycle {
     if (emergencyBuffer < 0) {
       throw ArgumentError.value(emergencyBuffer, 'emergencyBuffer');
     }
-    if (cardDues.values.any((d) => d < 0)) {
-      throw ArgumentError.value(cardDues, 'cardDues');
-    }
     final ids = commitments.map((c) => c.id).toSet();
     if (ids.length != commitments.length) {
       throw ArgumentError.value(commitments, 'commitments', 'duplicate ids');
@@ -81,7 +78,8 @@ class BudgetCycle {
   final List<ReservedCommitment> commitments;
 
   /// Card debt at the start (carried or entered at setup), by card id.
-  /// Reserved like a commitment until paid.
+  /// Reserved like a commitment until paid. Negative for a card carried
+  /// over in credit.
   final Map<int, int> cardDues;
 
   DateTime get lastDay => salaryDate.subtract(const Duration(days: 1));

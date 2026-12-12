@@ -1,9 +1,11 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
 
 import '../backup/backup_service.dart';
 import 'app_database.dart';
+import 'backup_schemas.dart';
 
 /// [BackupService] that copies the raw rows of every table, so a backup
 /// restores exactly what was stored.
@@ -13,6 +15,11 @@ class DriftBackupService implements BackupService {
   final AppDatabase _db;
 
   static const format = 'hesba-backup';
+
+  /// The CREATE statements of every schema a backup may come from, so
+  /// older backups can be rebuilt and migrated. A schema change must add
+  /// its version here (a test checks it).
+  static const schemas = backupSchemas;
 
   @override
   Future<String> export() async {
@@ -50,16 +57,15 @@ class DriftBackupService implements BackupService {
     if (version is! int) {
       throw const BackupFormatException(BackupProblem.notBackup);
     }
-    if (version != _db.schemaVersion) {
-      // Older backups would need the migrations replayed on their rows;
-      // there is only one released schema with real data so far.
-      throw BackupFormatException(
-        version > _db.schemaVersion
-            ? BackupProblem.newerVersion
-            : BackupProblem.invalidData,
-      );
+    if (version > _db.schemaVersion) {
+      throw const BackupFormatException(BackupProblem.newerVersion);
     }
     final tables = decoded['tables']! as Map<String, Object?>;
+    if (version < _db.schemaVersion) {
+      // Rebuilt on its own schema, then moved forward by the app's real
+      // migrations, then restored like a current backup.
+      return restore(await _upgrade(version, tables));
+    }
     final known = {for (final t in _db.allTables) t.actualTableName: t};
     // Every table must be there: a missing one would wipe its data.
     if (tables.length != known.length ||
@@ -107,4 +113,64 @@ class DriftBackupService implements BackupService {
     // tables changed.
     _db.notifyUpdates({for (final t in _db.allTables) TableUpdate.onTable(t)});
   }
+
+  /// Rebuilds an older backup in a temporary database at [version],
+  /// migrates it to the current schema and exports it again.
+  Future<String> _upgrade(int version, Map<String, Object?> tables) async {
+    final statements = schemas[version];
+    if (statements == null) {
+      throw const BackupFormatException(BackupProblem.invalidData);
+    }
+    final names = {
+      for (final sql in statements)
+        if (_tableName.firstMatch(sql) case final m?) m.group(1)!,
+    };
+    if (tables.length != names.length ||
+        tables.keys.any((k) => !names.contains(k))) {
+      throw const BackupFormatException(BackupProblem.invalidData);
+    }
+    final inserts = <(String, List<Object?>)>[];
+    for (final MapEntry(key: table, value: rows) in tables.entries) {
+      if (rows is! List) {
+        throw const BackupFormatException(BackupProblem.invalidData);
+      }
+      for (final row in rows) {
+        if (row is! Map<String, Object?> ||
+            row.keys.any((k) => !_identifier.hasMatch(k)) ||
+            row.values.any((v) => v is! int? && v is! String && v is! double)) {
+          throw const BackupFormatException(BackupProblem.invalidData);
+        }
+        final columns = row.keys.map((k) => '"$k"').join(', ');
+        final marks = List.filled(row.length, '?').join(', ');
+        inserts.add((
+          'INSERT INTO "$table" ($columns) VALUES ($marks)',
+          row.values.toList(),
+        ));
+      }
+    }
+    final old = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          for (final sql in statements) {
+            raw.execute(sql);
+          }
+          for (final (sql, values) in inserts) {
+            raw.execute(sql, values);
+          }
+          raw.execute('PRAGMA user_version = $version');
+        },
+      ),
+    );
+    try {
+      return await DriftBackupService(old).export();
+    } on Exception {
+      // A row that doesn't fit its schema, or a migration that failed.
+      throw const BackupFormatException(BackupProblem.invalidData);
+    } finally {
+      await old.close();
+    }
+  }
+
+  static final _tableName = RegExp(r'^CREATE TABLE "([a-z_]+)"');
+  static final _identifier = RegExp(r'^[a-z_]+$');
 }

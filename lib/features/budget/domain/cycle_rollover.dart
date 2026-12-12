@@ -29,7 +29,8 @@ class CycleRollover {
   /// Unpaid commitments, still reserved in the new cycle.
   final List<ReservedCommitment> carriedCommitments;
 
-  /// Unpaid card dues, still reserved in the new cycle.
+  /// Unpaid card dues, still reserved in the new cycle. Negative for a
+  /// card in credit (paid more than it was owed): the credit carries too.
   final Map<int, int> carriedCardDues;
 
   /// Builds the next cycle from these values and the user's entries.
@@ -66,10 +67,7 @@ abstract final class CycleRolloverPlanner {
         .toList();
     final reserved = carried.fold(0, (sum, c) => sum + c.amount);
     final oldBuffer = finished.emergencyBuffer;
-    final cardDues = {
-      for (final e in finished.cardDues.entries)
-        if (e.value > 0) e.key: e.value,
-    };
+    final cardDues = {...finished.cardDues};
     final cardDue = cardDues.values.fold(0, (sum, d) => sum + d);
     final leftover = finished.balance - reserved - cardDue - oldBuffer;
     final buffer = oldBuffer + leftover;

@@ -164,6 +164,10 @@ enum BudgetStorageError {
 
   /// A card payment above what the card is owed.
   overpaysCard,
+
+  /// A card installment month: the bank charges it whatever the cycle
+  /// says, so it can't be removed, skipped or re-priced.
+  paidThroughCard,
 }
 
 class BudgetStorageException implements Exception {

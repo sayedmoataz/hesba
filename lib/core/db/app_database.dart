@@ -52,8 +52,9 @@ class CreditCards extends Table {
 class CycleCardDues extends Table {
   IntColumn get cycleId => integer().references(BudgetCycles, #id)();
   IntColumn get cardId => integer().references(CreditCards, #id)();
-  IntColumn get amount =>
-      integer().check(const CustomExpression<bool>('amount >= 0'))();
+
+  /// Negative when the card is in credit (schema v7).
+  IntColumn get amount => integer()();
 
   @override
   Set<Column<Object>> get primaryKey => {cycleId, cardId};
@@ -208,7 +209,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'hesba'));
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -253,6 +254,10 @@ class AppDatabase extends _$AppDatabase {
         }
         await m.addColumn(budgetCommitments, budgetCommitments.cardId);
         await m.addColumn(budgetEvents, budgetEvents.cardId);
+      }
+      if (from >= 6 && from < 7) {
+        // Drops the amount >= 0 check: a card in credit carries over.
+        await m.alterTable(TableMigration(cycleCardDues));
       }
     },
     beforeOpen: (details) async {

@@ -2429,7 +2429,6 @@ class $CycleCardDuesTable extends CycleCardDues
     'amount',
     aliasedName,
     false,
-    check: () => const CustomExpression<bool>('amount >= 0'),
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
@@ -2504,6 +2503,8 @@ class $CycleCardDuesTable extends CycleCardDues
 class CycleCardDueRow extends DataClass implements Insertable<CycleCardDueRow> {
   final int cycleId;
   final int cardId;
+
+  /// Negative when the card is in credit (schema v7).
   final int amount;
   const CycleCardDueRow({
     required this.cycleId,

@@ -11,11 +11,11 @@ void main() {
 
   setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
 
-  for (final from in [1, 2, 3, 4, 5]) {
-    test('upgrades from v$from to v6 with the expected schema', () async {
+  for (final from in [1, 2, 3, 4, 5, 6]) {
+    test('upgrades from v$from to v7 with the expected schema', () async {
       final schema = await verifier.schemaAt(from);
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 6);
+      await verifier.migrateAndValidate(db, 7);
       await db.close();
     });
   }
