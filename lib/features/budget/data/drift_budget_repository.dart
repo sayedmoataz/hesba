@@ -200,9 +200,18 @@ class DriftBudgetRepository implements BudgetRepository {
       cardDues: cardDues,
     );
     _checkAmounts(commitments.map((c) => c.amount));
+    // Debt typed at setup; only a carried-over card can be in credit.
+    _checkAmounts(cardDues.values);
     return _db.transaction(() async {
       final active = await loadActive();
       if (active != null) _checkNoOverlap(active, startDate);
+      await _checkCardMonths(
+        from: startDate,
+        before: salaryDate,
+        commitments: commitments,
+        skipped: skipped,
+        openCommitmentIds: const {},
+      );
       final id = await _insertCycle(
         startDate,
         salaryDate,
@@ -271,12 +280,41 @@ class DriftBudgetRepository implements BudgetRepository {
       cardDues: dues,
     ); // validates
     _checkAmounts(newCommitments.map((c) => c.amount));
+    // A card can only be in credit by carrying it over unchanged.
+    for (final MapEntry(key: card, value: due) in dues.entries) {
+      if (due < 0 && rollover.carriedCardDues[card] != due) {
+        throw const BudgetStorageException(BudgetStorageError.negativeAmount);
+      }
+    }
     return _db.transaction(() async {
       final previous = await _requireActive();
-      if (!previous.replay(_clock()).isFinished) {
+      final finished = previous.replay(_clock());
+      if (!finished.isFinished) {
         throw const BudgetStorageException(BudgetStorageError.cycleNotFinished);
       }
       _checkNoOverlap(previous, start);
+      // Card months still waiting for their statement day can't be dropped.
+      final carriedIds = {for (final c in rollover.carriedCommitments) c.id};
+      final carried = {for (final c in rollover.carriedCommitments) c.id: c};
+      for (final c in finished.unpaidCommitments) {
+        if (c.cardId != null && carried[c.id]?.amount != c.amount) {
+          throw const BudgetStorageException(
+            BudgetStorageError.paidThroughCard,
+          );
+        }
+      }
+      final first =
+          await (_db.select(_db.budgetCycles)
+                ..orderBy([(t) => OrderingTerm.asc(t.startDate)])
+                ..limit(1))
+              .getSingle();
+      await _checkCardMonths(
+        from: _day(first.startDate),
+        before: salaryDate,
+        commitments: newCommitments,
+        skipped: skipped,
+        openCommitmentIds: carriedIds,
+      );
       final old = {for (final c in previous.commitments) c.id: c};
       final id = await _insertCycle(
         start,
@@ -311,6 +349,46 @@ class DriftBudgetRepository implements BudgetRepository {
       await _insertCardDues(id, dues);
       return id;
     });
+  }
+
+  /// A new cycle must take every card installment month due in it, at the
+  /// template's amount: the bank charges them whatever the cycle says.
+  Future<void> _checkCardMonths({
+    required DateTime from,
+    required DateTime before,
+    required List<NewCommitment> commitments,
+    required List<NewCommitment> skipped,
+    required Set<int> openCommitmentIds,
+  }) async {
+    if (skipped.any((c) => c.cardId != null)) {
+      throw const BudgetStorageException(BudgetStorageError.paidThroughCard);
+    }
+    final snapshot = await loadRecurring();
+    for (final c in commitments.where((c) => c.cardId != null)) {
+      final template = c.templateId == null
+          ? null
+          : snapshot.template(c.templateId!);
+      if (template == null || template.amount != c.amount) {
+        throw const BudgetStorageException(BudgetStorageError.paidThroughCard);
+      }
+    }
+    final expected = RecurringPlanner.due(
+      snapshot,
+      from: from,
+      before: before,
+      openCommitmentIds: openCommitmentIds,
+    ).where((d) => d.cardId != null);
+    for (final d in expected) {
+      final present = commitments.any(
+        (c) =>
+            c.templateId == d.templateId &&
+            c.dueDate != null &&
+            dateOnly(c.dueDate!) == d.dueDate,
+      );
+      if (!present) {
+        throw const BudgetStorageException(BudgetStorageError.paidThroughCard);
+      }
+    }
   }
 
   void _checkNoOverlap(CycleRecord previous, DateTime start) {
@@ -562,6 +640,14 @@ class DriftBudgetRepository implements BudgetRepository {
       _db.transaction(() async {
         final active = await _requireActive();
         _requireOpenCommitment(active, commitmentId);
+        final commitment = active.commitments.firstWhere(
+          (c) => c.id == commitmentId,
+        );
+        if (commitment.cardId != null) {
+          throw const BudgetStorageException(
+            BudgetStorageError.paidThroughCard,
+          );
+        }
         return _insertEvent(
           active.id,
           BudgetEventKind.commitmentRemoved,

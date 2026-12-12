@@ -700,6 +700,52 @@ void main() {
     await tearDownApp(tester);
   });
 
+  testWidgets('a card installment month cannot be removed', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final card = await repo.addCard(name: 'Visa', statementDay: 10, dueDay: 28);
+    await seedCycle();
+    now = dec(4);
+    await repo.addCardInstallment(
+      cardId: card,
+      name: 'TV',
+      monthlyAmount: 100000,
+      months: 3,
+      at: now,
+    );
+    final month = (await repo.loadActive())!.commitments.single;
+    await launch(tester);
+    expect(find.byKey(Key('bill-${month.id}')), findsOneWidget);
+    expect(find.byKey(Key('removeBill-${month.id}')), findsNothing);
+    expect(find.byKey(Key('payBill-${month.id}')), findsNothing);
+    await tearDownApp(tester);
+
+    // The next cycle's month is listed, but it can't be removed.
+    db = AppDatabase(NativeDatabase.memory());
+    repo = DriftBudgetRepository(db, clock: () => now);
+    // Statement on the 25th: the first month falls in the next cycle.
+    final card2 = await repo.addCard(
+      name: 'Visa',
+      statementDay: 25,
+      dueDay: 28,
+    );
+    await seedCycle();
+    await repo.addCardInstallment(
+      cardId: card2,
+      name: 'TV',
+      monthlyAmount: 100000,
+      months: 3,
+      at: now,
+    );
+    now = dec(21);
+    await launch(tester);
+    await pickDay(tester, const Key('salaryDateField'), 31);
+    expect(find.text('TV'), findsOneWidget);
+    expect(find.byKey(const Key('removeCommitment0')), findsNothing);
+    await tearDownApp(tester);
+  });
+
   testWidgets('import from JSON: paste, preview, uncheck, confirm', (
     tester,
   ) async {

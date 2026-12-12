@@ -355,13 +355,15 @@ class _BillsSection extends StatelessWidget {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconButton(
-                  key: Key('removeBill-${bill.id}'),
-                  tooltip: l10n.remove,
-                  onPressed: () => removeBill(context, bill),
-                  icon: const Icon(Icons.close),
-                ),
-                // A card installment month is paid through the card.
+                // A card installment month is paid through the card and
+                // can't be removed: the bank charges it anyway.
+                if (bill.cardId == null)
+                  IconButton(
+                    key: Key('removeBill-${bill.id}'),
+                    tooltip: l10n.remove,
+                    onPressed: () => removeBill(context, bill),
+                    icon: const Icon(Icons.close),
+                  ),
                 if (bill.cardId == null)
                   FilledButton.tonal(
                     key: Key('payBill-${bill.id}'),

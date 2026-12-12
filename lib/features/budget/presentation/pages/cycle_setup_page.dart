@@ -27,6 +27,7 @@ class _CommitmentRow {
     String title = '',
     String amount = '',
     this.carriedId,
+    this.carriedCardId,
     this.due,
   }) : title = TextEditingController(text: title),
        amount = TextEditingController(text: amount);
@@ -39,6 +40,13 @@ class _CommitmentRow {
 
   /// Id of the previous cycle's commitment this row carries over.
   final int? carriedId;
+
+  /// The card of a carried card installment month.
+  final int? carriedCardId;
+
+  /// A card installment month: the bank charges it, so it can't be
+  /// removed or re-priced.
+  bool get onCard => carriedCardId != null || due?.cardId != null;
 
   /// Set when the row is a recurring template's due date. Replaced when the
   /// plan changes (its "3 of 12" may move).
@@ -72,8 +80,9 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
   TextEditingController _debtFor(int cardId) =>
       _cardDebt.putIfAbsent(cardId, () {
         final carried = _rollover?.carriedCardDues[cardId];
+        // A card in credit isn't typed: it carries over as it is.
         return TextEditingController(
-          text: carried == null ? '' : Money.format(carried),
+          text: carried == null || carried < 0 ? '' : Money.format(carried),
         );
       });
 
@@ -109,6 +118,7 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
           title: titles[c.id] ?? '',
           amount: Money.format(c.amount),
           carriedId: c.id,
+          carriedCardId: c.cardId,
         ),
       );
     }
@@ -285,7 +295,11 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
     final cardDues = <int, int>{};
     for (final card in context.read<BudgetCubit>().state.recurring.cards) {
       final text = _debtFor(card.id).text;
-      if (text.trim().isEmpty) continue;
+      final credit = _rollover?.carriedCardDues[card.id];
+      if (text.trim().isEmpty) {
+        if (credit != null && credit < 0) cardDues[card.id] = credit;
+        continue;
+      }
       final debt = Money.tryParse(text);
       if (debt == null) {
         errors.add(_Error.cardDebt);
@@ -454,7 +468,7 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
                 key: ObjectKey(row),
                 row: row,
                 index: i,
-                onRemove: () => _removeRow(row),
+                onRemove: row.onCard ? null : () => _removeRow(row),
               ),
             Wrap(
               spacing: 8,
@@ -581,7 +595,9 @@ class _CommitmentTile extends StatelessWidget {
 
   final _CommitmentRow row;
   final int index;
-  final VoidCallback onRemove;
+
+  /// Null for a card installment month, which can't be removed.
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -624,7 +640,7 @@ class _CommitmentTile extends StatelessWidget {
             flex: 2,
             child: KeyedSubtree(
               key: Key('commitmentAmount$index'),
-              child: carried
+              child: carried || row.onCard
                   ? InputDecorator(
                       decoration: InputDecoration(
                         labelText: l10n.amountLabel,
@@ -640,12 +656,16 @@ class _CommitmentTile extends StatelessWidget {
                     ),
             ),
           ),
-          IconButton(
-            key: Key('removeCommitment$index'),
-            tooltip: l10n.remove,
-            onPressed: onRemove,
-            icon: const Icon(Icons.close),
-          ),
+          if (onRemove != null)
+            IconButton(
+              key: Key('removeCommitment$index'),
+              tooltip: l10n.remove,
+              onPressed: onRemove,
+              icon: const Icon(Icons.close),
+            )
+          else
+            // Keeps the rows lined up.
+            const SizedBox(width: 48),
         ],
       ),
     );
