@@ -227,5 +227,14 @@
   "addNote": "ملاحظة",
   "undo": "تراجع",
   "quickAddSaved": "اتسجل {amount}. تقدر تصرف النهارده: {canSpend}",
-  "quickAddShortcut": "سجّل مصروف"
+  "quickAddShortcut": "سجّل مصروف",
+  "previewLeftToday": "الفاضل للنهارده بعدها",
+  "previewOverBy": "زيادة عن مبلغ النهارده بـ",
+  "previewPotAfter": "الحصالة بعد النهارده",
+  "previewDailyFromTomorrow": "اليومي من بكرة",
+  "previewUsesBuffer": "كده هتاكل من فلوس الطوارئ.",
+  "whatIfTitle": "لو صرفت…",
+  "whatIfHint": "مفيش حاجة بتتسجل غير لما تدوس سجّلها.",
+  "whatIfLogIt": "سجّلها",
+  "menuWhatIf": "لو صرفت…"
 }

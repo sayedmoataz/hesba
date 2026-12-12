@@ -804,4 +804,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickAddShortcut => 'Add expense';
+
+  @override
+  String get previewLeftToday => 'Left for today after this';
+
+  @override
+  String get previewOverBy => 'Over today\'s amount by';
+
+  @override
+  String get previewPotAfter => 'Pot after today';
+
+  @override
+  String get previewDailyFromTomorrow => 'Daily from tomorrow';
+
+  @override
+  String get previewUsesBuffer => 'This eats into your emergency buffer.';
+
+  @override
+  String get whatIfTitle => 'What if I spend…';
+
+  @override
+  String get whatIfHint => 'Nothing is saved until you tap Log it.';
+
+  @override
+  String get whatIfLogIt => 'Log it';
+
+  @override
+  String get menuWhatIf => 'What if I spend…';
 }

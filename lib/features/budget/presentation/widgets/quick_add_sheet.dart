@@ -6,7 +6,9 @@ import '../../../../core/money/money.dart';
 import '../../../../core/widgets/money_field.dart';
 import '../../domain/expense_date_rule.dart';
 import 'day_slot_field.dart';
+import '../../domain/spend_preview.dart';
 import 'expense_sheet.dart';
+import 'spend_preview_panel.dart';
 
 /// Bottom sheet for logging a new expense in two taps: the amount is
 /// focused when it opens, the payment method starts on the last one used,
@@ -20,6 +22,8 @@ Future<void> showQuickAddSheet(
   required SaveExpense onSave,
   List<CardChoice> cards = const [],
   int? initialCardId,
+  int? initialAmount,
+  PreviewSpend? preview,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -36,6 +40,8 @@ Future<void> showQuickAddSheet(
           initialCardId: cards.any((c) => c.id == initialCardId)
               ? initialCardId
               : null,
+          initialAmount: initialAmount,
+          preview: preview,
         ),
       ),
     ),
@@ -48,8 +54,12 @@ class _QuickAddForm extends StatefulWidget {
     required this.onSave,
     required this.cards,
     required this.initialCardId,
+    this.initialAmount,
+    this.preview,
   });
 
+  final int? initialAmount;
+  final PreviewSpend? preview;
   final EntryDays days;
   final SaveExpense onSave;
   final List<CardChoice> cards;
@@ -60,7 +70,11 @@ class _QuickAddForm extends StatefulWidget {
 }
 
 class _QuickAddFormState extends State<_QuickAddForm> {
-  final _amount = TextEditingController();
+  late final _amount = TextEditingController(
+    text: widget.initialAmount == null
+        ? ''
+        : Money.format(widget.initialAmount!),
+  )..addListener(() => setState(() {}));
   final _note = TextEditingController();
   late DateTime _day = DaySlotField.local(widget.days.initialDay);
   late int? _cardId = widget.initialCardId;
@@ -80,6 +94,13 @@ class _QuickAddFormState extends State<_QuickAddForm> {
   }
 
   List<DateTime> get _corrections => widget.days.correctionsOn(_day);
+
+  SpendPreview? _preview() {
+    final amount = Money.tryParse(_amount.text);
+    if (widget.preview == null || amount == null || amount <= 0) return null;
+    final needsSlot = _corrections.isNotEmpty;
+    return widget.preview!(amount, _day, needsSlot ? _slot : null, _cardId);
+  }
 
   bool get _isToday => dateOnly(_day) == dateOnly(widget.days.today);
 
@@ -213,6 +234,10 @@ class _QuickAddFormState extends State<_QuickAddForm> {
                 _slotMissing = false;
               }),
             ),
+          ],
+          if (_preview() case final p?) ...[
+            const SizedBox(height: 12),
+            SpendPreviewPanel(p),
           ],
           const SizedBox(height: 12),
           FilledButton(

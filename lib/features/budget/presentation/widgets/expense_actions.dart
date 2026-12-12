@@ -37,7 +37,7 @@ EntryDays entryDays(BudgetCubit cubit, {DateTime? notBefore}) {
 /// Quick add from home: the amount is focused right away and the payment
 /// method starts on the last one used. After saving, a snackbar shows the
 /// new "can spend today" with Undo.
-Future<void> openQuickAdd(BuildContext context) async {
+Future<void> openQuickAdd(BuildContext context, {int? amount}) async {
   final cubit = context.read<BudgetCubit>();
   final messenger = ScaffoldMessenger.of(context);
   final lastCard = await cubit.loadLastCardId();
@@ -51,6 +51,13 @@ Future<void> openQuickAdd(BuildContext context) async {
       for (final c in cubit.state.recurring.cards) (id: c.id, name: c.name),
     ],
     initialCardId: lastCard,
+    initialAmount: amount,
+    preview: (amount, day, slot, cardId) => cubit.previewSpend(
+      amount: amount,
+      day: day,
+      correctionSlot: slot,
+      cardId: cardId,
+    ),
     onSave: (amount, day, note, slot, cardId) async {
       final result = await cubit.quickAdd(
         amount: amount,
@@ -107,6 +114,13 @@ Future<void> openExpenseSheet(BuildContext context, {ExpenseEvent? existing}) {
     cards: [
       for (final c in cubit.state.recurring.cards) (id: c.id, name: c.name),
     ],
+    preview: (amount, day, slot, cardId) => cubit.previewSpend(
+      amount: amount,
+      day: day,
+      correctionSlot: slot,
+      cardId: cardId,
+      replacing: existing,
+    ),
     onSave: (amount, day, note, slot, cardId) => existing == null
         ? cardId != null
               ? cubit.addCardPurchase(

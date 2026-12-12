@@ -15,10 +15,12 @@ import 'afford_page.dart';
 import 'cards_page.dart';
 import 'import_page.dart';
 import 'recurring_page.dart';
+import 'what_if_page.dart';
 
 enum _CycleAction {
   activity,
   recurring,
+  whatIf,
   afford,
   cards,
   import,
@@ -29,6 +31,15 @@ enum _CycleAction {
 }
 
 /// Today's remaining money, pot and days left, with today's expenses.
+/// "What if I spend X?"; "Log it" opens quick add with that amount.
+Future<void> _openWhatIf(BuildContext context) async {
+  final amount = await Navigator.of(context)
+      .push(WhatIfPage.route(context.read<BudgetCubit>()));
+  if (amount != null && context.mounted) {
+    await openQuickAdd(context, amount: amount);
+  }
+}
+
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
@@ -62,6 +73,7 @@ class HomePage extends StatelessWidget {
               _CycleAction.recurring => Navigator.of(
                 context,
               ).push(RecurringPage.route(context.read<BudgetCubit>())),
+              _CycleAction.whatIf => _openWhatIf(context),
               _CycleAction.afford => Navigator.of(
                 context,
               ).push(AffordPage.route(context.read<BudgetCubit>())),
@@ -86,6 +98,11 @@ class HomePage extends StatelessWidget {
                 key: const Key('menuRecurring'),
                 value: _CycleAction.recurring,
                 child: Text(l10n.manageRecurring),
+              ),
+              PopupMenuItem(
+                key: const Key('menuWhatIf'),
+                value: _CycleAction.whatIf,
+                child: Text(l10n.menuWhatIf),
               ),
               PopupMenuItem(
                 key: const Key('menuAfford'),

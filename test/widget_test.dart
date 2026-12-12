@@ -1038,6 +1038,89 @@ void main() {
     expect(find.byKey(const Key('expenseAmount')), findsOneWidget);
     await tearDownApp(tester);
   });
+
+  group('what if', () {
+    String text(WidgetTester tester, String key) =>
+        tester.widget<Text>(find.byKey(Key(key))).data!;
+
+    Future<void> typeAmount(WidgetTester tester, String key, String v) async {
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(Key(key)),
+          matching: find.byType(TextField),
+        ),
+        v,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('quick add previews today, the pot and the daily', (
+      tester,
+    ) async {
+      await seedCycle();
+      await launch(tester);
+      await tester.tap(find.byKey(const Key('addExpense')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('spendPreview')), findsNothing);
+
+      await typeAmount(tester, 'expenseAmount', '300');
+      expect(text(tester, 'previewLeftToday'), '100 EGP');
+      expect(text(tester, 'previewPot'), '100 EGP');
+      expect(find.byKey(const Key('previewDaily')), findsNothing);
+
+      await typeAmount(tester, 'expenseAmount', '500');
+      expect(text(tester, 'previewOverBy'), '100 EGP');
+      expect(text(tester, 'previewPot'), '0 EGP');
+      expect(text(tester, 'previewDaily'), '400 EGP → 394.73 EGP');
+      expect(find.byKey(const Key('previewBuffer')), findsNothing);
+
+      await typeAmount(tester, 'expenseAmount', '9000');
+      expect(find.byKey(const Key('previewBuffer')), findsOneWidget);
+      // Nothing saved.
+      expect((await repo.loadActive())!.expenses, isEmpty);
+      await tearDownApp(tester);
+    });
+
+    testWidgets('editing previews the change', (tester) async {
+      await seedCycle();
+      await repo.addExpense(amount: 30000, at: dec(1, 9));
+      await launch(tester);
+      expect(canSpend(tester), '100 EGP');
+      await tester.tap(find.text('300 EGP').last);
+      await tester.pumpAndSettle();
+      expect(text(tester, 'previewLeftToday'), '100 EGP');
+      await typeAmount(tester, 'expenseAmount', '100');
+      expect(text(tester, 'previewLeftToday'), '300 EGP');
+      await tearDownApp(tester);
+    });
+
+    testWidgets('what if page saves nothing until Log it', (tester) async {
+      await seedCycle();
+      await launch(tester);
+      await tester.tap(find.byKey(const Key('cycleMenu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('menuWhatIf')));
+      await tester.pumpAndSettle();
+      await typeAmount(tester, 'whatIfAmount', '150');
+      expect(text(tester, 'previewLeftToday'), '250 EGP');
+      expect((await repo.loadActive())!.expenses, isEmpty);
+
+      await tester.tap(find.byKey(const Key('whatIfLogIt')));
+      await tester.pumpAndSettle();
+      // Quick add opens with the amount filled in.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('expenseAmount')),
+          matching: find.text('150'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('saveExpense')));
+      await tester.pumpAndSettle();
+      expect(canSpend(tester), '250 EGP');
+      await tearDownApp(tester);
+    });
+  });
 }
 
 class _FakeLaunchActions implements LaunchActions {

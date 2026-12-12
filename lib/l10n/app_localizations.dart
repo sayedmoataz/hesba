@@ -1462,6 +1462,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add expense'**
   String get quickAddShortcut;
+
+  /// No description provided for @previewLeftToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Left for today after this'**
+  String get previewLeftToday;
+
+  /// No description provided for @previewOverBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Over today\'s amount by'**
+  String get previewOverBy;
+
+  /// No description provided for @previewPotAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Pot after today'**
+  String get previewPotAfter;
+
+  /// No description provided for @previewDailyFromTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily from tomorrow'**
+  String get previewDailyFromTomorrow;
+
+  /// No description provided for @previewUsesBuffer.
+  ///
+  /// In en, this message translates to:
+  /// **'This eats into your emergency buffer.'**
+  String get previewUsesBuffer;
+
+  /// No description provided for @whatIfTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What if I spend…'**
+  String get whatIfTitle;
+
+  /// No description provided for @whatIfHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is saved until you tap Log it.'**
+  String get whatIfHint;
+
+  /// No description provided for @whatIfLogIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Log it'**
+  String get whatIfLogIt;
+
+  /// No description provided for @menuWhatIf.
+  ///
+  /// In en, this message translates to:
+  /// **'What if I spend…'**
+  String get menuWhatIf;
 }
 
 class _AppLocalizationsDelegate

@@ -12,6 +12,7 @@ import '../../domain/cycle_rollover.dart';
 import '../../domain/expense_date_rule.dart';
 import '../../domain/json_import.dart';
 import '../../domain/recurring.dart';
+import '../../domain/spend_preview.dart';
 
 enum BudgetStatus {
   loading,
@@ -222,6 +223,32 @@ class BudgetCubit extends Cubit<BudgetState> {
         at: keepTime ? originalAt : _entryTime(day, correctionSlot),
         note: note,
       ),
+    );
+  }
+
+  /// "What if I spend [amount] on [day]?" Nothing is saved. [replacing]
+  /// previews an edit of that expense (keeping its time on its own day).
+  SpendPreview? previewSpend({
+    required int amount,
+    required DateTime day,
+    int? correctionSlot,
+    int? cardId,
+    ExpenseEvent? replacing,
+  }) {
+    final record = state.record;
+    if (record == null || state.status != BudgetStatus.active) return null;
+    final keepTime =
+        replacing != null &&
+        dateOnly(replacing.at) == dateOnly(day) &&
+        correctionSlot == null;
+    return SpendPreviewer.preview(
+      record.cycle,
+      record.events,
+      asOf: _clock(),
+      amount: amount,
+      at: keepTime ? replacing.at : _entryTime(day, correctionSlot),
+      cardId: cardId,
+      replacingId: replacing?.id,
     );
   }
 
