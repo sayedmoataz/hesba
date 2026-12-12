@@ -30,12 +30,13 @@ class CycleRollover {
 
   /// Builds the next cycle from these values and the user's entries.
   BudgetCycle nextCycle({
+    DateTime? startDate,
     required DateTime salaryDate,
     required int openingBalance,
     int? emergencyBuffer,
     List<ReservedCommitment> newCommitments = const [],
   }) => BudgetCycle(
-    startDate: startDate,
+    startDate: startDate ?? this.startDate,
     salaryDate: salaryDate,
     openingBalance: openingBalance,
     emergencyBuffer: emergencyBuffer ?? suggestedBuffer,

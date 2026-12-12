@@ -247,6 +247,63 @@ void main() {
     });
   });
 
+  group('cycle boundaries', () {
+    test('a new cycle may not overlap the active one', () async {
+      await createSpecCycle();
+      await expectLater(
+        repo.createCycle(
+          startDate: dec(20),
+          salaryDate: DateTime(2027, 1, 20),
+          openingBalance: 1,
+          emergencyBuffer: 0,
+        ),
+        throwsA(
+          isA<BudgetStorageException>().having(
+            (e) => e.error,
+            'error',
+            BudgetStorageError.overlapsPreviousCycle,
+          ),
+        ),
+      );
+    });
+
+    test('rollover needs the salary date to have come', () async {
+      await createSpecCycle();
+      now = dec(25);
+      final plan = CycleRolloverPlanner.plan(
+        (await repo.loadActive())!.replay(now),
+      );
+      now = dec(10);
+      await expectLater(
+        repo.startNextCycle(
+          rollover: plan,
+          salaryDate: DateTime(2027, 1, 21),
+          openingBalance: 1,
+          emergencyBuffer: 0,
+        ),
+        throwsA(
+          isA<BudgetStorageException>().having(
+            (e) => e.error,
+            'error',
+            BudgetStorageError.cycleNotFinished,
+          ),
+        ),
+      );
+    });
+
+    test('salary not received yet extends the active cycle', () async {
+      await createSpecCycle();
+      now = dec(22);
+      expect((await repo.loadActive())!.replay(now).isFinished, isTrue);
+      await repo.changeSalaryDate(newSalaryDate: dec(24), at: now);
+      final r = (await repo.loadActive())!.replay(now);
+      expect(r.isFinished, isFalse);
+      expect(r.today!.daysLeft, 2);
+      // A missed expense on Dec 21 is now inside the cycle.
+      await repo.addExpense(amount: 100, at: dec(21));
+    });
+  });
+
   group('rollover', () {
     test('starts the next cycle with carried commitments', () async {
       await createSpecCycle(

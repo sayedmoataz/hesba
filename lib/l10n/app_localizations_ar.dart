@@ -27,19 +27,58 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tryAgain => 'حاول تاني';
 
   @override
-  String get setupTitle => 'جهّز دورة المرتب';
+  String get saveError => 'ما عرفناش نحفظ. حاول تاني.';
 
   @override
-  String get editCycleTitle => 'تعديل الدورة';
+  String get save => 'حفظ';
 
   @override
-  String get currentBalance => 'رصيدك الحالي';
+  String get cancel => 'إلغاء';
 
   @override
-  String get currentBalanceHelper => 'كل الفلوس اللي معاك دلوقتي';
+  String get delete => 'حذف';
+
+  @override
+  String get remove => 'شيل';
+
+  @override
+  String get amountLabel => 'المبلغ';
+
+  @override
+  String get noteOptional => 'ملاحظة (اختياري)';
 
   @override
   String get invalidAmount => 'اكتب مبلغ صحيح';
+
+  @override
+  String get notSet => 'لسه ما اتحددش';
+
+  @override
+  String get setupTitle => 'جهّز دورة المرتب';
+
+  @override
+  String get newCycleTitle => 'ابدأ دورة جديدة';
+
+  @override
+  String get startDate => 'بداية الدورة';
+
+  @override
+  String startDateOverlap(String date) {
+    return 'الدورة الجديدة ما ينفعش تبدأ قبل $date';
+  }
+
+  @override
+  String balanceOn(String date) {
+    return 'الفلوس اللي كانت معاك يوم $date';
+  }
+
+  @override
+  String get balanceHelper => 'الكاش والبنك والمحافظ مع بعض';
+
+  @override
+  String balanceHintRollover(String amount) {
+    return 'المفروض كان معاك $amount قبل المرتب. زوّد عليهم المرتب.';
+  }
 
   @override
   String get nextSalaryDate => 'ميعاد المرتب الجاي';
@@ -51,19 +90,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get salaryDateNotInFuture => 'ميعاد المرتب لازم يكون بعد النهارده';
 
   @override
-  String get notSet => 'لسه ما اتحددش';
-
-  @override
   String get emergencyBuffer => 'مبلغ للطوارئ (اختياري)';
 
   @override
   String get emergencyBufferHelper => 'فلوس مش عايز تلمسها خالص';
 
   @override
+  String get bufferSuggestedHelper => 'مقترح: مبلغ الطوارئ اللي فات + اللي فضل';
+
+  @override
   String get billsTitle => 'التزامات لازم تتدفع قبل المرتب';
 
   @override
-  String get billsHelper => 'إيجار، أقساط، اشتراكات... اللي اتدفع مش هيتخصم.';
+  String get billsHelper => 'بتتحجز من أول يوم لحد ما تعلّم إنها اتدفعت.';
 
   @override
   String get billInvalid => 'كل التزام محتاج اسم ومبلغ أكبر من صفر';
@@ -72,84 +111,48 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addBill => 'إضافة التزام';
 
   @override
-  String get saveCycle => 'حفظ الدورة';
-
-  @override
   String get billLabel => 'الالتزام';
 
   @override
-  String get amountLabel => 'المبلغ';
+  String get carriedOver => 'من الدورة اللي فاتت';
 
   @override
-  String get alreadyPaid => 'اتدفع خلاص';
+  String get startCycle => 'ابدأ الدورة';
 
   @override
-  String get remove => 'حذف';
+  String get cycleEndedTitle => 'جه يوم المرتب';
 
   @override
-  String get editCycleTooltip => 'تعديل الدورة';
-
-  @override
-  String get expensesLoadError => 'مش قادرين نقرا مصاريفك.';
-
-  @override
-  String get addExpenseButton => 'مصروف';
-
-  @override
-  String get cycleEndedHeadline => 'النهارده يوم المرتب. جهّز دورتك الجديدة.';
-
-  @override
-  String get nothingLeftHeadline => 'مفيش حاجة فاضلة للصرف';
-
-  @override
-  String overBy(String amount) {
-    return 'زيادة $amount';
+  String leftFromLastCycle(String amount) {
+    return 'فضل من الدورة اللي فاتت: $amount';
   }
 
   @override
-  String get leftToSpendToday => 'المتاح للصرف النهارده';
-
-  @override
-  String dailyAllowanceInfo(int days, String daysText, String amount) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: 'المصروف اليومي $amount · $daysText يوم على المرتب',
-      few: 'المصروف اليومي $amount · $daysText أيام على المرتب',
-      two: 'المصروف اليومي $amount · يومين على المرتب',
-      one: 'المصروف اليومي $amount · يوم واحد على المرتب',
-    );
-    return '$_temp0';
+  String usedBufferLastCycle(String amount) {
+    return 'الدورة اللي فاتت سحبت $amount من مبلغ الطوارئ';
   }
 
   @override
-  String get coveredBySavingsNote => 'الزيادة هتتسحب من حصالتك.';
+  String get salaryNotReceived => 'المرتب لسه ما نزلش';
 
   @override
-  String uncoveredSpreadNote(int days, String daysText, String amount) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other:
-          '$amount أكتر من اللي في الحصالة. هيتخصم من الـ$daysText يوم الجايين.',
-      few:
-          '$amount أكتر من اللي في الحصالة. هيتخصم من الـ$daysText أيام الجاية.',
-      two: '$amount أكتر من اللي في الحصالة. هيتخصم من اليومين الجايين.',
-      one: '$amount أكتر من اللي في الحصالة. هيتخصم من بكرة.',
-    );
-    return '$_temp0';
-  }
+  String get salaryNotReceivedHelp =>
+      'اختار الميعاد الجديد للمرتب. الدورة الحالية هتكمّل لحد ساعتها.';
 
   @override
-  String uncoveredNote(String amount) {
-    return '$amount أكتر من اللي في الحصالة.';
-  }
+  String get addMissedExpense => 'سجّل مصروف نسيته';
 
   @override
-  String get savingsPot => 'الحصالة';
+  String get canSpendToday => 'تقدر تصرف النهارده';
 
   @override
-  String get savingsPotSubtitle => 'اللي ما اتصرفش من مصروف الأيام اللي فاتت';
+  String get dailyLabel => 'اليومي';
+
+  @override
+  String get potLabel => 'الحصالة';
+
+  @override
+  String get daysLeftLabel => 'الأيام الباقية';
 
   @override
   String get spentToday => 'صرفت النهارده';
@@ -158,31 +161,52 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nothingLoggedToday => 'مفيش مصاريف متسجلة النهارده.';
 
   @override
-  String get cycleDetails => 'تفاصيل الدورة';
+  String overspentNote(String amount) {
+    return 'صرفت أكتر من المتاح النهارده. من بكرة مصروفك اليومي هيبقى $amount.';
+  }
 
   @override
-  String get detailsBalance => 'الرصيد';
+  String get overspentLastDay => 'صرفت أكتر من المتاح النهارده.';
 
   @override
-  String get detailsUnpaidBills => 'التزامات لسه ما اتدفعتش';
+  String get bufferWarning => 'إنت بتصرف من مبلغ الطوارئ.';
 
   @override
-  String get detailsEmergencyBuffer => 'مبلغ الطوارئ';
+  String get addExpenseButton => 'مصروف';
 
   @override
-  String get detailsFreeToSpend => 'المتاح للصرف في الدورة دي';
+  String get cycleMenu => 'الدورة';
+
+  @override
+  String get allExpenses => 'كل المصاريف';
+
+  @override
+  String get changeSalaryDate => 'غيّر ميعاد المرتب';
+
+  @override
+  String get fixCycleSetup => 'صحّح الرصيد أو مبلغ الطوارئ';
+
+  @override
+  String get fixCycleSetupHelp =>
+      'للتصحيح بس لو كتبت غلط: الدورة كلها هتتحسب من أول يوم.';
+
+  @override
+  String get noExpensesYet => 'مفيش مصاريف في الدورة دي لسه.';
 
   @override
   String get logExpenseTitle => 'سجّل مصروف';
 
   @override
-  String get noteOptional => 'ملاحظة (اختياري)';
+  String get editExpenseTitle => 'تعديل المصروف';
 
   @override
-  String get save => 'حفظ';
+  String get expenseDate => 'التاريخ';
 
   @override
   String get expenseAmountError => 'اكتب مبلغ زي ٤٥ أو ١٢٫٥٠';
+
+  @override
+  String get expenseDateError => 'اختار يوم في الدورة دي ومش في المستقبل';
 
   @override
   String get language => 'اللغة';
@@ -207,4 +231,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get themeDark => 'داكن';
+
+  @override
+  String get today => 'النهارده';
 }

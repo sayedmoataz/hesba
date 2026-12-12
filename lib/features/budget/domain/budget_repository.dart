@@ -71,6 +71,12 @@ enum BudgetStorageError {
 
   /// Amounts can't be negative.
   negativeAmount,
+
+  /// A new cycle must start on or after the previous one's salary date.
+  overlapsPreviousCycle,
+
+  /// The active cycle hasn't reached its salary date yet.
+  cycleNotFinished,
 }
 
 class BudgetStorageException implements Exception {
@@ -103,6 +109,7 @@ abstract interface class BudgetRepository {
   Future<List<CycleRecord>> loadAll();
 
   /// Stores a new cycle, which becomes the active one. Returns its id.
+  /// It may not start before the current cycle's salary date.
   Future<int> createCycle({
     required DateTime startDate,
     required DateTime salaryDate,
@@ -116,9 +123,11 @@ abstract interface class BudgetRepository {
   Future<void> fixCycleSetup({int? openingBalance, int? emergencyBuffer});
 
   /// Starts the next cycle from a [CycleRollover] of the active one, carrying
-  /// its unpaid commitments over. Returns the new cycle's id.
+  /// its unpaid commitments over. [startDate] defaults to the old salary
+  /// date and may not be before it. Returns the new cycle's id.
   Future<int> startNextCycle({
     required CycleRollover rollover,
+    DateTime? startDate,
     required DateTime salaryDate,
     required int openingBalance,
     required int emergencyBuffer,

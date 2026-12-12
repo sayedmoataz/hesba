@@ -125,35 +125,101 @@ abstract class AppLocalizations {
   /// **'Try again'**
   String get tryAgain;
 
-  /// No description provided for @setupTitle.
+  /// No description provided for @saveError.
   ///
   /// In en, this message translates to:
-  /// **'Set up your cycle'**
-  String get setupTitle;
+  /// **'Couldn\'t save. Try again.'**
+  String get saveError;
 
-  /// No description provided for @editCycleTitle.
+  /// No description provided for @save.
   ///
   /// In en, this message translates to:
-  /// **'Edit cycle'**
-  String get editCycleTitle;
+  /// **'Save'**
+  String get save;
 
-  /// No description provided for @currentBalance.
+  /// No description provided for @cancel.
   ///
   /// In en, this message translates to:
-  /// **'Current balance'**
-  String get currentBalance;
+  /// **'Cancel'**
+  String get cancel;
 
-  /// No description provided for @currentBalanceHelper.
+  /// No description provided for @delete.
   ///
   /// In en, this message translates to:
-  /// **'All the money you have right now'**
-  String get currentBalanceHelper;
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @amountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get amountLabel;
+
+  /// No description provided for @noteOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get noteOptional;
 
   /// No description provided for @invalidAmount.
   ///
   /// In en, this message translates to:
   /// **'Enter a valid amount'**
   String get invalidAmount;
+
+  /// No description provided for @notSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get notSet;
+
+  /// No description provided for @setupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your cycle'**
+  String get setupTitle;
+
+  /// No description provided for @newCycleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new cycle'**
+  String get newCycleTitle;
+
+  /// No description provided for @startDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycle start date'**
+  String get startDate;
+
+  /// No description provided for @startDateOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'The new cycle can\'t start before {date}'**
+  String startDateOverlap(String date);
+
+  /// Label of the opening balance field. date is the cycle start date.
+  ///
+  /// In en, this message translates to:
+  /// **'Money you had on {date}'**
+  String balanceOn(String date);
+
+  /// No description provided for @balanceHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash, bank and wallets together'**
+  String get balanceHelper;
+
+  /// No description provided for @balanceHintRollover.
+  ///
+  /// In en, this message translates to:
+  /// **'Before the salary you should have had {amount}. Add the salary to it.'**
+  String balanceHintRollover(String amount);
 
   /// No description provided for @nextSalaryDate.
   ///
@@ -173,12 +239,6 @@ abstract class AppLocalizations {
   /// **'The salary date must be after today'**
   String get salaryDateNotInFuture;
 
-  /// No description provided for @notSet.
-  ///
-  /// In en, this message translates to:
-  /// **'Not set'**
-  String get notSet;
-
   /// No description provided for @emergencyBuffer.
   ///
   /// In en, this message translates to:
@@ -191,6 +251,12 @@ abstract class AppLocalizations {
   /// **'Money you never want to touch'**
   String get emergencyBufferHelper;
 
+  /// No description provided for @bufferSuggestedHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested: last buffer plus what was left'**
+  String get bufferSuggestedHelper;
+
   /// No description provided for @billsTitle.
   ///
   /// In en, this message translates to:
@@ -200,7 +266,7 @@ abstract class AppLocalizations {
   /// No description provided for @billsHelper.
   ///
   /// In en, this message translates to:
-  /// **'Rent, installments, subscriptions... Paid ones are not deducted.'**
+  /// **'Reserved from the first day until you mark them paid.'**
   String get billsHelper;
 
   /// No description provided for @billInvalid.
@@ -215,113 +281,83 @@ abstract class AppLocalizations {
   /// **'Add a bill'**
   String get addBill;
 
-  /// No description provided for @saveCycle.
-  ///
-  /// In en, this message translates to:
-  /// **'Save cycle'**
-  String get saveCycle;
-
   /// No description provided for @billLabel.
   ///
   /// In en, this message translates to:
   /// **'Bill'**
   String get billLabel;
 
-  /// No description provided for @amountLabel.
+  /// No description provided for @carriedOver.
   ///
   /// In en, this message translates to:
-  /// **'Amount'**
-  String get amountLabel;
+  /// **'From last cycle'**
+  String get carriedOver;
 
-  /// No description provided for @alreadyPaid.
+  /// No description provided for @startCycle.
   ///
   /// In en, this message translates to:
-  /// **'Already paid'**
-  String get alreadyPaid;
+  /// **'Start cycle'**
+  String get startCycle;
 
-  /// No description provided for @remove.
+  /// No description provided for @cycleEndedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Remove'**
-  String get remove;
+  /// **'Your salary day came'**
+  String get cycleEndedTitle;
 
-  /// No description provided for @editCycleTooltip.
+  /// No description provided for @leftFromLastCycle.
   ///
   /// In en, this message translates to:
-  /// **'Edit cycle'**
-  String get editCycleTooltip;
+  /// **'Left from the last cycle: {amount}'**
+  String leftFromLastCycle(String amount);
 
-  /// No description provided for @expensesLoadError.
+  /// No description provided for @usedBufferLastCycle.
   ///
   /// In en, this message translates to:
-  /// **'Could not read your expenses.'**
-  String get expensesLoadError;
+  /// **'Last cycle used {amount} of the emergency buffer'**
+  String usedBufferLastCycle(String amount);
 
-  /// No description provided for @addExpenseButton.
+  /// No description provided for @salaryNotReceived.
   ///
   /// In en, this message translates to:
-  /// **'Expense'**
-  String get addExpenseButton;
+  /// **'Salary not received yet'**
+  String get salaryNotReceived;
 
-  /// No description provided for @cycleEndedHeadline.
+  /// No description provided for @salaryNotReceivedHelp.
   ///
   /// In en, this message translates to:
-  /// **'Salary day. Set up your new cycle.'**
-  String get cycleEndedHeadline;
+  /// **'Pick the new salary date. The current cycle goes on until then.'**
+  String get salaryNotReceivedHelp;
 
-  /// No description provided for @nothingLeftHeadline.
+  /// No description provided for @addMissedExpense.
   ///
   /// In en, this message translates to:
-  /// **'Nothing left to spend'**
-  String get nothingLeftHeadline;
+  /// **'Add a missed expense'**
+  String get addMissedExpense;
 
-  /// No description provided for @overBy.
+  /// No description provided for @canSpendToday.
   ///
   /// In en, this message translates to:
-  /// **'Over by {amount}'**
-  String overBy(String amount);
+  /// **'You can spend today'**
+  String get canSpendToday;
 
-  /// No description provided for @leftToSpendToday.
+  /// No description provided for @dailyLabel.
   ///
   /// In en, this message translates to:
-  /// **'Left to spend today'**
-  String get leftToSpendToday;
+  /// **'Daily'**
+  String get dailyLabel;
 
-  /// days picks the plural form; daysText is the same number formatted for display.
-  ///
-  /// In en, this message translates to:
-  /// **'{days, plural, =1{Daily allowance {amount} · 1 day until salary} other{Daily allowance {amount} · {daysText} days until salary}}'**
-  String dailyAllowanceInfo(int days, String daysText, String amount);
-
-  /// No description provided for @coveredBySavingsNote.
-  ///
-  /// In en, this message translates to:
-  /// **'The extra comes out of your savings pot.'**
-  String get coveredBySavingsNote;
-
-  /// No description provided for @uncoveredSpreadNote.
-  ///
-  /// In en, this message translates to:
-  /// **'{days, plural, =1{{amount} is more than your savings. It will come out of the next day.} other{{amount} is more than your savings. It will come out of the next {daysText} days.}}'**
-  String uncoveredSpreadNote(int days, String daysText, String amount);
-
-  /// No description provided for @uncoveredNote.
-  ///
-  /// In en, this message translates to:
-  /// **'{amount} is more than your savings.'**
-  String uncoveredNote(String amount);
-
-  /// No description provided for @savingsPot.
+  /// No description provided for @potLabel.
   ///
   /// In en, this message translates to:
   /// **'Savings pot'**
-  String get savingsPot;
+  String get potLabel;
 
-  /// No description provided for @savingsPotSubtitle.
+  /// No description provided for @daysLeftLabel.
   ///
   /// In en, this message translates to:
-  /// **'Unspent allowance from earlier days'**
-  String get savingsPotSubtitle;
+  /// **'Days left'**
+  String get daysLeftLabel;
 
   /// No description provided for @spentToday.
   ///
@@ -335,35 +371,65 @@ abstract class AppLocalizations {
   /// **'Nothing logged today.'**
   String get nothingLoggedToday;
 
-  /// No description provided for @cycleDetails.
+  /// No description provided for @overspentNote.
   ///
   /// In en, this message translates to:
-  /// **'Cycle details'**
-  String get cycleDetails;
+  /// **'You went over today\'s amount. From tomorrow your daily will be {amount}.'**
+  String overspentNote(String amount);
 
-  /// No description provided for @detailsBalance.
+  /// No description provided for @overspentLastDay.
   ///
   /// In en, this message translates to:
-  /// **'Balance'**
-  String get detailsBalance;
+  /// **'You went over today\'s amount.'**
+  String get overspentLastDay;
 
-  /// No description provided for @detailsUnpaidBills.
+  /// No description provided for @bufferWarning.
   ///
   /// In en, this message translates to:
-  /// **'Unpaid bills'**
-  String get detailsUnpaidBills;
+  /// **'You\'re spending your emergency buffer.'**
+  String get bufferWarning;
 
-  /// No description provided for @detailsEmergencyBuffer.
+  /// No description provided for @addExpenseButton.
   ///
   /// In en, this message translates to:
-  /// **'Emergency buffer'**
-  String get detailsEmergencyBuffer;
+  /// **'Expense'**
+  String get addExpenseButton;
 
-  /// No description provided for @detailsFreeToSpend.
+  /// No description provided for @cycleMenu.
   ///
   /// In en, this message translates to:
-  /// **'Free to spend this cycle'**
-  String get detailsFreeToSpend;
+  /// **'Cycle'**
+  String get cycleMenu;
+
+  /// No description provided for @allExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'All expenses'**
+  String get allExpenses;
+
+  /// No description provided for @changeSalaryDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Change salary date'**
+  String get changeSalaryDate;
+
+  /// No description provided for @fixCycleSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix balance or buffer'**
+  String get fixCycleSetup;
+
+  /// No description provided for @fixCycleSetupHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only to fix a typo: the whole cycle is recalculated from the first day.'**
+  String get fixCycleSetupHelp;
+
+  /// No description provided for @noExpensesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No expenses in this cycle yet.'**
+  String get noExpensesYet;
 
   /// No description provided for @logExpenseTitle.
   ///
@@ -371,23 +437,29 @@ abstract class AppLocalizations {
   /// **'Log an expense'**
   String get logExpenseTitle;
 
-  /// No description provided for @noteOptional.
+  /// No description provided for @editExpenseTitle.
   ///
   /// In en, this message translates to:
-  /// **'Note (optional)'**
-  String get noteOptional;
+  /// **'Edit expense'**
+  String get editExpenseTitle;
 
-  /// No description provided for @save.
+  /// No description provided for @expenseDate.
   ///
   /// In en, this message translates to:
-  /// **'Save'**
-  String get save;
+  /// **'Date'**
+  String get expenseDate;
 
   /// No description provided for @expenseAmountError.
   ///
   /// In en, this message translates to:
   /// **'Enter an amount like 45 or 12.50'**
   String get expenseAmountError;
+
+  /// No description provided for @expenseDateError.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a day in this cycle, not in the future'**
+  String get expenseDateError;
 
   /// No description provided for @language.
   ///
@@ -436,6 +508,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dark'**
   String get themeDark;
+
+  /// No description provided for @today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get today;
 }
 
 class _AppLocalizationsDelegate

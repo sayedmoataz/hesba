@@ -159,6 +159,8 @@ class DriftBudgetRepository implements BudgetRepository {
     );
     _checkAmounts(commitments.map((c) => c.amount));
     return _db.transaction(() async {
+      final active = await loadActive();
+      if (active != null) _checkNoOverlap(active, startDate);
       final id = await _insertCycle(
         startDate,
         salaryDate,
@@ -190,12 +192,15 @@ class DriftBudgetRepository implements BudgetRepository {
   @override
   Future<int> startNextCycle({
     required CycleRollover rollover,
+    DateTime? startDate,
     required DateTime salaryDate,
     required int openingBalance,
     required int emergencyBuffer,
     List<NewCommitment> newCommitments = const [],
   }) {
+    final start = startDate ?? rollover.startDate;
     rollover.nextCycle(
+      startDate: start,
       salaryDate: salaryDate,
       openingBalance: openingBalance,
       emergencyBuffer: emergencyBuffer,
@@ -203,9 +208,13 @@ class DriftBudgetRepository implements BudgetRepository {
     _checkAmounts(newCommitments.map((c) => c.amount));
     return _db.transaction(() async {
       final previous = await _requireActive();
+      if (!previous.replay(_clock()).isFinished) {
+        throw const BudgetStorageException(BudgetStorageError.cycleNotFinished);
+      }
+      _checkNoOverlap(previous, start);
       final titles = {for (final c in previous.commitments) c.id: c.title};
       final id = await _insertCycle(
-        rollover.startDate,
+        start,
         salaryDate,
         openingBalance,
         emergencyBuffer,
@@ -228,6 +237,15 @@ class DriftBudgetRepository implements BudgetRepository {
       }
       return id;
     });
+  }
+
+  void _checkNoOverlap(CycleRecord previous, DateTime start) {
+    final salaryDate = previous.replay(_clock()).salaryDate;
+    if (dateOnly(start).isBefore(salaryDate)) {
+      throw const BudgetStorageException(
+        BudgetStorageError.overlapsPreviousCycle,
+      );
+    }
   }
 
   Future<int> _insertCycle(

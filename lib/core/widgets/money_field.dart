@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/l10n/l10n.dart';
+import '../l10n/l10n.dart';
 
 /// Text field for an EGP amount. Input digits stay Latin or Arabic-Indic as
 /// typed, whatever the UI language. Parsing happens in the cubit via [Money].

@@ -1,34 +1,333 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
-import 'package:flutter/widgets.dart' show Key, Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hesba/app.dart';
 import 'package:hesba/core/db/app_database.dart';
-import 'package:hesba/features/allowance/data/drift_expense_repository.dart';
-import 'package:hesba/features/cycle/data/drift_cycle_repository.dart';
+import 'package:hesba/features/budget/data/drift_budget_repository.dart';
+import 'package:hesba/features/budget/domain/budget_repository.dart';
+import 'package:material_ui/material_ui.dart';
+
+DateTime dec(int day, [int hour = 10]) => DateTime(2026, 12, day, hour);
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-  testWidgets('first launch shows the setup form and validates', (
-    tester,
-  ) async {
-    final db = AppDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
+  late AppDatabase db;
+  late DriftBudgetRepository repo;
+  late DateTime now;
+
+  setUp(() {
+    now = dec(1);
+    db = AppDatabase(NativeDatabase.memory());
+    repo = DriftBudgetRepository(db, clock: () => now);
+  });
+
+  Future<void> launch(WidgetTester tester, {Locale? locale}) async {
     await tester.pumpWidget(
       HesbaApp(
-        cycleRepository: DriftCycleRepository(db),
-        expenseRepository: DriftExpenseRepository(db),
-        locale: const Locale('en'),
+        budgetRepository: repo,
+        clock: () => now,
+        refreshAtMidnight: false,
+        locale: locale ?? const Locale('en'),
       ),
     );
     await tester.pumpAndSettle();
+  }
 
+  Future<void> tearDownApp(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+    await db.close();
+  }
+
+  /// Dec 1 to Dec 20 (salary Dec 21), 8,000 EGP free: 400 EGP a day.
+  Future<void> seedCycle({List<NewCommitment> commitments = const []}) =>
+      repo.createCycle(
+        startDate: dec(1),
+        salaryDate: dec(21),
+        openingBalance:
+            800000 + commitments.fold<int>(0, (s, c) => s + c.amount),
+        emergencyBuffer: 0,
+        commitments: commitments,
+      );
+
+  Future<void> pickDay(WidgetTester tester, Key field, int day) async {
+    await tester.tap(find.byKey(field));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('$day').last);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+  }
+
+  String canSpend(WidgetTester tester) =>
+      tester.widget<Text>(find.byKey(const Key('canSpend'))).data!;
+
+  Future<void> enterExpense(WidgetTester tester, String amount) async {
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const Key('expenseAmount')),
+        matching: find.byType(TextField),
+      ),
+      amount,
+    );
+    await tester.tap(find.byKey(const Key('saveExpense')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('first launch: setup validates, then shows home', (tester) async {
+    await launch(tester);
     expect(find.text('Set up your cycle'), findsOneWidget);
+    expect(find.text('Money you had on Dec 1, 2026'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('saveCycle')));
     await tester.pumpAndSettle();
     expect(find.text('Enter a valid amount'), findsOneWidget);
     expect(find.text('Pick the day your next salary arrives'), findsOneWidget);
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const Key('balanceField')),
+        matching: find.byType(TextField),
+      ),
+      '8000',
+    );
+    await pickDay(tester, const Key('salaryDateField'), 21);
+    await tester.tap(find.byKey(const Key('saveCycle')));
+    await tester.pumpAndSettle();
+
+    expect(canSpend(tester), '400 EGP');
+    expect(find.text('20'), findsOneWidget); // days left
+    await tearDownApp(tester);
+  });
+
+  testWidgets('add, edit and delete an expense', (tester) async {
+    await seedCycle();
+    await launch(tester);
+    expect(canSpend(tester), '400 EGP');
+
+    await tester.tap(find.byKey(const Key('addExpense')));
+    await tester.pumpAndSettle();
+    await enterExpense(tester, '300');
+    expect(canSpend(tester), '100 EGP');
+    expect(find.byKey(const Key('overspentNote')), findsNothing);
+
+    // Edit to go over today's amount: the new daily is previewed.
+    await tester.tap(find.text('300 EGP').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Edit expense'), findsOneWidget);
+    await enterExpense(tester, '450');
+    expect(canSpend(tester), '0 EGP');
+    // (800,000 - 45,000) / 19 days = 39,736 piasters.
+    expect(
+      find.text(
+        "You went over today's amount. From tomorrow your daily will be "
+        '397.36 EGP.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('450 EGP').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('deleteExpense')));
+    await tester.pumpAndSettle();
+    expect(canSpend(tester), '400 EGP');
+    expect(find.text('Nothing logged today.'), findsOneWidget);
+    await tearDownApp(tester);
+  });
+
+  testWidgets('a backdated expense updates the pot', (tester) async {
+    await seedCycle();
+    now = dec(3);
+    await launch(tester);
+    // Two untouched days: pot 800 EGP, can spend 1,200 EGP.
+    expect(canSpend(tester), '1,200 EGP');
+
+    await tester.tap(find.byKey(const Key('addExpense')));
+    await tester.pumpAndSettle();
+    await pickDay(tester, const Key('expenseDate'), 1);
+    await enterExpense(tester, '100');
+    expect(canSpend(tester), '1,100 EGP');
+    expect(find.text('Nothing logged today.'), findsOneWidget);
+    await tearDownApp(tester);
+  });
+
+  testWidgets('warns when the emergency buffer is in use', (tester) async {
+    await repo.createCycle(
+      startDate: dec(1),
+      salaryDate: dec(21),
+      openingBalance: 900000,
+      emergencyBuffer: 100000,
+    );
+    await repo.addExpense(amount: 850000, at: dec(1));
+    await launch(tester);
+    expect(canSpend(tester), '0 EGP');
+    expect(find.byKey(const Key('bufferWarning')), findsOneWidget);
+    expect(find.text('0 EGP'), findsWidgets); // daily shown as 0
+    await tearDownApp(tester);
+  });
+
+  testWidgets('all expenses are grouped by day', (tester) async {
+    await seedCycle();
+    await repo.addExpense(amount: 1500, at: dec(1, 9), note: 'Fuul');
+    now = dec(2);
+    await repo.addExpense(amount: 2500, at: dec(2, 9));
+    await launch(tester);
+
+    await tester.tap(find.byKey(const Key('cycleMenu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('menuAllExpenses')));
+    await tester.pumpAndSettle();
+    expect(find.text('Dec 2, 2026'), findsOneWidget);
+    expect(find.text('Dec 1, 2026'), findsOneWidget);
+    expect(find.text('Fuul'), findsOneWidget);
+    await tearDownApp(tester);
+  });
+
+  testWidgets('fixing the balance replays the cycle', (tester) async {
+    await seedCycle();
+    await launch(tester);
+    await tester.tap(find.byKey(const Key('cycleMenu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('menuFixSetup')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const Key('fixBalance')),
+        matching: find.byType(TextField),
+      ),
+      '10000',
+    );
+    await tester.tap(find.byKey(const Key('saveFix')));
+    await tester.pumpAndSettle();
+    expect(canSpend(tester), '500 EGP');
+    await tearDownApp(tester);
+  });
+
+  group('salary day', () {
+    testWidgets('shows the leftover and carries unpaid bills', (tester) async {
+      await seedCycle(
+        commitments: const [NewCommitment(title: 'Rent', amount: 100000)],
+      );
+      await repo.addExpense(amount: 700000, at: dec(1));
+      now = dec(21);
+      tester.view.physicalSize = const Size(800, 2000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await launch(tester);
+
+      expect(find.text('Start a new cycle'), findsOneWidget);
+      expect(find.text('Left from the last cycle: 1,000 EGP'), findsOneWidget);
+      expect(find.text('Money you had on Dec 21, 2026'), findsOneWidget);
+      expect(find.text('Rent'), findsOneWidget);
+      expect(find.text('From last cycle'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(
+              find.descendant(
+                of: find.byKey(const Key('bufferField')),
+                matching: find.byType(TextField),
+              ),
+            )
+            .controller!
+            .text,
+        '1,000',
+      );
+
+      // Removing the carried bill adds its money to the suggested buffer.
+      await tester.tap(find.byKey(const Key('removeCommitment0')));
+      await tester.pumpAndSettle();
+      expect(find.text('Rent'), findsNothing);
+      expect(
+        tester
+            .widget<TextField>(
+              find.descendant(
+                of: find.byKey(const Key('bufferField')),
+                matching: find.byType(TextField),
+              ),
+            )
+            .controller!
+            .text,
+        '2,000',
+      );
+
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('balanceField')),
+          matching: find.byType(TextField),
+        ),
+        '12000',
+      );
+      await pickDay(tester, const Key('salaryDateField'), 31);
+      await tester.tap(find.byKey(const Key('saveCycle')));
+      await tester.pumpAndSettle();
+
+      // Dec 21 to Dec 30: 10 days; 12,000 - 2,000 buffer = 10,000 EGP.
+      expect(canSpend(tester), '1,000 EGP');
+      final active = (await repo.loadActive())!;
+      expect(active.cycle.startDate, DateTime.utc(2026, 12, 21));
+      expect(active.commitments, isEmpty);
+      await tearDownApp(tester);
+    });
+
+    testWidgets('salary not received yet keeps the cycle going', (
+      tester,
+    ) async {
+      await seedCycle();
+      now = dec(21);
+      await launch(tester);
+      expect(find.text('Start a new cycle'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('salaryNotReceived')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('23').last);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      // Back on home: 8,000 EGP pot is kept, nothing left to re-split.
+      expect(find.byKey(const Key('canSpend')), findsOneWidget);
+      expect(canSpend(tester), '8,000 EGP');
+      expect(
+        (await repo.loadActive())!.replay(now).salaryDate,
+        DateTime.utc(2026, 12, 23),
+      );
+      await tearDownApp(tester);
+    });
+
+    testWidgets('a missed expense can be added to the old cycle', (
+      tester,
+    ) async {
+      await seedCycle();
+      now = dec(22);
+      await launch(tester);
+      expect(find.text('Left from the last cycle: 8,000 EGP'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('addMissedExpense')));
+      await tester.pumpAndSettle();
+      expect(find.text('Dec 20, 2026'), findsOneWidget); // last cycle day
+      await enterExpense(tester, '250');
+      expect(find.text('Left from the last cycle: 7,750 EGP'), findsOneWidget);
+      await tearDownApp(tester);
+    });
+  });
+
+  testWidgets('Arabic is the default and lays out right to left', (
+    tester,
+  ) async {
+    await seedCycle();
+    await tester.pumpWidget(
+      HesbaApp(
+        budgetRepository: repo,
+        clock: () => now,
+        refreshAtMidnight: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('تقدر تصرف النهارده'), findsOneWidget);
+    expect(canSpend(tester), '٤٠٠ ج.م');
+    expect(
+      Directionality.of(tester.element(find.byKey(const Key('canSpend')))),
+      TextDirection.rtl,
+    );
+    await tearDownApp(tester);
   });
 }

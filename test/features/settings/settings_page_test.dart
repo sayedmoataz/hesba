@@ -4,8 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hesba/app.dart';
 import 'package:hesba/core/db/app_database.dart';
 import 'package:hesba/core/settings/settings_store.dart';
-import 'package:hesba/features/allowance/data/drift_expense_repository.dart';
-import 'package:hesba/features/cycle/data/drift_cycle_repository.dart';
+import 'package:hesba/features/budget/data/drift_budget_repository.dart';
 import 'package:hesba/features/settings/presentation/cubit/locale_cubit.dart';
 import 'package:hesba/features/settings/presentation/cubit/theme_cubit.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,8 +19,8 @@ void main() {
     final store = InMemorySettingsStore();
     await tester.pumpWidget(
       HesbaApp(
-        cycleRepository: DriftCycleRepository(db),
-        expenseRepository: DriftExpenseRepository(db),
+        budgetRepository: DriftBudgetRepository(db),
+        refreshAtMidnight: false,
         settingsStore: store,
         locale: const Locale('en'),
       ),
@@ -53,8 +52,8 @@ void main() {
     final store = InMemorySettingsStore();
     await tester.pumpWidget(
       HesbaApp(
-        cycleRepository: DriftCycleRepository(db),
-        expenseRepository: DriftExpenseRepository(db),
+        budgetRepository: DriftBudgetRepository(db),
+        refreshAtMidnight: false,
         settingsStore: store,
       ),
     );
