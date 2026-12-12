@@ -9,9 +9,18 @@ import '../../domain/budget_event.dart';
 import '../cubit/budget_cubit.dart';
 import '../widgets/expense_actions.dart';
 import '../../domain/budget_repository.dart';
+import '../../domain/recurring.dart';
 import 'activity_page.dart';
+import 'recurring_page.dart';
 
-enum _CycleAction { activity, income, correction, salaryDate, fixSetup }
+enum _CycleAction {
+  activity,
+  recurring,
+  income,
+  correction,
+  salaryDate,
+  fixSetup,
+}
 
 /// Today's remaining money, pot and days left, with today's expenses.
 class HomePage extends StatelessWidget {
@@ -44,6 +53,9 @@ class HomePage extends StatelessWidget {
               _CycleAction.activity => Navigator.of(
                 context,
               ).push(ActivityPage.route(context.read<BudgetCubit>())),
+              _CycleAction.recurring => Navigator.of(
+                context,
+              ).push(RecurringPage.route(context.read<BudgetCubit>())),
               _CycleAction.income => openIncomeSheet(context),
               _CycleAction.correction => openCorrectionDialog(context),
               _CycleAction.salaryDate => pickSalaryDate(context),
@@ -54,6 +66,11 @@ class HomePage extends StatelessWidget {
                 key: const Key('menuActivity'),
                 value: _CycleAction.activity,
                 child: Text(l10n.activity),
+              ),
+              PopupMenuItem(
+                key: const Key('menuRecurring'),
+                value: _CycleAction.recurring,
+                child: Text(l10n.manageRecurring),
               ),
               PopupMenuItem(
                 key: const Key('menuIncome'),
@@ -128,6 +145,10 @@ class HomePage extends StatelessWidget {
           for (final e in todayExpenses) ExpenseTile(expense: e),
           const Divider(height: 32),
           _BillsSection(bills: unpaidBills),
+          if (state.expectedPayouts.isNotEmpty) ...[
+            const Divider(height: 32),
+            _ExpectedSection(payouts: state.expectedPayouts),
+          ],
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -256,7 +277,18 @@ class _BillsSection extends StatelessWidget {
             key: Key('bill-${bill.id}'),
             contentPadding: EdgeInsets.zero,
             title: Text(bill.title),
-            subtitle: Text(context.money(bill.amount)),
+            subtitle: Text(
+              [
+                context.money(bill.amount),
+                if (bill.dueDate != null)
+                  l10n.dueOn(context.date(bill.dueDate!)),
+                if (bill.sequence != null && bill.sequenceTotal != null)
+                  l10n.sequenceOf(
+                    context.number(bill.sequence!),
+                    context.number(bill.sequenceTotal!),
+                  ),
+              ].join(' · '),
+            ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -272,6 +304,41 @@ class _BillsSection extends StatelessWidget {
                   child: Text(l10n.pay),
                 ),
               ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Gam3eya payouts due in this cycle or earlier and not received yet.
+/// They don't count in daily until received.
+class _ExpectedSection extends StatelessWidget {
+  const _ExpectedSection({required this.payouts});
+
+  final List<ExpectedPayout> payouts;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l10n.expectedMoney, style: theme.textTheme.titleMedium),
+        Text(l10n.expectedHelp, style: theme.textTheme.bodySmall),
+        for (final p in payouts)
+          ListTile(
+            key: Key('payout-${p.template.id}'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.payoutName(p.template.name)),
+            subtitle: Text(
+              '${context.money(p.amount)} · ${context.date(p.date)}',
+            ),
+            trailing: FilledButton.tonal(
+              key: Key('receivePayout-${p.template.id}'),
+              onPressed: () => openPayoutSheet(context, p),
+              child: Text(l10n.received),
             ),
           ),
       ],

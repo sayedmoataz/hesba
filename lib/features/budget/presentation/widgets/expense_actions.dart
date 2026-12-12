@@ -7,6 +7,7 @@ import '../../../../core/money/money.dart';
 import '../../../../core/widgets/money_field.dart';
 import '../../domain/budget_event.dart';
 import '../../domain/budget_repository.dart';
+import '../../domain/recurring.dart';
 import '../cubit/budget_cubit.dart';
 import 'entry_sheets.dart';
 import 'expense_sheet.dart';
@@ -86,6 +87,24 @@ Future<void> openIncomeSheet(BuildContext context) {
     context,
     days: entryDays(cubit),
     onSave: (amount, mode, day, slot) => cubit.addIncome(
+      amount: amount,
+      mode: mode,
+      day: day,
+      correctionSlot: slot,
+    ),
+  );
+}
+
+/// Records a gam3eya payout as received.
+Future<void> openPayoutSheet(BuildContext context, ExpectedPayout payout) {
+  final cubit = context.read<BudgetCubit>();
+  return showPayoutSheet(
+    context,
+    name: payout.template.name,
+    expected: payout.amount,
+    days: entryDays(cubit),
+    onSave: (amount, mode, day, slot) => cubit.receivePayout(
+      templateId: payout.template.id,
       amount: amount,
       mode: mode,
       day: day,

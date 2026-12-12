@@ -18,6 +18,12 @@ abstract final class Money {
     return pounds * piastersPerPound + int.parse(fraction);
   }
 
+  /// Parses a whole count such as `12` or `١٢` (not money).
+  static int? tryParseWhole(String input) {
+    final text = _normalizeDigits(input.trim());
+    return RegExp(r'^\d{1,6}$').hasMatch(text) ? int.parse(text) : null;
+  }
+
   /// Formats piasters as `1,250.50`. Whole amounts drop the decimals.
   static String format(int piasters) {
     final negative = piasters < 0;

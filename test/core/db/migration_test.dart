@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide isNull;
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hesba/core/db/app_database.dart';
@@ -11,14 +11,41 @@ void main() {
 
   setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
 
-  for (final from in [1, 2, 3]) {
-    test('upgrades from v$from to v4 with the expected schema', () async {
+  for (final from in [1, 2, 3, 4]) {
+    test('upgrades from v$from to v5 with the expected schema', () async {
       final schema = await verifier.schemaAt(from);
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 4);
+      await verifier.migrateAndValidate(db, 5);
       await db.close();
     });
   }
+
+  test('v4 to v5 keeps cycles, commitments and events', () async {
+    final schema = await verifier.schemaAt(4);
+    final old = schema.rawDatabase;
+    old.execute(
+      'INSERT INTO budget_cycles (id, start_date, salary_date, '
+      'opening_balance, emergency_buffer) '
+      'VALUES (1, 1765497600, 1766361600, 800000, 0)',
+    );
+    old.execute(
+      "INSERT INTO budget_commitments (id, cycle_id, title, amount) "
+      "VALUES (1, 1, 'Rent', 300000)",
+    );
+    old.execute(
+      "INSERT INTO budget_events (cycle_id, kind, at, amount) "
+      "VALUES (1, 'expense', 1765500000, 2500)",
+    );
+
+    final db = AppDatabase(schema.newConnection());
+    final commitment = await db.select(db.budgetCommitments).getSingle();
+    expect(commitment.title, 'Rent');
+    expect(commitment.templateId, isNull);
+    expect(commitment.skipped, isFalse);
+    expect((await db.select(db.budgetEvents).getSingle()).amount, 2500);
+    expect(await db.select(db.recurringTemplates).get(), isEmpty);
+    await db.close();
+  });
 
   test(
     'v3 to v4 drops the old tables and keeps settings and budget data',

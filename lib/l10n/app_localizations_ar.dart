@@ -351,4 +351,144 @@ class AppLocalizationsAr extends AppLocalizations {
   String activitySalaryDate(String date) {
     return 'ميعاد المرتب اتغير لـ $date';
   }
+
+  @override
+  String get recurring => 'المتكررة';
+
+  @override
+  String get manageRecurring => 'الالتزامات المتكررة';
+
+  @override
+  String get recurringEmpty =>
+      'مفيش حاجة لسه. ضيف الأقساط والفواتير والاشتراكات والجمعيات، وكل دورة جديدة هتاخد مواعيدها.';
+
+  @override
+  String get addRecurring => 'ضيف التزام متكرر';
+
+  @override
+  String editRecurring(String name) {
+    return 'تعديل $name';
+  }
+
+  @override
+  String get typeInstallment => 'قسط';
+
+  @override
+  String get typeBill => 'فاتورة';
+
+  @override
+  String get typeSubscription => 'اشتراك';
+
+  @override
+  String get typeGam3eya => 'جمعية';
+
+  @override
+  String get recurringName => 'الاسم';
+
+  @override
+  String get monthlyAmount => 'المبلغ الشهري';
+
+  @override
+  String get billEstimateHelper => 'مبلغ تقريبي، تقدر تغيّره وانت بتدفع.';
+
+  @override
+  String get nextPaymentDate => 'ميعاد الدفعة الجاية';
+
+  @override
+  String get dueDayLabel => 'يوم الاستحقاق في الشهر';
+
+  @override
+  String get dueDayHelper => 'من ١ لـ ٣١. الشهور الأقصر بتاخد آخر يوم فيها.';
+
+  @override
+  String get monthsCount => 'عدد الدفعات';
+
+  @override
+  String get alreadyPaidLabel => 'اتدفع منهم قبل كده';
+
+  @override
+  String get payoutMonthLabel => 'شهر القبض';
+
+  @override
+  String get payoutAmountLabel => 'مبلغ القبض';
+
+  @override
+  String get payoutAlreadyReceived => 'قبضت الجمعية خلاص';
+
+  @override
+  String get templateInvalid =>
+      'راجع البيانات: اسم، مبلغ أكبر من صفر، وأعداد مظبوطة.';
+
+  @override
+  String get recurringEditHelp => 'التعديل هيسري من الدورة الجاية.';
+
+  @override
+  String get endRecurring => 'إنهاء';
+
+  @override
+  String endRecurringTitle(String name) {
+    return 'تنهي $name؟';
+  }
+
+  @override
+  String get endRecurringHelp =>
+      'مش هيتضاف للدورات الجاية. اللي موجود في الدورة دي هيفضل.';
+
+  @override
+  String get recurringEnded => 'منتهي';
+
+  @override
+  String get recurringDone => 'اتدفع كله';
+
+  @override
+  String paidOfTotal(String paid, String total) {
+    return 'اتدفع $paid من $total';
+  }
+
+  @override
+  String dueOnDay(String day) {
+    return 'يوم $day كل شهر';
+  }
+
+  @override
+  String sequenceOf(String n, String total) {
+    return '$n من $total';
+  }
+
+  @override
+  String dueOn(String date) {
+    return 'مستحق $date';
+  }
+
+  @override
+  String payoutOn(String date) {
+    return 'القبض $date';
+  }
+
+  @override
+  String get payoutDone => 'الجمعية اتقبضت';
+
+  @override
+  String get expectedMoney => 'فلوس جاية';
+
+  @override
+  String get expectedHelp => 'مش محسوبة غير لما تقبضها.';
+
+  @override
+  String payoutName(String name) {
+    return 'قبض $name';
+  }
+
+  @override
+  String get received => 'قبضت';
+
+  @override
+  String get incomeToBuffer => 'للطوارئ';
+
+  @override
+  String get incomeToBufferHelp =>
+      'هتتحط في مبلغ الطوارئ. المصروف اليومي مش هيتغير.';
+
+  @override
+  String get fromRecurring => 'من المتكررة';
 }

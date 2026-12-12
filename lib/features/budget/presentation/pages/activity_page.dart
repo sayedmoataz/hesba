@@ -30,6 +30,10 @@ class ActivityPage extends StatelessWidget {
     final titles = <int, String>{
       for (final c in record?.commitments ?? const []) c.id: c.title,
     };
+    final templateNames = <int, String>{
+      for (final t in context.watch<BudgetCubit>().state.recurring.templates)
+        t.id: t.name,
+    };
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.activity)),
@@ -47,7 +51,11 @@ class ActivityPage extends StatelessWidget {
                     ),
                   ),
                   for (final e in byDay[day]!)
-                    _ActivityTile(event: e, titles: titles),
+                    _ActivityTile(
+                      event: e,
+                      titles: titles,
+                      templateNames: templateNames,
+                    ),
                   const Divider(),
                 ],
               ],
@@ -57,10 +65,15 @@ class ActivityPage extends StatelessWidget {
 }
 
 class _ActivityTile extends StatelessWidget {
-  const _ActivityTile({required this.event, required this.titles});
+  const _ActivityTile({
+    required this.event,
+    required this.titles,
+    required this.templateNames,
+  });
 
   final BudgetEvent event;
   final Map<int, String> titles;
+  final Map<int, String> templateNames;
 
   @override
   Widget build(BuildContext context) {
@@ -79,9 +92,11 @@ class _ActivityTile extends StatelessWidget {
         l10n.activityPaid(title(commitmentId)),
         '-${context.money(paidAmount)}',
       ),
-      ExtraIncomeEvent(:final amount, :final mode) => (
+      ExtraIncomeEvent(:final amount, :final mode, :final templateId) => (
         Icons.add_card_outlined,
-        mode == IncomeMode.addToPot
+        templateId != null
+            ? l10n.payoutName(templateNames[templateId] ?? '')
+            : mode == IncomeMode.addToPot
             ? l10n.activityIncomePot
             : l10n.activityIncomeSpread,
         '+${context.money(amount)}',

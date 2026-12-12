@@ -30,6 +30,36 @@ class BudgetCycles extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+enum StoredRecurringType { installment, bill, subscription, gam3eya }
+
+/// Monthly commitments (schema v5). Cycles copy their due dates when they
+/// are created, so edits only change future cycles.
+@DataClassName('RecurringTemplateRow')
+class RecurringTemplates extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+  TextColumn get type => textEnum<StoredRecurringType>()();
+  IntColumn get amount =>
+      integer().check(const CustomExpression<bool>('amount >= 0'))();
+  IntColumn get dueDay => integer().check(
+    const CustomExpression<bool>('due_day BETWEEN 1 AND 31'),
+  )();
+
+  /// First of the month of the first tracked payment (UTC midnight).
+  DateTimeColumn get firstDueMonth => dateTime()();
+
+  /// Due dates before this day are never put in a cycle.
+  DateTimeColumn get trackedFrom => dateTime()();
+  IntColumn get months => integer().nullable()();
+  IntColumn get alreadyPaid => integer().withDefault(const Constant(0))();
+  DateTimeColumn get payoutMonth => dateTime().nullable()();
+  IntColumn get payoutAmount => integer().nullable()();
+  BoolColumn get payoutAlreadyReceived =>
+      boolean().withDefault(const Constant(false))();
+  BoolColumn get ended => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 /// Commitments of a cycle. Never deleted: removal is a dated event.
 @DataClassName('BudgetCommitmentRow')
 class BudgetCommitments extends Table {
@@ -46,6 +76,19 @@ class BudgetCommitments extends Table {
   /// The previous cycle's commitment this one was carried over from.
   IntColumn get carriedFromId =>
       integer().nullable().references(BudgetCommitments, #id)();
+
+  /// Set when the commitment is a due date of a recurring template.
+  IntColumn get templateId =>
+      integer().nullable().references(RecurringTemplates, #id)();
+  DateTimeColumn get dueDate => dateTime().nullable()();
+
+  /// "3 of 12" for installments and gam3eyas.
+  IntColumn get sequence => integer().nullable()();
+  IntColumn get sequenceTotal => integer().nullable()();
+
+  /// A due date the user removed while setting up the cycle. Never part of
+  /// the budget; kept so the month isn't offered again.
+  BoolColumn get skipped => boolean().withDefault(const Constant(false))();
 }
 
 enum BudgetEventKind {
@@ -58,7 +101,7 @@ enum BudgetEventKind {
   salaryDateChanged,
 }
 
-enum StoredIncomeMode { addToPot, spreadOverDays }
+enum StoredIncomeMode { addToPot, spreadOverDays, addToBuffer }
 
 /// Everything that happens during a cycle, ordered by [at] then [id].
 @TableIndex(name: 'budget_events_by_cycle', columns: {#cycleId, #at})
@@ -77,18 +120,28 @@ class BudgetEvents extends Table {
   TextColumn get incomeMode => textEnum<StoredIncomeMode>().nullable()();
   DateTimeColumn get newSalaryDate => dateTime().nullable()();
   TextColumn get note => text().nullable()();
+
+  /// Income only: the gam3eya whose payout this is.
+  IntColumn get templateId =>
+      integer().nullable().references(RecurringTemplates, #id)();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
 @DriftDatabase(
-  tables: [AppSettings, BudgetCycles, BudgetCommitments, BudgetEvents],
+  tables: [
+    AppSettings,
+    BudgetCycles,
+    RecurringTemplates,
+    BudgetCommitments,
+    BudgetEvents,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'hesba'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -96,7 +149,9 @@ class AppDatabase extends _$AppDatabase {
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.createTable(appSettings);
       if (from < 3) {
+        // Created with today's columns, so v5's additions are already there.
         await m.createTable(budgetCycles);
+        await m.createTable(recurringTemplates);
         await m.createTable(budgetCommitments);
         await m.createTable(budgetEvents);
         await m.createIndex(budgetEventsByCycle);
@@ -107,6 +162,15 @@ class AppDatabase extends _$AppDatabase {
         await m.deleteTable('expenses');
         await m.deleteTable('commitments');
         await m.deleteTable('cycles');
+      }
+      if (from >= 3 && from < 5) {
+        await m.createTable(recurringTemplates);
+        await m.addColumn(budgetCommitments, budgetCommitments.templateId);
+        await m.addColumn(budgetCommitments, budgetCommitments.dueDate);
+        await m.addColumn(budgetCommitments, budgetCommitments.sequence);
+        await m.addColumn(budgetCommitments, budgetCommitments.sequenceTotal);
+        await m.addColumn(budgetCommitments, budgetCommitments.skipped);
+        await m.addColumn(budgetEvents, budgetEvents.templateId);
       }
     },
     beforeOpen: (details) async {

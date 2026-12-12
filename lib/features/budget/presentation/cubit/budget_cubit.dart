@@ -9,6 +9,7 @@ import '../../domain/correction_slots.dart';
 import '../../domain/budget_repository.dart';
 import '../../domain/cycle_rollover.dart';
 import '../../domain/expense_date_rule.dart';
+import '../../domain/recurring.dart';
 
 enum BudgetStatus {
   loading,
@@ -30,6 +31,7 @@ class BudgetState {
     this.record,
     this.replay,
     this.rollover,
+    this.recurring = RecurringSnapshot.empty,
     required this.now,
   });
 
@@ -43,10 +45,19 @@ class BudgetState {
   /// Set when [status] is [BudgetStatus.ended].
   final CycleRollover? rollover;
 
+  /// Recurring templates and their history.
+  final RecurringSnapshot recurring;
+
   /// The clock time this state was computed at.
   final DateTime now;
 
   TodayBudget? get today => replay?.today;
+
+  /// Gam3eya payouts dated inside the active cycle or earlier and not
+  /// received yet.
+  List<ExpectedPayout> get expectedPayouts => replay == null
+      ? const []
+      : RecurringPlanner.expectedPayouts(recurring, before: replay!.salaryDate);
 
   DateTime get todayDate => dateOnly(now);
 }
@@ -65,24 +76,30 @@ class BudgetCubit extends Cubit<BudgetState> {
   final DateTime Function() _clock;
   final bool refreshAtMidnight;
 
-  StreamSubscription<CycleRecord?>? _subscription;
+  StreamSubscription<void>? _subscription;
   Timer? _midnight;
   CycleRecord? _record;
+  RecurringSnapshot _recurring = RecurringSnapshot.empty;
   bool _loaded = false;
 
   DateTime now() => _clock();
 
   void start() {
     _subscription?.cancel();
-    _subscription = _repository.watchActive().listen(
-      (record) {
-        _record = record;
-        _loaded = true;
-        refresh();
-      },
-      onError: (Object _) =>
-          emit(BudgetState._(BudgetStatus.failure, now: _clock())),
-    );
+    _subscription = _repository
+        .watchActive()
+        .asyncMap((record) async {
+          _recurring = await _repository.loadRecurring();
+          _record = record;
+        })
+        .listen(
+          (_) {
+            _loaded = true;
+            refresh();
+          },
+          onError: (Object _) =>
+              emit(BudgetState._(BudgetStatus.failure, now: _clock())),
+        );
     _scheduleMidnight();
   }
 
@@ -92,7 +109,9 @@ class BudgetCubit extends Cubit<BudgetState> {
     final now = _clock();
     final record = _record;
     if (record == null) {
-      emit(BudgetState._(BudgetStatus.noCycle, now: now));
+      emit(
+        BudgetState._(BudgetStatus.noCycle, recurring: _recurring, now: now),
+      );
       return;
     }
     final replay = record.replay(now);
@@ -103,6 +122,7 @@ class BudgetCubit extends Cubit<BudgetState> {
           record: record,
           replay: replay,
           rollover: CycleRolloverPlanner.plan(replay),
+          recurring: _recurring,
           now: now,
         ),
       );
@@ -112,6 +132,7 @@ class BudgetCubit extends Cubit<BudgetState> {
           BudgetStatus.active,
           record: record,
           replay: replay,
+          recurring: _recurring,
           now: now,
         ),
       );
@@ -251,6 +272,7 @@ class BudgetCubit extends Cubit<BudgetState> {
     required int openingBalance,
     required int emergencyBuffer,
     required List<NewCommitment> commitments,
+    List<NewCommitment> skipped = const [],
   }) => _guard(
     () => _repository.createCycle(
       startDate: startDate,
@@ -258,6 +280,7 @@ class BudgetCubit extends Cubit<BudgetState> {
       openingBalance: openingBalance,
       emergencyBuffer: emergencyBuffer,
       commitments: commitments,
+      skipped: skipped,
     ),
   );
 
@@ -268,6 +291,7 @@ class BudgetCubit extends Cubit<BudgetState> {
     required int openingBalance,
     required int emergencyBuffer,
     required List<NewCommitment> newCommitments,
+    List<NewCommitment> skipped = const [],
   }) {
     final replay = state.replay;
     if (state.status != BudgetStatus.ended || replay == null) {
@@ -284,9 +308,56 @@ class BudgetCubit extends Cubit<BudgetState> {
         openingBalance: openingBalance,
         emergencyBuffer: emergencyBuffer,
         newCommitments: newCommitments,
+        skipped: skipped,
       ),
     );
   }
+
+  /// Template due dates for a new cycle from [startDate] until
+  /// [salaryDate]. For the next cycle, [keptCarriedIds] are the carried
+  /// commitments the user kept; months missed earlier are offered too.
+  List<DueCommitment> dueForNewCycle({
+    required DateTime startDate,
+    required DateTime salaryDate,
+    Set<int> keptCarriedIds = const {},
+  }) {
+    final first = state.recurring.firstCycleStart;
+    final isNext = state.status == BudgetStatus.ended && first != null;
+    return RecurringPlanner.due(
+      state.recurring,
+      from: isNext ? first : startDate,
+      before: salaryDate,
+      openCommitmentIds: keptCarriedIds,
+    );
+  }
+
+  Future<BudgetStorageError?> addTemplate(TemplateInput input) =>
+      _guard(() => _repository.addTemplate(input, at: _clock()));
+
+  Future<BudgetStorageError?> updateTemplate(int id, TemplateInput input) =>
+      _guard(() => _repository.updateTemplate(id, input));
+
+  Future<BudgetStorageError?> endTemplate(int id) =>
+      _guard(() => _repository.endTemplate(id));
+
+  Future<ExpenseDateError?> receivePayout({
+    required int templateId,
+    required int amount,
+    required IncomeMode mode,
+    required DateTime day,
+    int? correctionSlot,
+  }) => _dated(() async {
+    try {
+      await _repository.receivePayout(
+        templateId,
+        amount: amount,
+        mode: mode,
+        at: _entryTime(day, correctionSlot),
+      );
+    } on BudgetStorageException {
+      // Already received (e.g. tapped twice): nothing more to do.
+    }
+  });
 
   /// Saves a salary date change dated now. Also used for "salary not
   /// received yet" after the salary date.

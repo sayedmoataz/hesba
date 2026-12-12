@@ -3,6 +3,7 @@ import 'budget_cycle.dart';
 import 'budget_event.dart';
 import 'cycle_rollover.dart';
 import 'expense_date_rule.dart';
+import 'recurring.dart';
 
 /// A commitment as stored, with its title.
 class StoredCommitment {
@@ -12,6 +13,11 @@ class StoredCommitment {
     required this.amount,
     required this.fromStart,
     this.carriedFromId,
+    this.templateId,
+    this.dueDate,
+    this.sequence,
+    this.sequenceTotal,
+    this.skipped = false,
   });
 
   final int id;
@@ -23,13 +29,71 @@ class StoredCommitment {
 
   /// The previous cycle's commitment this one was carried over from.
   final int? carriedFromId;
+
+  /// Set for a due date of a recurring template.
+  final int? templateId;
+  final DateTime? dueDate;
+
+  /// "3 of 12" for installments and gam3eyas.
+  final int? sequence;
+  final int? sequenceTotal;
+
+  /// Removed at cycle setup; never part of the budget.
+  final bool skipped;
 }
 
 class NewCommitment {
-  const NewCommitment({required this.title, required this.amount});
+  const NewCommitment({
+    required this.title,
+    required this.amount,
+    this.templateId,
+    this.dueDate,
+    this.sequence,
+    this.sequenceTotal,
+  });
+
+  /// A template's due date, with the amount the user may have changed.
+  NewCommitment.due(DueCommitment due, {int? amount})
+    : title = due.title,
+      amount = amount ?? due.amount,
+      templateId = due.templateId,
+      dueDate = due.dueDate,
+      sequence = due.sequence,
+      sequenceTotal = due.sequenceTotal;
 
   final String title;
   final int amount;
+  final int? templateId;
+  final DateTime? dueDate;
+  final int? sequence;
+  final int? sequenceTotal;
+}
+
+/// What the user enters for a recurring template.
+class TemplateInput {
+  const TemplateInput({
+    required this.name,
+    required this.type,
+    required this.amount,
+    required this.dueDay,
+    required this.firstDueMonth,
+    this.months,
+    this.alreadyPaid = 0,
+    this.payoutMonth,
+    this.payoutAmount,
+    this.payoutAlreadyReceived = false,
+  });
+
+  final String name;
+  final RecurringType type;
+  final int amount;
+  final int dueDay;
+  final DateTime firstDueMonth;
+  final int? months;
+  final int alreadyPaid;
+  final DateTime? payoutMonth;
+  final int? payoutAmount;
+  final bool payoutAlreadyReceived;
 }
 
 /// A stored cycle with everything needed to replay it.
@@ -83,6 +147,12 @@ enum BudgetStorageError {
 
   /// The active cycle hasn't reached its salary date yet.
   cycleNotFinished,
+
+  /// A recurring template's fields don't fit its type.
+  invalidTemplate,
+
+  /// The gam3eya payout was already received.
+  payoutReceived,
 }
 
 class BudgetStorageException implements Exception {
@@ -115,13 +185,16 @@ abstract interface class BudgetRepository {
   Future<List<CycleRecord>> loadAll();
 
   /// Stores a new cycle, which becomes the active one. Returns its id.
-  /// It may not start before the current cycle's salary date.
+  /// It may not start before the current cycle's salary date. [skipped] are
+  /// template due dates the user removed from the cycle: they are kept, so
+  /// the month isn't offered again, but never reserved.
   Future<int> createCycle({
     required DateTime startDate,
     required DateTime salaryDate,
     required int openingBalance,
     required int emergencyBuffer,
     List<NewCommitment> commitments = const [],
+    List<NewCommitment> skipped = const [],
   });
 
   /// Fixes a typo in the active cycle's setup. The whole cycle is replayed
@@ -138,6 +211,7 @@ abstract interface class BudgetRepository {
     required int openingBalance,
     required int emergencyBuffer,
     List<NewCommitment> newCommitments = const [],
+    List<NewCommitment> skipped = const [],
   });
 
   /// Throws [ExpenseDateException] unless [at] is inside the active cycle and
@@ -196,6 +270,30 @@ abstract interface class BudgetRepository {
 
   Future<int> changeSalaryDate({
     required DateTime newSalaryDate,
+    required DateTime at,
+  });
+
+  // -------------------------------------------------------------- recurring
+
+  /// Templates and what every cycle did with them.
+  Future<RecurringSnapshot> loadRecurring();
+
+  /// Adds a template. While a cycle is running, its due dates from [at]'s
+  /// day up to the salary date are added to that cycle, reserved out of the
+  /// pot. Returns the template's id.
+  Future<int> addTemplate(TemplateInput input, {required DateTime at});
+
+  /// Changes a template for future cycles. Its type can't change.
+  Future<void> updateTemplate(int id, TemplateInput input);
+
+  /// No more due dates. Commitments already in a cycle stay.
+  Future<void> endTemplate(int id);
+
+  /// Records a gam3eya payout as income of the active cycle.
+  Future<int> receivePayout(
+    int templateId, {
+    required int amount,
+    required IncomeMode mode,
     required DateTime at,
   });
 }

@@ -139,6 +139,7 @@ class BudgetReplay {
     required this.salaryDate,
     required this.balance,
     required this.unpaidCommitments,
+    required this.emergencyBuffer,
   });
 
   final BudgetCycle cycle;
@@ -156,13 +157,16 @@ class BudgetReplay {
   /// Reserved commitments not paid yet.
   final List<ReservedCommitment> unpaidCommitments;
 
+  /// The cycle's buffer plus money kept in it later (gam3eya payout).
+  final int emergencyBuffer;
+
   bool get isFinished => today == null;
 
   int get reservedCommitments =>
       unpaidCommitments.fold(0, (sum, c) => sum + c.amount);
 
   /// Unspent available money now.
-  int get remaining => balance - reservedCommitments - cycle.emergencyBuffer;
+  int get remaining => balance - reservedCommitments - emergencyBuffer;
 }
 
 /// Replays a cycle and its events day by day. Pure: no clock, no storage.
@@ -188,7 +192,7 @@ abstract final class BudgetCalculator {
       });
 
     final unpaid = {for (final c in cycle.commitments) c.id: c};
-    final buffer = cycle.emergencyBuffer;
+    var buffer = cycle.emergencyBuffer;
     var balance = cycle.openingBalance;
     int remaining() =>
         balance - unpaid.values.fold<int>(0, (s, c) => s + c.amount) - buffer;
@@ -275,6 +279,8 @@ abstract final class BudgetCalculator {
                 pot += amount;
               case IncomeMode.spreadOverDays:
                 daily += amount ~/ daysBetween(day, salaryDate);
+              case IncomeMode.addToBuffer:
+                buffer += amount;
             }
           case BalanceCorrectionEvent(:final actualBalance):
             pot += actualBalance - balance;
@@ -299,6 +305,7 @@ abstract final class BudgetCalculator {
           salaryDate: salaryDate,
           balance: balance,
           unpaidCommitments: unpaid.values.toList(),
+          emergencyBuffer: buffer,
         );
       }
 
@@ -332,6 +339,7 @@ abstract final class BudgetCalculator {
       salaryDate: salaryDate,
       balance: balance,
       unpaidCommitments: unpaid.values.toList(),
+      emergencyBuffer: buffer,
     );
   }
 }

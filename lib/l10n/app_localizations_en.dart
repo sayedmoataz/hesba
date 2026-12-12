@@ -355,4 +355,145 @@ class AppLocalizationsEn extends AppLocalizations {
   String activitySalaryDate(String date) {
     return 'Salary date moved to $date';
   }
+
+  @override
+  String get recurring => 'Recurring';
+
+  @override
+  String get manageRecurring => 'Recurring commitments';
+
+  @override
+  String get recurringEmpty =>
+      'Nothing yet. Add installments, bills, subscriptions and gam3eyas; every new cycle gets their due dates.';
+
+  @override
+  String get addRecurring => 'Add recurring';
+
+  @override
+  String editRecurring(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String get typeInstallment => 'Installment';
+
+  @override
+  String get typeBill => 'Bill';
+
+  @override
+  String get typeSubscription => 'Subscription';
+
+  @override
+  String get typeGam3eya => 'Gam3eya';
+
+  @override
+  String get recurringName => 'Name';
+
+  @override
+  String get monthlyAmount => 'Monthly amount';
+
+  @override
+  String get billEstimateHelper =>
+      'An estimate; you can change it when you pay.';
+
+  @override
+  String get nextPaymentDate => 'Next payment date';
+
+  @override
+  String get dueDayLabel => 'Due day of the month';
+
+  @override
+  String get dueDayHelper => '1 to 31. Shorter months use their last day.';
+
+  @override
+  String get monthsCount => 'Number of payments';
+
+  @override
+  String get alreadyPaidLabel => 'Already paid before';
+
+  @override
+  String get payoutMonthLabel => 'Payout month';
+
+  @override
+  String get payoutAmountLabel => 'Payout amount';
+
+  @override
+  String get payoutAlreadyReceived => 'I already received the payout';
+
+  @override
+  String get templateInvalid =>
+      'Check the fields: a name, an amount above zero, and counts that fit.';
+
+  @override
+  String get recurringEditHelp => 'Changes apply from the next cycle.';
+
+  @override
+  String get endRecurring => 'End';
+
+  @override
+  String endRecurringTitle(String name) {
+    return 'End $name?';
+  }
+
+  @override
+  String get endRecurringHelp =>
+      'It won\'t be added to new cycles. Anything already in this cycle stays.';
+
+  @override
+  String get recurringEnded => 'Ended';
+
+  @override
+  String get recurringDone => 'All paid';
+
+  @override
+  String paidOfTotal(String paid, String total) {
+    return 'Paid $paid of $total';
+  }
+
+  @override
+  String dueOnDay(String day) {
+    return 'Day $day of each month';
+  }
+
+  @override
+  String sequenceOf(String n, String total) {
+    return '$n of $total';
+  }
+
+  @override
+  String dueOn(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String payoutOn(String date) {
+    return 'Payout $date';
+  }
+
+  @override
+  String get payoutDone => 'Payout received';
+
+  @override
+  String get expectedMoney => 'Expected';
+
+  @override
+  String get expectedHelp => 'Not counted until you receive it.';
+
+  @override
+  String payoutName(String name) {
+    return '$name payout';
+  }
+
+  @override
+  String get received => 'Received';
+
+  @override
+  String get incomeToBuffer => 'To buffer';
+
+  @override
+  String get incomeToBufferHelp =>
+      'Kept in the emergency buffer. Daily doesn\'t change.';
+
+  @override
+  String get fromRecurring => 'From recurring';
 }

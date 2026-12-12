@@ -700,6 +700,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Salary date moved to {date}'**
   String activitySalaryDate(String date);
+
+  /// No description provided for @recurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring'**
+  String get recurring;
+
+  /// No description provided for @manageRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring commitments'**
+  String get manageRecurring;
+
+  /// No description provided for @recurringEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet. Add installments, bills, subscriptions and gam3eyas; every new cycle gets their due dates.'**
+  String get recurringEmpty;
+
+  /// No description provided for @addRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Add recurring'**
+  String get addRecurring;
+
+  /// No description provided for @editRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String editRecurring(String name);
+
+  /// No description provided for @typeInstallment.
+  ///
+  /// In en, this message translates to:
+  /// **'Installment'**
+  String get typeInstallment;
+
+  /// No description provided for @typeBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill'**
+  String get typeBill;
+
+  /// No description provided for @typeSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription'**
+  String get typeSubscription;
+
+  /// No description provided for @typeGam3eya.
+  ///
+  /// In en, this message translates to:
+  /// **'Gam3eya'**
+  String get typeGam3eya;
+
+  /// No description provided for @recurringName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get recurringName;
+
+  /// No description provided for @monthlyAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly amount'**
+  String get monthlyAmount;
+
+  /// No description provided for @billEstimateHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'An estimate; you can change it when you pay.'**
+  String get billEstimateHelper;
+
+  /// No description provided for @nextPaymentDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Next payment date'**
+  String get nextPaymentDate;
+
+  /// No description provided for @dueDayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Due day of the month'**
+  String get dueDayLabel;
+
+  /// No description provided for @dueDayHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'1 to 31. Shorter months use their last day.'**
+  String get dueDayHelper;
+
+  /// No description provided for @monthsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of payments'**
+  String get monthsCount;
+
+  /// No description provided for @alreadyPaidLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Already paid before'**
+  String get alreadyPaidLabel;
+
+  /// No description provided for @payoutMonthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Payout month'**
+  String get payoutMonthLabel;
+
+  /// No description provided for @payoutAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Payout amount'**
+  String get payoutAmountLabel;
+
+  /// No description provided for @payoutAlreadyReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'I already received the payout'**
+  String get payoutAlreadyReceived;
+
+  /// No description provided for @templateInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the fields: a name, an amount above zero, and counts that fit.'**
+  String get templateInvalid;
+
+  /// No description provided for @recurringEditHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes apply from the next cycle.'**
+  String get recurringEditHelp;
+
+  /// No description provided for @endRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get endRecurring;
+
+  /// No description provided for @endRecurringTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End {name}?'**
+  String endRecurringTitle(String name);
+
+  /// No description provided for @endRecurringHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'It won\'t be added to new cycles. Anything already in this cycle stays.'**
+  String get endRecurringHelp;
+
+  /// No description provided for @recurringEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get recurringEnded;
+
+  /// No description provided for @recurringDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All paid'**
+  String get recurringDone;
+
+  /// No description provided for @paidOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {paid} of {total}'**
+  String paidOfTotal(String paid, String total);
+
+  /// No description provided for @dueOnDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} of each month'**
+  String dueOnDay(String day);
+
+  /// No description provided for @sequenceOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total}'**
+  String sequenceOf(String n, String total);
+
+  /// No description provided for @dueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String dueOn(String date);
+
+  /// No description provided for @payoutOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Payout {date}'**
+  String payoutOn(String date);
+
+  /// No description provided for @payoutDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Payout received'**
+  String get payoutDone;
+
+  /// No description provided for @expectedMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected'**
+  String get expectedMoney;
+
+  /// No description provided for @expectedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Not counted until you receive it.'**
+  String get expectedHelp;
+
+  /// No description provided for @payoutName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} payout'**
+  String payoutName(String name);
+
+  /// No description provided for @received.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get received;
+
+  /// No description provided for @incomeToBuffer.
+  ///
+  /// In en, this message translates to:
+  /// **'To buffer'**
+  String get incomeToBuffer;
+
+  /// No description provided for @incomeToBufferHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept in the emergency buffer. Daily doesn\'t change.'**
+  String get incomeToBufferHelp;
+
+  /// No description provided for @fromRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'From recurring'**
+  String get fromRecurring;
 }
 
 class _AppLocalizationsDelegate

@@ -5,6 +5,7 @@ import 'package:hesba/app.dart';
 import 'package:hesba/core/db/app_database.dart';
 import 'package:hesba/features/budget/data/drift_budget_repository.dart';
 import 'package:hesba/features/budget/domain/budget_repository.dart';
+import 'package:hesba/features/budget/domain/recurring.dart';
 import 'package:material_ui/material_ui.dart';
 
 DateTime dec(int day, [int hour = 10]) => DateTime(2026, 12, day, hour);
@@ -446,6 +447,155 @@ void main() {
       // Saved just after the correction.
       final expense = (await repo.loadActive())!.expenses.single;
       expect(expense.at.isAfter(now), isTrue);
+      await tearDownApp(tester);
+    });
+  });
+
+  group('recurring', () {
+    void tall(WidgetTester tester) {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
+
+    Future<void> typeInto(WidgetTester tester, String key, String text) =>
+        tester.enterText(
+          find.descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byType(TextField),
+          ),
+          text,
+        );
+
+    testWidgets('an installment added mid-cycle shows as a bill', (
+      tester,
+    ) async {
+      tall(tester);
+      await seedCycle();
+      now = dec(4);
+      await launch(tester);
+      expect(canSpend(tester), '1,600 EGP'); // 3 closed days in the pot
+
+      await tester.tap(find.byKey(const Key('cycleMenu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('menuRecurring')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('addTemplate')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const Key('templateName')), 'Phone');
+      await typeInto(tester, 'templateAmount', '500');
+      await pickDay(tester, const Key('templateFirstDue'), 10);
+      await tester.enterText(find.byKey(const Key('templateMonths')), '3');
+      await tester.enterText(find.byKey(const Key('templateAlreadyPaid')), '1');
+      await tester.tap(find.byKey(const Key('saveTemplate')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Phone'), findsOneWidget);
+      expect(find.textContaining('Paid 1 of 3'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.text('500 EGP · Due Dec 10, 2026 · 2 of 3'), findsOneWidget);
+      // Reserved out of the pot today.
+      expect(canSpend(tester), '1,100 EGP');
+      await tearDownApp(tester);
+    });
+
+    testWidgets('setup is prefilled; a removed due date is skipped', (
+      tester,
+    ) async {
+      tall(tester);
+      await repo.addTemplate(
+        TemplateInput(
+          name: 'Internet',
+          type: RecurringType.bill,
+          amount: 30000,
+          dueDay: 15,
+          firstDueMonth: DateTime.utc(2026, 12),
+        ),
+        at: now,
+      );
+      await repo.addTemplate(
+        TemplateInput(
+          name: 'Car',
+          type: RecurringType.installment,
+          amount: 200000,
+          dueDay: 5,
+          firstDueMonth: DateTime.utc(2026, 12),
+          months: 12,
+          alreadyPaid: 4,
+        ),
+        at: now,
+      );
+      await launch(tester);
+      expect(find.text('Internet'), findsNothing);
+
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('balanceField')),
+          matching: find.byType(TextField),
+        ),
+        '10000',
+      );
+      await pickDay(tester, const Key('salaryDateField'), 21);
+      expect(find.text('Car'), findsOneWidget);
+      expect(find.text('Due Dec 5, 2026 · 5 of 12'), findsOneWidget);
+      expect(find.text('Internet'), findsOneWidget);
+
+      // Internet is removed from this cycle only.
+      await tester.tap(find.byKey(const Key('removeCommitment1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Internet'), findsNothing);
+      await tester.tap(find.byKey(const Key('saveCycle')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Car'), findsOneWidget);
+      final active = (await repo.loadActive())!;
+      expect(active.cycle.reservedCommitments, 200000);
+      expect(
+        active.commitments.where((c) => c.skipped).single.title,
+        'Internet',
+      );
+      expect((await repo.loadRecurring()).templates, hasLength(2));
+      await tearDownApp(tester);
+    });
+
+    testWidgets('gam3eya payout received into the buffer', (tester) async {
+      tall(tester);
+      await seedCycle();
+      now = dec(5);
+      await repo.addTemplate(
+        TemplateInput(
+          name: 'Family',
+          type: RecurringType.gam3eya,
+          amount: 100000,
+          dueDay: 3,
+          firstDueMonth: DateTime.utc(2027, 1),
+          months: 10,
+          payoutMonth: DateTime.utc(2026, 12),
+          payoutAmount: 1000000,
+        ),
+        at: now,
+      );
+      await launch(tester);
+      final before = canSpend(tester);
+      expect(find.text('Family payout'), findsOneWidget);
+      expect(find.text('10,000 EGP · Dec 3, 2026'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('receivePayout-1')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Kept in the emergency buffer. Daily doesn\'t change.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('savePayout')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Family payout'), findsNothing);
+      expect(canSpend(tester), before);
+      final replay = (await repo.loadActive())!.replay(now);
+      expect(replay.emergencyBuffer, 1000000);
       await tearDownApp(tester);
     });
   });

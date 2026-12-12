@@ -24,6 +24,10 @@ extension L10nContext on BuildContext {
   /// A date such as `20 Dec 2026` or `٢٠ ديسمبر ٢٠٢٦`.
   String date(DateTime d) =>
       localizeDigits(DateFormat.yMMMd(_localeName).format(d), _localeName);
+
+  /// A month such as `Dec 2026`.
+  String monthYear(DateTime d) =>
+      localizeDigits(DateFormat.yMMM(_localeName).format(d), _localeName);
 }
 
 /// Swaps Western digits and separators for Arabic-Indic ones when the
