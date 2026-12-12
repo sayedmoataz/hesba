@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/date_only.dart';
+import '../../../../core/l10n/l10n.dart';
 import '../../../../core/money/money.dart';
 import '../../domain/cycle.dart';
 import '../../domain/cycle_validation.dart';
@@ -82,7 +83,7 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
           : tomorrow,
       firstDate: tomorrow,
       lastDate: today.add(const Duration(days: 92)),
-      helpText: 'Next salary date',
+      helpText: context.l10n.nextSalaryDate,
     );
     if (picked != null) setState(() => _salaryDate = dateOnly(picked));
   }
@@ -106,18 +107,19 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
     final errors = state.errors;
     final saving = state.status == CycleSetupStatus.saving;
     final theme = Theme.of(context);
+    final l10n = context.l10n;
 
     String? salaryError;
     if (errors.contains(CycleError.salaryDateMissing)) {
-      salaryError = 'Pick the day your next salary arrives';
+      salaryError = l10n.salaryDateMissing;
     } else if (errors.contains(CycleError.salaryDateNotInFuture)) {
-      salaryError = 'The salary date must be after today';
+      salaryError = l10n.salaryDateNotInFuture;
     }
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.initial == null ? 'Set up your cycle' : 'Edit cycle',
+          widget.initial == null ? l10n.setupTitle : l10n.editCycleTitle,
         ),
       ),
       body: SafeArea(
@@ -127,10 +129,10 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
             MoneyField(
               key: const Key('balanceField'),
               controller: _balance,
-              label: 'Current balance',
-              helper: 'All the money you have right now',
+              label: l10n.currentBalance,
+              helper: l10n.currentBalanceHelper,
               error: errors.contains(CycleError.balanceMissing)
-                  ? 'Enter a valid amount'
+                  ? l10n.invalidAmount
                   : null,
             ),
             const SizedBox(height: 16),
@@ -139,13 +141,15 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
               onTap: _pickDate,
               child: InputDecorator(
                 decoration: InputDecoration(
-                  labelText: 'Next salary date',
+                  labelText: l10n.nextSalaryDate,
                   border: const OutlineInputBorder(),
                   errorText: salaryError,
                   suffixIcon: const Icon(Icons.calendar_today),
                 ),
                 child: Text(
-                  _salaryDate == null ? 'Not set' : _formatDate(_salaryDate!),
+                  _salaryDate == null
+                      ? l10n.notSet
+                      : context.date(_salaryDate!),
                 ),
               ),
             ),
@@ -153,27 +157,21 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
             MoneyField(
               key: const Key('bufferField'),
               controller: _buffer,
-              label: 'Emergency buffer (optional)',
-              helper: 'Money you never want to touch',
+              label: l10n.emergencyBuffer,
+              helper: l10n.emergencyBufferHelper,
               error: errors.contains(CycleError.bufferInvalid)
-                  ? 'Enter a valid amount'
+                  ? l10n.invalidAmount
                   : null,
             ),
             const SizedBox(height: 24),
-            Text(
-              'Bills to pay before salary',
-              style: theme.textTheme.titleMedium,
-            ),
+            Text(l10n.billsTitle, style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),
-            Text(
-              'Rent, installments, subscriptions... Paid ones are not deducted.',
-              style: theme.textTheme.bodySmall,
-            ),
+            Text(l10n.billsHelper, style: theme.textTheme.bodySmall),
             if (errors.contains(CycleError.commitmentInvalid))
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  'Every bill needs a name and an amount above zero',
+                  l10n.billInvalid,
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
               ),
@@ -196,7 +194,7 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
                 onPressed: () =>
                     setState(() => _commitments.add(_CommitmentRow())),
                 icon: const Icon(Icons.add),
-                label: const Text('Add a bill'),
+                label: Text(l10n.addBill),
               ),
             ),
             const SizedBox(height: 24),
@@ -208,7 +206,7 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
                       dimension: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Save cycle'),
+                  : Text(l10n.saveCycle),
             ),
           ],
         ),
@@ -233,6 +231,7 @@ class _CommitmentTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
@@ -243,8 +242,8 @@ class _CommitmentTile extends StatelessWidget {
             child: TextField(
               key: Key('commitmentTitle$index'),
               controller: row.title,
-              decoration: const InputDecoration(
-                labelText: 'Bill',
+              decoration: InputDecoration(
+                labelText: l10n.billLabel,
                 border: OutlineInputBorder(),
                 isDense: true,
               ),
@@ -256,19 +255,19 @@ class _CommitmentTile extends StatelessWidget {
             child: MoneyField(
               key: Key('commitmentAmount$index'),
               controller: row.amount,
-              label: 'Amount',
+              label: l10n.amountLabel,
               dense: true,
             ),
           ),
           Tooltip(
-            message: 'Already paid',
+            message: l10n.alreadyPaid,
             child: Checkbox(
               value: row.isPaid,
               onChanged: (v) => onPaidChanged(v ?? false),
             ),
           ),
           IconButton(
-            tooltip: 'Remove',
+            tooltip: l10n.remove,
             onPressed: onRemove,
             icon: const Icon(Icons.close),
           ),
@@ -277,6 +276,3 @@ class _CommitmentTile extends StatelessWidget {
     );
   }
 }
-
-String _formatDate(DateTime d) =>
-    '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';

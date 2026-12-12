@@ -1,7 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Text field for an EGP amount. Parsing happens in the cubit via [Money].
+import '../../../../core/l10n/l10n.dart';
+
+/// Text field for an EGP amount. Input digits stay Latin or Arabic-Indic as
+/// typed, whatever the UI language. Parsing happens in the cubit via [Money].
 class MoneyField extends StatelessWidget {
   const MoneyField({
     super.key,
@@ -37,7 +40,7 @@ class MoneyField extends StatelessWidget {
         labelText: label,
         helperText: helper,
         errorText: error,
-        suffixText: 'EGP',
+        suffixText: context.l10n.currencyLabel,
         border: const OutlineInputBorder(),
         isDense: dense,
       ),

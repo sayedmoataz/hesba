@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
-import 'package:flutter/widgets.dart' show Key;
+import 'package:flutter/widgets.dart' show Key, Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hesba/app.dart';
 import 'package:hesba/core/db/app_database.dart';
@@ -19,6 +19,7 @@ void main() {
       HesbaApp(
         cycleRepository: DriftCycleRepository(db),
         expenseRepository: DriftExpenseRepository(db),
+        locale: const Locale('en'),
       ),
     );
     await tester.pumpAndSettle();

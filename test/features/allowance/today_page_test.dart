@@ -22,7 +22,10 @@ void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   /// 3,000 EGP free from today over 10 days: 300 a day.
-  Future<DriftExpenseRepository> pumpApp(WidgetTester tester) async {
+  Future<DriftExpenseRepository> pumpApp(
+    WidgetTester tester, {
+    Locale locale = const Locale('en'),
+  }) async {
     final db = AppDatabase(NativeDatabase.memory());
     _db = db;
     final now = DateTime.now();
@@ -40,7 +43,11 @@ void main() {
     );
     final expenses = DriftExpenseRepository(db);
     await tester.pumpWidget(
-      HesbaApp(cycleRepository: cycles, expenseRepository: expenses),
+      HesbaApp(
+        cycleRepository: cycles,
+        expenseRepository: expenses,
+        locale: locale,
+      ),
     );
     await settle(tester);
     return expenses;
@@ -86,6 +93,23 @@ void main() {
     await settle(tester);
     expect(find.text('Over by 50 EGP'), findsOneWidget);
     expect(find.byKey(const Key('uncoveredNote')), findsOneWidget);
+    await closeApp(tester);
+  });
+
+  testWidgets('Arabic UI is right-to-left with Arabic digits', (tester) async {
+    await pumpApp(tester, locale: const Locale('ar'));
+    expect(
+      Directionality.of(
+        tester.element(find.byKey(const Key('remainingToday'))),
+      ),
+      TextDirection.rtl,
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('remainingToday'))).data,
+      '٣٠٠ ج.م',
+    );
+    expect(find.text('المتاح للصرف النهارده'), findsOneWidget);
+    expect(find.textContaining('١٠ أيام على المرتب'), findsOneWidget);
     await closeApp(tester);
   });
 

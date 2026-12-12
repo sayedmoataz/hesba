@@ -1,7 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/money/money.dart';
+import '../../../../core/l10n/l10n.dart';
 import '../../../cycle/domain/cycle.dart';
 import '../../../cycle/presentation/cubit/cycle_setup_cubit.dart';
 import '../../domain/allowance.dart';
@@ -65,13 +65,14 @@ class _TodayViewState extends State<_TodayView> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Hesba'),
+        title: Text(l10n.appTitle),
         actions: [
           IconButton(
             key: const Key('editCycle'),
-            tooltip: 'Edit cycle',
+            tooltip: l10n.editCycleTooltip,
             onPressed: context.read<CycleSetupCubit>().edit,
             icon: const Icon(Icons.edit),
           ),
@@ -80,7 +81,7 @@ class _TodayViewState extends State<_TodayView> with WidgetsBindingObserver {
       body: BlocBuilder<AllowanceCubit, AllowanceState>(
         builder: (context, state) {
           if (state.failed) {
-            return const Center(child: Text('Could not read your expenses.'));
+            return Center(child: Text(l10n.expensesLoadError));
           }
           final allowance = state.allowance;
           if (allowance == null) {
@@ -103,7 +104,7 @@ class _TodayViewState extends State<_TodayView> with WidgetsBindingObserver {
           );
         },
         icon: const Icon(Icons.add),
-        label: const Text('Expense'),
+        label: Text(l10n.addExpenseButton),
       ),
     );
   }
@@ -123,13 +124,15 @@ class _TodayBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final a = allowance;
     final headline = switch (a.status) {
-      AllowanceStatus.cycleEnded => 'Salary day. Set up your new cycle.',
-      AllowanceStatus.deficit => 'Nothing left to spend',
-      _ when a.remainingToday < 0 =>
-        'Over by ${Money.formatWithCurrency(-a.remainingToday)}',
-      _ => Money.formatWithCurrency(a.remainingToday),
+      AllowanceStatus.cycleEnded => l10n.cycleEndedHeadline,
+      AllowanceStatus.deficit => l10n.nothingLeftHeadline,
+      _ when a.remainingToday < 0 => l10n.overBy(
+        context.money(-a.remainingToday),
+      ),
+      _ => context.money(a.remainingToday),
     };
     final color = switch (a.status) {
       AllowanceStatus.onTrack => null,
@@ -147,7 +150,7 @@ class _TodayBody extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Left to spend today', style: theme.textTheme.labelLarge),
+                Text(l10n.leftToSpendToday, style: theme.textTheme.labelLarge),
                 const SizedBox(height: 8),
                 Text(
                   headline,
@@ -157,25 +160,30 @@ class _TodayBody extends StatelessWidget {
                 const SizedBox(height: 4),
                 if (a.status != AllowanceStatus.cycleEnded)
                   Text(
-                    'Daily allowance ${Money.formatWithCurrency(a.dailyAllowance)}'
-                    ' · ${a.daysLeft} ${a.daysLeft == 1 ? 'day' : 'days'} '
-                    'until salary',
+                    l10n.dailyAllowanceInfo(
+                      a.daysLeft,
+                      context.number(a.daysLeft),
+                      context.money(a.dailyAllowance),
+                    ),
                   ),
                 if (a.status == AllowanceStatus.coveredBySavings)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 8),
-                    child: Text('The extra comes out of your savings pot.'),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(l10n.coveredBySavingsNote),
                   ),
                 if (a.status == AllowanceStatus.overspentToday)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       daysAfterToday > 0
-                          ? '${Money.formatWithCurrency(a.uncoveredOverspend)} '
-                                'is more than your savings. It will come out of '
-                                'the next ${daysAfterToday == 1 ? 'day' : '$daysAfterToday days'}.'
-                          : '${Money.formatWithCurrency(a.uncoveredOverspend)} '
-                                'is more than your savings.',
+                          ? l10n.uncoveredSpreadNote(
+                              daysAfterToday,
+                              context.number(daysAfterToday),
+                              context.money(a.uncoveredOverspend),
+                            )
+                          : l10n.uncoveredNote(
+                              context.money(a.uncoveredOverspend),
+                            ),
                       key: const Key('uncoveredNote'),
                     ),
                   ),
@@ -187,10 +195,10 @@ class _TodayBody extends StatelessWidget {
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.savings_outlined),
-          title: const Text('Savings pot'),
-          subtitle: const Text('Unspent allowance from earlier days'),
+          title: Text(l10n.savingsPot),
+          subtitle: Text(l10n.savingsPotSubtitle),
           trailing: Text(
-            Money.formatWithCurrency(a.savingsPotNow),
+            context.money(a.savingsPotNow),
             key: const Key('savingsPot'),
             style: theme.textTheme.titleMedium,
           ),
@@ -199,27 +207,27 @@ class _TodayBody extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text('Spent today', style: theme.textTheme.titleMedium),
+              child: Text(l10n.spentToday, style: theme.textTheme.titleMedium),
             ),
             Text(
-              Money.formatWithCurrency(a.spentToday),
+              context.money(a.spentToday),
               key: const Key('spentToday'),
               style: theme.textTheme.titleMedium,
             ),
           ],
         ),
         if (expenses.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Text('Nothing logged today.'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text(l10n.nothingLoggedToday),
           ),
         for (final e in expenses)
           Dismissible(
             key: ValueKey(e.id),
             direction: DismissDirection.endToStart,
             background: Container(
-              alignment: Alignment.centerRight,
-              padding: const EdgeInsets.only(right: 16),
+              alignment: AlignmentDirectional.centerEnd,
+              padding: const EdgeInsetsDirectional.only(end: 16),
               color: theme.colorScheme.errorContainer,
               child: const Icon(Icons.delete_outline),
             ),
@@ -227,7 +235,7 @@ class _TodayBody extends StatelessWidget {
                 context.read<AllowanceCubit>().deleteExpense(e.id),
             child: ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(Money.formatWithCurrency(e.amount)),
+              title: Text(context.money(e.amount)),
               subtitle: e.note == null ? null : Text(e.note!),
               trailing: Text(TimeOfDay.fromDateTime(e.spentAt).format(context)),
             ),
@@ -235,14 +243,23 @@ class _TodayBody extends StatelessWidget {
         const Divider(height: 32),
         ExpansionTile(
           tilePadding: EdgeInsets.zero,
-          title: const Text('Cycle details'),
+          title: Text(l10n.cycleDetails),
           children: [
-            _line('Balance', cycle.startingBalancePiasters),
-            _line('Unpaid bills', -cycle.unpaidCommitmentsPiasters),
-            _line('Emergency buffer', -cycle.emergencyBufferPiasters),
+            _line(context, l10n.detailsBalance, cycle.startingBalancePiasters),
+            _line(
+              context,
+              l10n.detailsUnpaidBills,
+              -cycle.unpaidCommitmentsPiasters,
+            ),
+            _line(
+              context,
+              l10n.detailsEmergencyBuffer,
+              -cycle.emergencyBufferPiasters,
+            ),
             const Divider(),
             _line(
-              'Free to spend this cycle',
+              context,
+              l10n.detailsFreeToSpend,
               cycle.spendablePiasters,
               bold: true,
             ),
@@ -252,14 +269,19 @@ class _TodayBody extends StatelessWidget {
     );
   }
 
-  Widget _line(String label, int piasters, {bool bold = false}) {
+  Widget _line(
+    BuildContext context,
+    String label,
+    int piasters, {
+    bool bold = false,
+  }) {
     final style = bold ? const TextStyle(fontWeight: FontWeight.bold) : null;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
           Expanded(child: Text(label, style: style)),
-          Text(Money.formatWithCurrency(piasters), style: style),
+          Text(context.money(piasters), style: style),
         ],
       ),
     );
