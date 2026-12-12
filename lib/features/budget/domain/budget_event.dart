@@ -1,15 +1,16 @@
 import '../../../core/date_only.dart';
+import 'budget_cycle.dart';
 
 /// Something that happened during a cycle. Events are the only thing stored
 /// besides the cycle itself; replaying them gives daily and pot.
 ///
-/// Events are ordered by [at], then by [id], so same-day order is well
-/// defined. The calendar day of [at] is the day the event belongs to, which
+/// Events are ordered by [at], then by [id] (insertion order), so same-day
+/// order is well defined. The calendar day of [at] is the day the event belongs to, which
 /// may be in the past (backdated expenses).
 sealed class BudgetEvent {
   const BudgetEvent({required this.id, required this.at});
 
-  final String id;
+  final int id;
   final DateTime at;
 
   DateTime get day => dateOnly(at);
@@ -20,9 +21,11 @@ class ExpenseEvent extends BudgetEvent {
     required super.id,
     required super.at,
     required this.amount,
+    this.note,
   }) : assert(amount >= 0);
 
   final int amount;
+  final String? note;
 }
 
 /// A reserved commitment was paid. If [paidAmount] differs from what was
@@ -35,8 +38,32 @@ class CommitmentPaidEvent extends BudgetEvent {
     required this.paidAmount,
   }) : assert(paidAmount >= 0);
 
-  final String commitmentId;
+  final int commitmentId;
   final int paidAmount;
+}
+
+/// A commitment added after the cycle started. Its amount is reserved out of
+/// the pot on that day.
+class CommitmentAddedEvent extends BudgetEvent {
+  const CommitmentAddedEvent({
+    required super.id,
+    required super.at,
+    required this.commitment,
+  });
+
+  final ReservedCommitment commitment;
+}
+
+/// An unpaid commitment was removed. Its reserved money goes into the pot on
+/// that day, the same as paying 0. Earlier days are not rewritten.
+class CommitmentRemovedEvent extends BudgetEvent {
+  const CommitmentRemovedEvent({
+    required super.id,
+    required super.at,
+    required this.commitmentId,
+  });
+
+  final int commitmentId;
 }
 
 enum IncomeMode {

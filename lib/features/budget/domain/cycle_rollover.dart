@@ -49,7 +49,7 @@ abstract final class CycleRolloverPlanner {
   /// money counts as leftover.
   static CycleRollover plan(
     BudgetReplay finished, {
-    Set<String> deletedCommitmentIds = const {},
+    Set<int> deletedCommitmentIds = const {},
   }) {
     if (!finished.isFinished) {
       throw StateError('The cycle has not ended yet');
