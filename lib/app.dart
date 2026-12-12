@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/backup/backup_service.dart';
+import 'core/launch/launch_actions.dart';
 import 'core/l10n/l10n.dart';
 import 'core/settings/settings_store.dart';
 import 'core/theme/app_theme.dart';
@@ -16,6 +17,7 @@ class HesbaApp extends StatelessWidget {
     super.key,
     required this.budgetRepository,
     this.backupService,
+    this.launchActions,
     this.clock,
     this.refreshAtMidnight = true,
     this.settingsStore,
@@ -26,6 +28,9 @@ class HesbaApp extends StatelessWidget {
 
   /// Backup export/restore in Settings; hidden when null.
   final BackupService? backupService;
+
+  /// App shortcut launches ("Add expense"); none when null.
+  final LaunchActions? launchActions;
 
   /// Defaults to the real clock; tests pass a fixed one.
   final DateTime Function()? clock;
@@ -44,6 +49,7 @@ class HesbaApp extends StatelessWidget {
       providers: [
         RepositoryProvider<BudgetRepository>.value(value: budgetRepository),
         RepositoryProvider<BackupService?>.value(value: backupService),
+        RepositoryProvider<LaunchActions?>.value(value: launchActions),
       ],
       child: MultiBlocProvider(
         providers: [

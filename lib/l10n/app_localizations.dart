@@ -1438,6 +1438,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Can I afford it?'**
   String get menuAfford;
+
+  /// No description provided for @addNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get addNote;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @quickAddSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged {amount}. Can spend today: {canSpend}'**
+  String quickAddSaved(String amount, String canSpend);
+
+  /// No description provided for @quickAddShortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'Add expense'**
+  String get quickAddShortcut;
 }
 
 class _AppLocalizationsDelegate

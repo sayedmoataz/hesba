@@ -326,6 +326,13 @@ abstract interface class BudgetRepository {
   /// Salary day and expected salary saved by an import.
   Future<SalaryHints> loadSalaryHints();
 
+  /// The card the last quick-add expense was paid with; null for cash or
+  /// when nothing was saved yet.
+  Future<int?> loadLastCardId();
+
+  /// Remembers how the last quick-add expense was paid (null: cash).
+  Future<void> saveLastCardId(int? cardId);
+
   /// Remembers what the user typed in "Can I afford it?". Null leaves a
   /// value as it is.
   Future<void> saveSalaryHints({int? expectedSalary, int? minimumDaily});

@@ -225,6 +225,46 @@ class BudgetCubit extends Cubit<BudgetState> {
     );
   }
 
+  /// Quick add: a cash expense or a card purchase, remembering how it was
+  /// paid for next time. Returns the new entry's id, or why the date was
+  /// refused.
+  Future<({int? id, ExpenseDateError? error})> quickAdd({
+    required int amount,
+    required DateTime day,
+    String? note,
+    int? correctionSlot,
+    int? cardId,
+  }) async {
+    final at = _entryTime(day, correctionSlot);
+    final int id;
+    try {
+      id = cardId != null
+          ? await _repository.addCardPurchase(
+              cardId: cardId,
+              amount: amount,
+              at: at,
+              note: note,
+            )
+          : await _repository.addExpense(amount: amount, at: at, note: note);
+    } on ExpenseDateException catch (e) {
+      return (id: null, error: e.error);
+    }
+    try {
+      await _repository.saveLastCardId(cardId);
+    } catch (_) {
+      // Only a convenience.
+    }
+    return (id: id, error: null);
+  }
+
+  Future<int?> loadLastCardId() async {
+    try {
+      return await _repository.loadLastCardId();
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> deleteExpense(int id) => _repository.deleteExpense(id);
 
   /// Deletes an expense, payment, income or correction.

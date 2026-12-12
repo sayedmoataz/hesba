@@ -193,7 +193,7 @@ class HomePage extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('addExpense'),
-        onPressed: () => openExpenseSheet(context),
+        onPressed: () => openQuickAdd(context),
         icon: const Icon(Icons.add),
         label: Text(l10n.addExpenseButton),
       ),

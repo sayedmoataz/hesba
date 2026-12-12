@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon: "Add expense" opens the quick-add sheet. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="quick_add"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_quick_add">
+        <intent
+            android:action="com.hesba.hesba.QUICK_ADD"
+            android:targetPackage="com.hesba.hesba"
+            android:targetClass="com.hesba.hesba.MainActivity" />
+    </shortcut>
+</shortcuts>
