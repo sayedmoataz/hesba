@@ -1,4 +1,7 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
+
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hesba/core/db/app_database.dart';
@@ -29,6 +32,18 @@ void main() {
     await second.close();
   });
 
+  test('a slow load does not undo a choice made meanwhile', () async {
+    final store = _SlowStore();
+    await store.inner.write(ThemeCubit.storageKey, 'light');
+    final cubit = ThemeCubit(store);
+    final loading = cubit.load();
+    await cubit.setMode(ThemeMode.dark);
+    store.release.complete();
+    await loading;
+    expect(cubit.state, ThemeMode.dark);
+    await cubit.close();
+  });
+
   test('ignores an unknown saved value', () async {
     final store = InMemorySettingsStore();
     await store.write(ThemeCubit.storageKey, 'purple');
@@ -47,4 +62,21 @@ void main() {
     await store.write('theme_mode', 'dark');
     expect(await store.read('theme_mode'), 'dark');
   });
+}
+
+/// Reads the stored value at once but returns it only after [release]
+/// completes, like a slow disk read that started before a write.
+class _SlowStore implements SettingsStore {
+  final inner = InMemorySettingsStore();
+  final release = Completer<void>();
+
+  @override
+  Future<String?> read(String key) async {
+    final value = await inner.read(key);
+    await release.future;
+    return value;
+  }
+
+  @override
+  Future<void> write(String key, String value) => inner.write(key, value);
 }
