@@ -8,8 +8,10 @@ import '../../../../core/widgets/money_field.dart';
 import '../../../settings/presentation/pages/settings_page.dart';
 import '../../domain/budget_repository.dart';
 import '../../domain/cycle_rollover.dart';
+import '../../domain/recurring.dart';
 import '../cubit/budget_cubit.dart';
 import '../widgets/expense_actions.dart';
+import 'recurring_page.dart';
 
 /// First cycle setup, or the next cycle's setup once the salary date came.
 class CycleSetupPage extends StatefulWidget {
@@ -20,15 +22,26 @@ class CycleSetupPage extends StatefulWidget {
 }
 
 class _CommitmentRow {
-  _CommitmentRow({String title = '', String amount = '', this.carriedId})
-    : title = TextEditingController(text: title),
-      amount = TextEditingController(text: amount);
+  _CommitmentRow({
+    String title = '',
+    String amount = '',
+    this.carriedId,
+    this.due,
+  }) : title = TextEditingController(text: title),
+       amount = TextEditingController(text: amount);
+
+  _CommitmentRow.due(DueCommitment due)
+    : this(title: due.title, amount: Money.format(due.amount), due: due);
 
   final TextEditingController title;
   final TextEditingController amount;
 
   /// Id of the previous cycle's commitment this row carries over.
   final int? carriedId;
+
+  /// Set when the row is a recurring template's due date. Replaced when the
+  /// plan changes (its "3 of 12" may move).
+  DueCommitment? due;
 
   void dispose() {
     title.dispose();
@@ -43,6 +56,9 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
   final _buffer = TextEditingController();
   final _commitments = <_CommitmentRow>[];
   final _removedCarried = <int>{};
+
+  /// Template due dates the user removed from this cycle, by [_dueKey].
+  final _skippedDue = <String, DueCommitment>{};
   late DateTime _startDate;
   DateTime? _salaryDate;
   Set<_Error> _errors = {};
@@ -76,11 +92,58 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
         ),
       );
     }
+    _refreshDue();
     _buffer.addListener(() {
       if (_buffer.text != Money.format(_currentSuggestion())) {
         _bufferIsSuggestion = false;
       }
     });
+  }
+
+  static String _dueKey(DueCommitment d) => '${d.templateId}@${d.dueDate}';
+
+  /// Puts the templates' due dates for the chosen dates in the list,
+  /// keeping amounts the user already changed.
+  void _refreshDue() {
+    final salary = _salaryDate;
+    final due = salary == null || !salary.isAfter(_startDate)
+        ? const <DueCommitment>[]
+        : context.read<BudgetCubit>().dueForNewCycle(
+            startDate: _startDate,
+            salaryDate: salary,
+            keptCarriedIds: {
+              for (final r in _commitments)
+                if (r.carriedId != null) r.carriedId!,
+            },
+            skipped: _skippedDue.values,
+          );
+    final byKey = {for (final d in due) _dueKey(d): d};
+    for (final row in [..._commitments]) {
+      if (row.due == null) continue;
+      final next = byKey[_dueKey(row.due!)];
+      if (next == null) {
+        _commitments.remove(row);
+        row.dispose();
+      } else {
+        row.due = next;
+      }
+    }
+    // Skips outside the chosen dates no longer apply.
+    _skippedDue.removeWhere(
+      (_, d) =>
+          salary == null ||
+          !d.dueDate.isBefore(salary) ||
+          (!_isNext && d.dueDate.isBefore(_startDate)),
+    );
+    final present = {
+      for (final r in _commitments)
+        if (r.due != null) _dueKey(r.due!),
+    };
+    for (final d in due) {
+      final key = _dueKey(d);
+      if (present.contains(key)) continue;
+      _commitments.add(_CommitmentRow.due(d));
+    }
   }
 
   int _currentSuggestion() {
@@ -115,7 +178,12 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
       lastDate: _local(today),
       helpText: context.l10n.startDate,
     );
-    if (picked != null) setState(() => _startDate = dateOnly(picked));
+    if (picked != null) {
+      setState(() {
+        _startDate = dateOnly(picked);
+        _refreshDue();
+      });
+    }
   }
 
   Future<void> _pickSalaryDate() async {
@@ -132,18 +200,31 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
       lastDate: _local(today.add(const Duration(days: 92))),
       helpText: context.l10n.nextSalaryDate,
     );
-    if (picked != null) setState(() => _salaryDate = dateOnly(picked));
+    if (picked != null) {
+      setState(() {
+        _salaryDate = dateOnly(picked);
+        _refreshDue();
+      });
+    }
   }
 
   void _removeRow(_CommitmentRow row) {
     setState(() {
       _commitments.remove(row);
+      final due = row.due;
+      if (due != null) {
+        _skippedDue[_dueKey(due)] = due;
+        // The freed installment payment may fit a later month.
+        _refreshDue();
+      }
       if (row.carriedId != null) {
         _removedCarried.add(row.carriedId!);
         if (_bufferIsSuggestion) {
           _buffer.text = Money.format(_currentSuggestion());
           _bufferIsSuggestion = true;
         }
+        // A dropped installment frees its place for another month.
+        _refreshDue();
       }
       row.dispose();
     });
@@ -169,12 +250,15 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
       final amount = Money.tryParse(row.amount.text);
       if (row.title.text.trim().isEmpty || amount == null || amount == 0) {
         errors.add(_Error.bill);
+      } else if (row.due != null) {
+        newCommitments.add(NewCommitment.due(row.due!, amount: amount));
       } else {
         newCommitments.add(
           NewCommitment(title: row.title.text, amount: amount),
         );
       }
     }
+    final skipped = [for (final d in _skippedDue.values) NewCommitment.due(d)];
     setState(() => _errors = errors);
     if (errors.isNotEmpty) return;
 
@@ -188,6 +272,7 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
             openingBalance: balance!,
             emergencyBuffer: buffer!,
             newCommitments: newCommitments,
+            skipped: skipped,
           )
         : await cubit.createCycle(
             startDate: _startDate,
@@ -195,6 +280,7 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
             openingBalance: balance!,
             emergencyBuffer: buffer!,
             commitments: newCommitments,
+            skipped: skipped,
           );
     if (!mounted) return;
     setState(() {
@@ -212,7 +298,6 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     final rollover = context.watch<BudgetCubit>().state.rollover;
 
     String? salaryError;
@@ -222,6 +307,20 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
       salaryError = l10n.salaryDateNotInFuture;
     }
 
+    return BlocListener<BudgetCubit, BudgetState>(
+      listenWhen: (a, b) => a.recurring != b.recurring,
+      listener: (_, _) => setState(_refreshDue),
+      child: _scaffold(context, rollover, salaryError),
+    );
+  }
+
+  Widget _scaffold(
+    BuildContext context,
+    CycleRollover? rollover,
+    String? salaryError,
+  ) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(_isNext ? l10n.newCycleTitle : l10n.setupTitle),
@@ -320,15 +419,24 @@ class _CycleSetupPageState extends State<CycleSetupPage> {
                 index: i,
                 onRemove: () => _removeRow(row),
               ),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                key: const Key('addCommitment'),
-                onPressed: () =>
-                    setState(() => _commitments.add(_CommitmentRow())),
-                icon: const Icon(Icons.add),
-                label: Text(l10n.addBill),
-              ),
+            Wrap(
+              spacing: 8,
+              children: [
+                TextButton.icon(
+                  key: const Key('addCommitment'),
+                  onPressed: () =>
+                      setState(() => _commitments.add(_CommitmentRow())),
+                  icon: const Icon(Icons.add),
+                  label: Text(l10n.addBill),
+                ),
+                TextButton.icon(
+                  key: const Key('setupRecurring'),
+                  onPressed: () => Navigator.of(context)
+                      .push(RecurringPage.route(context.read<BudgetCubit>())),
+                  icon: const Icon(Icons.autorenew),
+                  label: Text(l10n.manageRecurring),
+                ),
+              ],
             ),
             const SizedBox(height: 24),
             FilledButton(
@@ -407,6 +515,20 @@ class _CommitmentTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final carried = row.carriedId != null;
+    final due = row.due;
+    String? helper;
+    if (carried) {
+      helper = l10n.carriedOver;
+    } else if (due != null) {
+      helper = [
+        l10n.dueOn(context.date(due.dueDate)),
+        if (due.sequence != null && due.sequenceTotal != null)
+          l10n.sequenceOf(
+            context.number(due.sequence!),
+            context.number(due.sequenceTotal!),
+          ),
+      ].join(' · ');
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
@@ -416,10 +538,10 @@ class _CommitmentTile extends StatelessWidget {
             child: TextField(
               key: Key('commitmentTitle$index'),
               controller: row.title,
-              readOnly: carried,
+              readOnly: carried || due != null,
               decoration: InputDecoration(
                 labelText: l10n.billLabel,
-                helperText: carried ? l10n.carriedOver : null,
+                helperText: helper,
                 border: const OutlineInputBorder(),
                 isDense: true,
               ),

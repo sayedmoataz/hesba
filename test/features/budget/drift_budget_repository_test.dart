@@ -7,6 +7,10 @@ import 'package:hesba/features/budget/domain/budget_event.dart';
 import 'package:hesba/features/budget/domain/budget_repository.dart';
 import 'package:hesba/features/budget/domain/cycle_rollover.dart';
 import 'package:hesba/features/budget/domain/expense_date_rule.dart';
+import 'package:hesba/features/budget/domain/json_import.dart';
+import 'package:hesba/features/budget/domain/recurring.dart';
+
+import '../../fixtures/fake_import.dart';
 
 DateTime dec(int day, [int hour = 12]) => DateTime(2026, 12, day, hour);
 
@@ -451,6 +455,411 @@ void main() {
 
       final all = await repo.loadAll();
       expect(all.map((c) => c.id), [nextId, first.id]);
+    });
+  });
+
+  group('recurring', () {
+    TemplateInput installment({
+      String name = 'Phone',
+      int amount = 50000,
+      DateTime? firstDue,
+      int months = 3,
+      int alreadyPaid = 0,
+    }) => TemplateInput(
+      name: name,
+      type: RecurringType.installment,
+      amount: amount,
+      dueDay: (firstDue ?? dec(10)).day,
+      firstDueMonth: firstDue ?? dec(10),
+      months: months,
+      alreadyPaid: alreadyPaid,
+    );
+
+    test('added mid-cycle: due dates from today to the salary date', () async {
+      await createSpecCycle();
+      now = dec(4);
+      final before = (await repo.loadActive())!.replay(now).today!;
+      // Dec 2 is before today: not added. Dec 20 is inside the cycle.
+      await repo.addTemplate(
+        TemplateInput(
+          name: 'Gym',
+          type: RecurringType.subscription,
+          amount: 30000,
+          dueDay: 2,
+          firstDueMonth: DateTime.utc(2026, 12),
+        ),
+        at: now,
+      );
+      await repo.addTemplate(
+        installment(firstDue: dec(20), alreadyPaid: 1),
+        at: now,
+      );
+      final active = (await repo.loadActive())!;
+      final bill = active.commitments.single;
+      expect(bill.title, 'Phone');
+      expect(bill.dueDate, DateTime.utc(2026, 12, 20));
+      expect((bill.sequence, bill.sequenceTotal), (2, 3));
+      // Reserved out of the pot today.
+      final today = active.replay(now).today!;
+      expect(today.pot, before.pot - 50000);
+      expect(today.plannedDaily, before.plannedDaily);
+
+      final snapshot = await repo.loadRecurring();
+      expect(snapshot.templates, hasLength(2));
+      expect(
+        snapshot.templates.firstWhere((t) => t.name == 'Gym').trackedFrom,
+        DateTime.utc(2026, 12, 4),
+      );
+    });
+
+    test('invalid templates are refused', () async {
+      expect(
+        () => repo.addTemplate(installment(months: 2, alreadyPaid: 3), at: now),
+        throwsA(isA<BudgetStorageException>()),
+      );
+      expect(
+        () => repo.addTemplate(installment(amount: 0), at: now),
+        throwsA(isA<BudgetStorageException>()),
+      );
+    });
+
+    test(
+      'skipped due dates are kept, never reserved, not offered again',
+      () async {
+        await repo.addTemplate(installment(firstDue: dec(10)), at: now);
+        final snapshot = await repo.loadRecurring();
+        final due = RecurringPlanner.due(
+          snapshot,
+          from: dec(1),
+          before: DateTime(2027, 1, 21),
+          openCommitmentIds: const {},
+        );
+        expect(due.map((d) => d.dueDate), [
+          DateTime.utc(2026, 12, 10),
+          DateTime.utc(2027, 1, 10),
+        ]);
+        await repo.createCycle(
+          startDate: dec(1),
+          salaryDate: DateTime(2027, 1, 21),
+          openingBalance: 1000000,
+          emergencyBuffer: 0,
+          commitments: [NewCommitment.due(due[1], amount: 55000)],
+          skipped: [NewCommitment.due(due[0])],
+        );
+        final active = (await repo.loadActive())!;
+        expect(active.cycle.reservedCommitments, 55000);
+        expect(active.commitments.where((c) => c.skipped), hasLength(1));
+
+        final after = await repo.loadRecurring();
+        expect(
+          RecurringPlanner.due(
+            after,
+            from: dec(1),
+            before: DateTime(2027, 3, 21),
+            openCommitmentIds: {active.commitments.last.id},
+          ).map((d) => (d.dueDate, d.sequence)),
+          [(DateTime.utc(2027, 2, 10), 2), (DateTime.utc(2027, 3, 10), 3)],
+        );
+      },
+    );
+
+    test('carried commitments keep their template and due date', () async {
+      await repo.addTemplate(installment(firstDue: dec(10)), at: now);
+      final due = RecurringPlanner.due(
+        await repo.loadRecurring(),
+        from: dec(1),
+        before: dec(21),
+        openCommitmentIds: const {},
+      );
+      await repo.createCycle(
+        startDate: dec(1),
+        salaryDate: dec(21),
+        openingBalance: 1000000,
+        emergencyBuffer: 0,
+        commitments: [NewCommitment.due(due.single)],
+      );
+      now = dec(21);
+      final plan = CycleRolloverPlanner.plan(
+        (await repo.loadActive())!.replay(now),
+      );
+      await repo.startNextCycle(
+        rollover: plan,
+        salaryDate: DateTime(2027, 1, 21),
+        openingBalance: plan.moneyHeld,
+        emergencyBuffer: 0,
+      );
+      final carried = (await repo.loadActive())!.commitments.single;
+      expect(carried.dueDate, DateTime.utc(2026, 12, 10));
+      expect(carried.templateId, isNotNull);
+      expect(carried.sequence, 1);
+      // Missed in December; January still comes as number 2.
+      final next = RecurringPlanner.due(
+        await repo.loadRecurring(),
+        from: dec(1),
+        before: DateTime(2027, 1, 21),
+        openCommitmentIds: {carried.id},
+      );
+      expect(next.single.dueDate, DateTime.utc(2027, 1, 10));
+      expect(next.single.sequence, 2);
+    });
+
+    test('editing changes future cycles only; ending stops prefill', () async {
+      await createSpecCycle();
+      final id = await repo.addTemplate(
+        installment(firstDue: dec(10)),
+        at: now,
+      );
+      await repo.updateTemplate(id, installment(amount: 70000));
+      final active = (await repo.loadActive())!;
+      expect(active.commitments.single.amount, 50000);
+      var snapshot = await repo.loadRecurring();
+      expect(snapshot.template(id)!.amount, 70000);
+      expect(snapshot.template(id)!.trackedFrom, DateTime.utc(2026, 12, 10));
+      expect(
+        () => repo.updateTemplate(
+          id,
+          TemplateInput(
+            name: 'x',
+            type: RecurringType.bill,
+            amount: 1,
+            dueDay: 1,
+            firstDueMonth: DateTime.utc(2026, 12),
+          ),
+        ),
+        throwsA(isA<BudgetStorageException>()),
+      );
+      await repo.endTemplate(id);
+      snapshot = await repo.loadRecurring();
+      expect(
+        RecurringPlanner.due(
+          snapshot,
+          from: dec(1),
+          before: DateTime(2027, 6, 1),
+          openCommitmentIds: const {},
+        ),
+        isEmpty,
+      );
+      // The bill already in this cycle stays.
+      expect(
+        (await repo.loadActive())!.replay(now).unpaidCommitments,
+        hasLength(1),
+      );
+    });
+
+    test('gam3eya payout: received once, undo reopens it', () async {
+      await createSpecCycle();
+      final id = await repo.addTemplate(
+        TemplateInput(
+          name: 'Family',
+          type: RecurringType.gam3eya,
+          amount: 100000,
+          dueDay: 3,
+          firstDueMonth: DateTime.utc(2027, 1),
+          months: 10,
+          payoutMonth: DateTime.utc(2026, 12),
+          payoutAmount: 1000000,
+        ),
+        at: now,
+      );
+      final before = (await repo.loadActive())!.replay(now);
+      var snapshot = await repo.loadRecurring();
+      expect(
+        RecurringPlanner.expectedPayouts(
+          snapshot,
+          before: before.salaryDate,
+        ).single.date,
+        DateTime.utc(2026, 12, 3),
+      );
+      final eventId = await repo.receivePayout(
+        templateId: id,
+        amount: 1000000,
+        mode: IncomeMode.addToBuffer,
+        at: dec(4),
+      );
+      final after = (await repo.loadActive())!.replay(now);
+      expect(after.today!.canSpend, before.today!.canSpend);
+      expect(after.emergencyBuffer, before.emergencyBuffer + 1000000);
+      expect(
+        () => repo.receivePayout(
+          templateId: id,
+          amount: 1,
+          mode: IncomeMode.addToPot,
+          at: dec(4),
+        ),
+        throwsA(isA<BudgetStorageException>()),
+      );
+      snapshot = await repo.loadRecurring();
+      expect(
+        RecurringPlanner.expectedPayouts(snapshot, before: before.salaryDate),
+        isEmpty,
+      );
+      await repo.deleteEntry(eventId);
+      snapshot = await repo.loadRecurring();
+      expect(
+        RecurringPlanner.expectedPayouts(snapshot, before: before.salaryDate),
+        hasLength(1),
+      );
+    });
+  });
+
+  group('import from JSON', () {
+    final file = JsonImportParser.parse(fakeImportJson);
+
+    test('imports into the running cycle', () async {
+      await createSpecCycle();
+      final before = (await repo.loadActive())!.replay(now).today!;
+      final result = await repo.importFile(
+        file,
+        uncheckedIds: {'t:t3', 'p:p2'},
+        at: now,
+      );
+      expect(result.imported, 5);
+      expect(result.alreadyThere, 0);
+
+      final hints = await repo.loadSalaryHints();
+      expect(hints.salaryDay, 21);
+      expect(hints.expectedSalary, 1500050);
+
+      final active = (await repo.loadActive())!;
+      final unpaid = {
+        for (final c in active.replay(now).unpaidCommitments) c.id,
+      };
+      final bills = [
+        for (final c in active.commitments)
+          if (unpaid.contains(c.id)) (c.title, c.dueDate, c.sequence),
+      ];
+      expect(bills, [
+        // Overdue and checked: unpaid now.
+        ('Fake phone', DateTime.utc(2026, 12, 2), 1),
+        ('Fake gym', DateTime.utc(2026, 12, 10), null),
+      ]);
+      // Overdue and unchecked: the month is handled, nothing reserved.
+      final skipped = active.commitments.where((c) => c.skipped).single;
+      expect(skipped.title, 'Fake internet');
+      expect(active.replay(now).today!.pot, before.pot - 70000);
+
+      final snapshot = await repo.loadRecurring();
+      expect(snapshot.templates, hasLength(4));
+      expect(snapshot.importedPayoutIds, {'p1'});
+      final expected = RecurringPlanner.expectedPayouts(
+        snapshot,
+        before: dec(21),
+      );
+      expect(expected.single.name, 'Fake circle');
+      expect(expected.single.amount, 500000);
+      // Never counted before Received.
+      expect(active.replay(now).today!.canSpend, before.canSpend - 70000);
+
+      // The next cycle: later months stay, November isn't offered again.
+      final next = RecurringPlanner.due(
+        snapshot,
+        from: dec(1),
+        before: DateTime(2027, 1, 21),
+        openCommitmentIds: unpaid,
+      );
+      expect(next.map((d) => (d.title, d.dueDate, d.sequence)), [
+        ('Fake internet', DateTime.utc(2026, 12, 28), null),
+        ('Fake phone', DateTime.utc(2027, 1, 2), 2),
+        ('Fake gym', DateTime.utc(2027, 1, 10), null),
+        ('Fake laptop', DateTime.utc(2027, 1, 15), 1),
+      ]);
+    });
+
+    test('importing the same file twice adds nothing', () async {
+      await createSpecCycle();
+      await repo.importFile(file, uncheckedIds: const {}, at: now);
+      final first = (await repo.loadActive())!;
+      final again = await repo.importFile(
+        file,
+        uncheckedIds: const {},
+        at: now,
+      );
+      expect(again.imported, 0);
+      expect(again.alreadyThere, 6);
+      final second = (await repo.loadActive())!;
+      expect(second.commitments, hasLength(first.commitments.length));
+      expect(second.events, hasLength(first.events.length));
+      final snapshot = await repo.loadRecurring();
+      expect(snapshot.templates, hasLength(4));
+      expect(snapshot.standalonePayouts, hasLength(2));
+    });
+
+    test('an unchecked overdue installment counts as paid', () async {
+      await createSpecCycle();
+      await repo.importFile(file, uncheckedIds: {'t:t1'}, at: now);
+      final snapshot = await repo.loadRecurring();
+      final phone = snapshot.templates.firstWhere(
+        (t) => t.name == 'Fake phone',
+      );
+      expect(phone.alreadyPaid, 1);
+      expect(snapshot.paidCount(phone), 1);
+      final next = RecurringPlanner.due(
+        snapshot,
+        from: dec(1),
+        before: DateTime(2027, 3, 21),
+        openCommitmentIds: const {},
+      ).where((d) => d.title == 'Fake phone');
+      expect(next.map((d) => d.sequence), [2, 3]);
+    });
+
+    test('an unchecked past payout is never expected', () async {
+      await createSpecCycle();
+      await repo.importFile(file, uncheckedIds: {'p:p1'}, at: now);
+      final snapshot = await repo.loadRecurring();
+      expect(snapshot.importedPayoutIds, {'p1', 'p2'});
+      expect(
+        RecurringPlanner.expectedPayouts(
+          snapshot,
+          before: DateTime(2027, 6, 1),
+        ).map((p) => p.name),
+        ['Fake bonus'],
+      );
+    });
+
+    test('a standalone payout is received once; undo reopens it', () async {
+      await createSpecCycle();
+      await repo.importFile(file, uncheckedIds: const {}, at: now);
+      var snapshot = await repo.loadRecurring();
+      final circle = RecurringPlanner.expectedPayouts(
+        snapshot,
+        before: dec(21),
+      ).single;
+      final before = (await repo.loadActive())!.replay(now).today!;
+      final eventId = await repo.receivePayout(
+        payoutId: circle.payoutId,
+        amount: circle.amount,
+        mode: IncomeMode.addToPot,
+        at: now,
+      );
+      final after = (await repo.loadActive())!.replay(now).today!;
+      expect(after.pot, before.pot + 500000);
+      expect(
+        () => repo.receivePayout(
+          payoutId: circle.payoutId,
+          amount: 1,
+          mode: IncomeMode.addToPot,
+          at: now,
+        ),
+        throwsA(isA<BudgetStorageException>()),
+      );
+      snapshot = await repo.loadRecurring();
+      expect(
+        RecurringPlanner.expectedPayouts(snapshot, before: dec(21)),
+        isEmpty,
+      );
+      await repo.deleteEntry(eventId);
+      snapshot = await repo.loadRecurring();
+      expect(
+        RecurringPlanner.expectedPayouts(snapshot, before: dec(21)),
+        hasLength(1),
+      );
+    });
+
+    test('needs a running cycle', () async {
+      expect(
+        () => repo.importFile(file, uncheckedIds: const {}, at: now),
+        throwsA(isA<BudgetStorageException>()),
+      );
     });
   });
 }

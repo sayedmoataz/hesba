@@ -241,5 +241,147 @@
         "type": "String"
       }
     }
-  }
+  },
+  "recurring": "Recurring",
+  "manageRecurring": "Recurring commitments",
+  "recurringEmpty": "Nothing yet. Add installments, bills, subscriptions and gam3eyas; every new cycle gets their due dates.",
+  "addRecurring": "Add recurring",
+  "editRecurring": "Edit {name}",
+  "@editRecurring": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "typeInstallment": "Installment",
+  "typeBill": "Bill",
+  "typeSubscription": "Subscription",
+  "typeGam3eya": "Gam3eya",
+  "recurringName": "Name",
+  "monthlyAmount": "Monthly amount",
+  "billEstimateHelper": "An estimate; you can change it when you pay.",
+  "nextPaymentDate": "Next payment date",
+  "dueDayLabel": "Due day of the month",
+  "dueDayHelper": "1 to 31. Shorter months use their last day.",
+  "monthsCount": "Number of payments",
+  "alreadyPaidLabel": "Already paid before",
+  "payoutMonthLabel": "Payout month",
+  "payoutAmountLabel": "Payout amount",
+  "payoutAlreadyReceived": "I already received the payout",
+  "templateInvalid": "Check the fields: a name, an amount above zero, and counts that fit.",
+  "recurringEditHelp": "Changes apply from the next cycle.",
+  "endRecurring": "End",
+  "endRecurringTitle": "End {name}?",
+  "@endRecurringTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "endRecurringHelp": "It won't be added to new cycles. Anything already in this cycle stays.",
+  "recurringEnded": "Ended",
+  "recurringDone": "All paid",
+  "paidOfTotal": "Paid {paid} of {total}",
+  "@paidOfTotal": {
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "dueOnDay": "Day {day} of each month",
+  "@dueOnDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "sequenceOf": "{n} of {total}",
+  "@sequenceOf": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "dueOn": "Due {date}",
+  "@dueOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutOn": "Payout {date}",
+  "@payoutOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutDone": "Payout received",
+  "expectedMoney": "Expected",
+  "expectedHelp": "Not counted until you receive it.",
+  "payoutName": "{name} payout",
+  "@payoutName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "received": "Received",
+  "incomeToBuffer": "To buffer",
+  "incomeToBufferHelp": "Kept in the emergency buffer. Daily doesn't change.",
+  "fromRecurring": "From recurring",
+  "importJson": "Import from JSON",
+  "importPasteHint": "Paste the JSON here",
+  "paste": "Paste",
+  "preview": "Preview",
+  "importBadFile": "This isn't a valid import file.",
+  "importNothing": "Nothing in this file to import.",
+  "importSalary": "Salary on day {day}, about {amount}",
+  "@importSalary": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "importOverdueChecked": "Overdue: goes into this cycle as unpaid, due today",
+  "importOverdueUnchecked": "Overdue: this month counts as already handled",
+  "importAlready": "Already imported",
+  "importInvalid": "Can't import: check its id, name, amount, type, date and payments.",
+  "importConfirm": "Import",
+  "importDone": "Imported {count}.",
+  "@importDone": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "importFailed": "Import failed. It needs a running cycle.",
+  "paymentsCount": "{n} payments",
+  "@paymentsCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "openEnded": "Open-ended"
 }

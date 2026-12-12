@@ -59,7 +59,7 @@ abstract final class CycleRolloverPlanner {
         .where((c) => !deletedCommitmentIds.contains(c.id))
         .toList();
     final reserved = carried.fold(0, (sum, c) => sum + c.amount);
-    final oldBuffer = finished.cycle.emergencyBuffer;
+    final oldBuffer = finished.emergencyBuffer;
     final leftover = finished.balance - reserved - oldBuffer;
     final buffer = oldBuffer + leftover;
     return CycleRollover(

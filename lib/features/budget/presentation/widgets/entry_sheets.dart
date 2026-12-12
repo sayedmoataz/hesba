@@ -64,8 +64,33 @@ Future<void> showIncomeSheet(
     title: context.l10n.extraIncome,
     amountLabel: context.l10n.amountLabel,
     days: days,
-    withIncomeMode: true,
+    incomeModes: const [IncomeMode.addToPot, IncomeMode.spreadOverDays],
     saveKey: const Key('saveIncome'),
+    onSave: (amount, day, slot, mode) => onSave(amount, mode, day, slot),
+  ),
+);
+
+/// A gam3eya payout: amount (prefilled), day, and where it goes. The
+/// emergency buffer is the default.
+Future<void> showPayoutSheet(
+  BuildContext context, {
+  required String name,
+  required int expected,
+  required EntryDays days,
+  required SaveIncome onSave,
+}) => _sheet(
+  context,
+  _DatedAmountForm(
+    title: context.l10n.payoutName(name),
+    amountLabel: context.l10n.amountLabel,
+    initialAmount: expected,
+    days: days,
+    incomeModes: const [
+      IncomeMode.addToBuffer,
+      IncomeMode.addToPot,
+      IncomeMode.spreadOverDays,
+    ],
+    saveKey: const Key('savePayout'),
     onSave: (amount, day, slot, mode) => onSave(amount, mode, day, slot),
   ),
 );
@@ -79,7 +104,7 @@ class _DatedAmountForm extends StatefulWidget {
     required this.onSave,
     this.helper,
     this.initialAmount,
-    this.withIncomeMode = false,
+    this.incomeModes = const [],
   });
 
   final String title;
@@ -87,7 +112,9 @@ class _DatedAmountForm extends StatefulWidget {
   final String? helper;
   final int? initialAmount;
   final EntryDays days;
-  final bool withIncomeMode;
+
+  /// Where the money can go; the first is the default. Empty: not income.
+  final List<IncomeMode> incomeModes;
   final Key saveKey;
   final Future<ExpenseDateError?> Function(
     int amount,
@@ -108,7 +135,7 @@ class _DatedAmountFormState extends State<_DatedAmountForm> {
         : Money.format(widget.initialAmount!),
   );
   late DateTime _day = DaySlotField.local(widget.days.initialDay);
-  IncomeMode _mode = IncomeMode.addToPot;
+  late IncomeMode _mode = widget.incomeModes.firstOrNull ?? IncomeMode.addToPot;
   int? _slot;
   String? _amountError;
   String? _dateError;
@@ -174,31 +201,41 @@ class _DatedAmountFormState extends State<_DatedAmountForm> {
               autofocus: widget.initialAmount == null,
             ),
           ),
-          if (widget.withIncomeMode) ...[
+          if (widget.incomeModes.isNotEmpty) ...[
             const SizedBox(height: 12),
             SegmentedButton<IncomeMode>(
               key: const Key('incomeMode'),
               showSelectedIcon: false,
               segments: [
-                ButtonSegment(
-                  value: IncomeMode.addToPot,
-                  icon: const Icon(Icons.savings_outlined),
-                  label: Text(l10n.incomeAddToPot),
-                ),
-                ButtonSegment(
-                  value: IncomeMode.spreadOverDays,
-                  icon: const Icon(Icons.calendar_view_week),
-                  label: Text(l10n.incomeSpread),
-                ),
+                for (final mode in widget.incomeModes)
+                  switch (mode) {
+                    IncomeMode.addToPot => ButtonSegment(
+                      value: mode,
+                      icon: const Icon(Icons.savings_outlined),
+                      label: Text(l10n.incomeAddToPot),
+                    ),
+                    IncomeMode.spreadOverDays => ButtonSegment(
+                      value: mode,
+                      icon: const Icon(Icons.calendar_view_week),
+                      label: Text(l10n.incomeSpread),
+                    ),
+                    IncomeMode.addToBuffer => ButtonSegment(
+                      value: mode,
+                      icon: const Icon(Icons.shield_outlined),
+                      label: Text(l10n.incomeToBuffer),
+                    ),
+                  },
               ],
               selected: {_mode},
               onSelectionChanged: (s) => setState(() => _mode = s.first),
             ),
-            if (_mode == IncomeMode.spreadOverDays)
+            if (_mode != IncomeMode.addToPot)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  l10n.incomeSpreadHelp,
+                  _mode == IncomeMode.spreadOverDays
+                      ? l10n.incomeSpreadHelp
+                      : l10n.incomeToBufferHelp,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),

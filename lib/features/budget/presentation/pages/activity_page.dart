@@ -30,6 +30,12 @@ class ActivityPage extends StatelessWidget {
     final titles = <int, String>{
       for (final c in record?.commitments ?? const []) c.id: c.title,
     };
+    final recurring = context.watch<BudgetCubit>().state.recurring;
+    // Payout names, keyed like ExpectedPayout.key.
+    final templateNames = <String, String>{
+      for (final t in recurring.templates) 't${t.id}': t.name,
+      for (final p in recurring.standalonePayouts) 'p${p.id}': p.name,
+    };
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.activity)),
@@ -47,7 +53,11 @@ class ActivityPage extends StatelessWidget {
                     ),
                   ),
                   for (final e in byDay[day]!)
-                    _ActivityTile(event: e, titles: titles),
+                    _ActivityTile(
+                      event: e,
+                      titles: titles,
+                      templateNames: templateNames,
+                    ),
                   const Divider(),
                 ],
               ],
@@ -57,10 +67,15 @@ class ActivityPage extends StatelessWidget {
 }
 
 class _ActivityTile extends StatelessWidget {
-  const _ActivityTile({required this.event, required this.titles});
+  const _ActivityTile({
+    required this.event,
+    required this.titles,
+    required this.templateNames,
+  });
 
   final BudgetEvent event;
   final Map<int, String> titles;
+  final Map<String, String> templateNames;
 
   @override
   Widget build(BuildContext context) {
@@ -79,13 +94,27 @@ class _ActivityTile extends StatelessWidget {
         l10n.activityPaid(title(commitmentId)),
         '-${context.money(paidAmount)}',
       ),
-      ExtraIncomeEvent(:final amount, :final mode) => (
-        Icons.add_card_outlined,
-        mode == IncomeMode.addToPot
-            ? l10n.activityIncomePot
-            : l10n.activityIncomeSpread,
-        '+${context.money(amount)}',
-      ),
+      ExtraIncomeEvent(
+        :final amount,
+        :final mode,
+        :final templateId,
+        :final payoutId,
+        :final isPayout,
+      ) =>
+        (
+          Icons.add_card_outlined,
+          isPayout
+              ? l10n.payoutName(
+                  templateNames[templateId != null
+                          ? 't$templateId'
+                          : 'p$payoutId'] ??
+                      '',
+                )
+              : mode == IncomeMode.addToPot
+              ? l10n.activityIncomePot
+              : l10n.activityIncomeSpread,
+          '+${context.money(amount)}',
+        ),
       BalanceCorrectionEvent(:final actualBalance) => (
         Icons.account_balance_wallet_outlined,
         l10n.activityCorrection(context.money(actualBalance)),
