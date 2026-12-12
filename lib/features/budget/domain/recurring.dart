@@ -106,6 +106,16 @@ class RecurringTemplate {
     }
   }
 
+  /// The template's rows, by their original month, from the first tracked
+  /// one on, earliest first. Endless: the caller stops.
+  Iterable<DateTime> slots() sync* {
+    var month = firstDueMonth;
+    while (true) {
+      if (!dueDateIn(month).isBefore(trackedFrom)) yield month;
+      month = DateTime.utc(month.year, month.month + 1);
+    }
+  }
+
   static DateTime _month(DateTime d) => DateTime.utc(d.year, d.month);
 }
 
@@ -116,14 +126,61 @@ class TemplateOccurrence {
     required this.templateId,
     required DateTime dueDate,
     required this.paid,
-  }) : dueDate = dateOnly(dueDate);
+    DateTime? slot,
+    this.amount = 0,
+    this.moved = false,
+    this.dropped = false,
+    this.paidAmount,
+    this.inActiveCycle = false,
+  }) : dueDate = dateOnly(dueDate),
+       slot = slotOf(slot ?? dueDate);
 
   final int commitmentId;
   final int templateId;
   final DateTime dueDate;
 
-  /// A payment event exists for it.
+  /// The row it is: first of the row's original month.
+  final DateTime slot;
+
+  /// A payment event exists for it (or, for a card month, it was charged).
   final bool paid;
+
+  /// Reserved amount.
+  final int amount;
+
+  /// Removed because the row moved out of its cycle: the row lives on at
+  /// its new date, so this doesn't count as handling it.
+  final bool moved;
+
+  /// Removed or skipped by the user, or left behind at a cycle's end
+  /// without being carried over: the payment moved to a later month.
+  final bool dropped;
+
+  /// What was paid; 0 when it was paid outside the balance.
+  final int? paidAmount;
+
+  final bool inActiveCycle;
+
+  bool get paidOutside => paid && paidAmount == 0;
+
+  static DateTime slotOf(DateTime d) => DateTime.utc(d.year, d.month);
+}
+
+/// A change to one row before it is in a cycle: its amount, its date, or
+/// both. The row keeps its [slot], so counts hold when it moves.
+class ScheduleOverride {
+  ScheduleOverride({
+    required this.templateId,
+    required DateTime slot,
+    this.amount,
+    DateTime? dueDate,
+  }) : slot = TemplateOccurrence.slotOf(slot),
+       dueDate = dueDate == null ? null : dateOnly(dueDate);
+
+  final int templateId;
+  final DateTime slot;
+  final int? amount;
+  final DateTime? dueDate;
 }
 
 /// A credit card. Its limit is never part of the balance, so it isn't
@@ -172,6 +229,7 @@ class StandalonePayout {
     required this.amount,
     required DateTime date,
     this.handledBefore = false,
+    this.templateId,
   }) : date = dateOnly(date);
 
   final int id;
@@ -181,6 +239,9 @@ class StandalonePayout {
 
   /// Already handled before it was imported: never expected.
   final bool handledBefore;
+
+  /// The gam3eya it was linked to: it is that gam3eya's payout.
+  final int? templateId;
 }
 
 /// Templates plus what the cycles did with them.
@@ -195,6 +256,7 @@ class RecurringSnapshot {
     this.importedPayoutIds = const {},
     this.cards = const [],
     this.firstCycleStart,
+    this.overrides = const [],
   });
 
   static const empty = RecurringSnapshot();
@@ -221,20 +283,43 @@ class RecurringSnapshot {
   /// Start of the oldest stored cycle; null before the first one.
   final DateTime? firstCycleStart;
 
+  /// Changed rows not in a cycle yet.
+  final List<ScheduleOverride> overrides;
+
+  ScheduleOverride? override(int templateId, DateTime slot) => overrides
+      .where((o) => o.templateId == templateId && o.slot == slot)
+      .firstOrNull;
+
+  /// The same history with only [templateId]'s template.
+  RecurringSnapshot only(int templateId) => RecurringSnapshot(
+    templates: [?template(templateId)],
+    occurrences: occurrences,
+    overrides: overrides,
+    firstCycleStart: firstCycleStart,
+  );
+
+  /// The imported payout linked to gam3eya [templateId], if any.
+  StandalonePayout? linkedPayout(int templateId) =>
+      standalonePayouts.where((p) => p.templateId == templateId).firstOrNull;
+
   RecurringTemplate? template(int id) =>
       templates.where((t) => t.id == id).firstOrNull;
 
   /// Payments made: before Hesba plus those paid in a cycle.
   int paidCount(RecurringTemplate t) =>
       t.alreadyPaid +
-      _months(occurrences.where((o) => o.templateId == t.id && o.paid)).length;
+      _slots(occurrences.where((o) => o.templateId == t.id && o.paid)).length;
 
   /// Installments and gam3eyas whose last payment was made.
   bool isFinished(RecurringTemplate t) =>
       t.isCounted && paidCount(t) >= t.months!;
 
-  bool payoutReceived(RecurringTemplate t) =>
-      t.payoutAlreadyReceived || receivedPayouts.contains(t.id);
+  bool payoutReceived(RecurringTemplate t) {
+    if (t.payoutAlreadyReceived || receivedPayouts.contains(t.id)) return true;
+    final linked = linkedPayout(t.id);
+    return linked != null &&
+        (linked.handledBefore || receivedStandalone.contains(linked.id));
+  }
 }
 
 /// A due date to put in a cycle.
@@ -243,10 +328,20 @@ class DueCommitment {
     required this.template,
     required DateTime dueDate,
     this.sequence,
-  }) : dueDate = dateOnly(dueDate);
+    DateTime? slot,
+    int? amount,
+  }) : dueDate = dateOnly(dueDate),
+       slot = TemplateOccurrence.slotOf(slot ?? dueDate),
+       amount = amount ?? template.amount;
 
   final RecurringTemplate template;
   final DateTime dueDate;
+
+  /// The row it is: first of its original month.
+  final DateTime slot;
+
+  /// The template's amount, or the row's changed amount.
+  final int amount;
 
   /// "3" in "3 of 12"; null for open-ended templates.
   final int? sequence;
@@ -255,7 +350,6 @@ class DueCommitment {
   int get templateId => template.id;
   int? get cardId => template.cardId;
   String get title => template.name;
-  int get amount => template.amount;
 
   @override
   String toString() => 'DueCommitment(${template.id}, $dueDate, $sequence)';
@@ -287,9 +381,10 @@ class ExpectedPayout {
 
 abstract final class RecurringPlanner {
   /// Due dates to put in a cycle running until [before] (the salary date,
-  /// which belongs to the next cycle). Only months with no commitment yet in
+  /// which belongs to the next cycle). Only rows with no commitment yet in
   /// any cycle are returned, so a removed or skipped month is not offered
-  /// again, and a month the user missed carries over by itself.
+  /// again, and a month the user missed carries over by itself. A row that
+  /// was moved comes on its new date.
   ///
   /// [openCommitmentIds] are commitments still waiting to be paid (for the
   /// next cycle: the carried ones the user kept). For installments and
@@ -301,42 +396,86 @@ abstract final class RecurringPlanner {
     required DateTime before,
     required Set<int> openCommitmentIds,
   }) {
-    final result = <DueCommitment>[];
-    for (final t in snapshot.templates) {
-      if (t.ended) continue;
-      final mine = snapshot.occurrences.where((o) => o.templateId == t.id);
-      final handled = _months(mine);
-      final counted = _months(
-        mine.where((o) => o.paid || openCommitmentIds.contains(o.commitmentId)),
-      );
-      var next = t.alreadyPaid + counted.length;
-      for (final due in t.dueDates(from: from, before: before)) {
-        if (handled.contains(_key(due))) continue;
-        if (t.isCounted && next >= t.months!) break;
-        next++;
-        result.add(
-          DueCommitment(
-            template: t,
-            dueDate: due,
-            sequence: t.isCounted ? next : null,
-          ),
-        );
-      }
-    }
+    final end = dateOnly(before);
+    final result = [
+      for (final t in snapshot.templates)
+        if (!t.ended)
+          ...rows(
+            snapshot,
+            t,
+            from: from,
+            until: end,
+            openCommitmentIds: openCommitmentIds,
+          ).where((d) => d.dueDate.isBefore(end)),
+    ];
     result.sort((a, b) => a.dueDate.compareTo(b.dueDate));
     return result;
   }
 
-  /// Payouts not received yet, dated before [before], earliest first.
+  /// [t]'s rows with no commitment yet, in their original order, numbered
+  /// like the cycles will number them: open-ended ones up to [until] (or
+  /// a later row moved before it), counted ones up to the last payment.
+  /// Rows dated before [from] are never planned and don't count.
+  static Iterable<DueCommitment> rows(
+    RecurringSnapshot snapshot,
+    RecurringTemplate t, {
+    required DateTime from,
+    required DateTime until,
+    required Set<int> openCommitmentIds,
+  }) sync* {
+    final start = dateOnly(from);
+    final end = dateOnly(until);
+    final mine = snapshot.occurrences.where((o) => o.templateId == t.id);
+    final handled = _slots(mine.where((o) => !o.moved));
+    final counted = _slots(
+      mine.where((o) => o.paid || openCommitmentIds.contains(o.commitmentId)),
+    );
+    final overrides = {
+      for (final o in snapshot.overrides)
+        if (o.templateId == t.id) _key(o.slot): o,
+    };
+    final lastOverride = overrides.values
+        .map((o) => o.slot)
+        .fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);
+    var next = t.alreadyPaid + counted.length;
+    var guard = 0;
+    for (final slot in t.slots()) {
+      if (++guard > 1200) return;
+      final natural = t.dueDateIn(slot);
+      if (!t.isCounted &&
+          !natural.isBefore(end) &&
+          (lastOverride == null || slot.isAfter(lastOverride))) {
+        return;
+      }
+      if (handled.contains(_key(slot))) continue;
+      final change = overrides[_key(slot)];
+      final date = change?.dueDate ?? natural;
+      if (date.isBefore(start)) continue;
+      if (t.isCounted && next >= t.months!) return;
+      next++;
+      yield DueCommitment(
+        template: t,
+        dueDate: date,
+        slot: slot,
+        sequence: t.isCounted ? next : null,
+        amount: change?.amount,
+      );
+    }
+  }
+
+  /// Payouts not received yet, dated before [before], earliest first. A
+  /// gam3eya with a linked imported payout expects that one instead.
   static List<ExpectedPayout> expectedPayouts(
     RecurringSnapshot snapshot, {
     required DateTime before,
   }) {
     final end = dateOnly(before);
+    final names = {for (final t in snapshot.templates) t.id: t.name};
     return [
       for (final t in snapshot.templates)
         if (t.type == RecurringType.gam3eya &&
             t.payoutDate != null &&
+            snapshot.linkedPayout(t.id) == null &&
             !snapshot.payoutReceived(t) &&
             t.payoutDate!.isBefore(end))
           ExpectedPayout(
@@ -348,9 +487,10 @@ abstract final class RecurringPlanner {
       for (final p in snapshot.standalonePayouts)
         if (!p.handledBefore &&
             !snapshot.receivedStandalone.contains(p.id) &&
+            !_gam3eyaReceived(snapshot, p.templateId) &&
             p.date.isBefore(end))
           ExpectedPayout(
-            name: p.name,
+            name: names[p.templateId] ?? p.name,
             amount: p.amount,
             date: p.date,
             payoutId: p.id,
@@ -359,8 +499,17 @@ abstract final class RecurringPlanner {
   }
 }
 
+/// A linked payout is not expected again once its gam3eya's own payout was
+/// received.
+bool _gam3eyaReceived(RecurringSnapshot snapshot, int? templateId) {
+  if (templateId == null) return false;
+  final t = snapshot.template(templateId);
+  return t != null &&
+      (t.payoutAlreadyReceived || snapshot.receivedPayouts.contains(t.id));
+}
+
 int _key(DateTime d) => d.year * 12 + d.month;
 
-Set<int> _months(Iterable<TemplateOccurrence> occurrences) => {
-  for (final o in occurrences) _key(o.dueDate),
+Set<int> _slots(Iterable<TemplateOccurrence> occurrences) => {
+  for (final o in occurrences) _key(o.slot),
 };

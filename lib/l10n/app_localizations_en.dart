@@ -865,4 +865,112 @@ class AppLocalizationsEn extends AppLocalizations {
   String widgetDaysLeft(String count) {
     return '$count days left';
   }
+
+  @override
+  String obligationTotals(String total, String paid, String remaining) {
+    return 'Total $total · Paid $paid · Left $remaining';
+  }
+
+  @override
+  String obligationPaidSoFar(String paid) {
+    return 'Paid so far $paid';
+  }
+
+  @override
+  String obligationNext(String date, String amount) {
+    return 'Next: $date · $amount';
+  }
+
+  @override
+  String paidBeforeHesba(String count, String amount) {
+    return '$count paid before Hesba · $amount';
+  }
+
+  @override
+  String get scheduleDate => 'Date';
+
+  @override
+  String get scheduleStatus => 'Status';
+
+  @override
+  String get statusPaid => 'Paid';
+
+  @override
+  String get statusDue => 'Due';
+
+  @override
+  String get statusMissed => 'Missed';
+
+  @override
+  String get statusUpcoming => 'Upcoming';
+
+  @override
+  String get statusExpected => 'Expected';
+
+  @override
+  String get payoutRow => 'Payout';
+
+  @override
+  String get paidOutsideTag => 'Paid outside this balance';
+
+  @override
+  String get onCardTag => 'On card';
+
+  @override
+  String get rowChange => 'Change amount or date';
+
+  @override
+  String get rowPayFromBalance => 'Pay from my current money';
+
+  @override
+  String get rowPayFromBalanceHelp =>
+      'Taken from your balance today, like Pay.';
+
+  @override
+  String get rowPaidOutside => 'Paid outside this balance';
+
+  @override
+  String get rowPaidOutsideTitle => 'Paid outside this balance?';
+
+  @override
+  String rowPaidOutsideBody(String amount) {
+    return 'This won\'t reduce your cash. The $amount set aside for it goes back to what you can spend, and it won\'t be reserved again.';
+  }
+
+  @override
+  String get rowPaidOutsideConfirm => 'Mark as paid';
+
+  @override
+  String get rowEditTitle => 'Change payment';
+
+  @override
+  String get rowDateLabel => 'Due date';
+
+  @override
+  String get rowActionsLocked => 'Start the new cycle first.';
+
+  @override
+  String get linkPayout => 'Link imported payout';
+
+  @override
+  String get linkPayoutTitle => 'Which imported payout is this gam3eya\'s?';
+
+  @override
+  String get linkPayoutNone => 'Not linked';
+
+  @override
+  String get linkPayoutEmpty => 'No imported payouts to link.';
+
+  @override
+  String editTemplateNamed(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String activityPaidOutside(String title) {
+    return 'Paid $title outside this balance';
+  }
+
+  @override
+  String get edit => 'Edit';
 }

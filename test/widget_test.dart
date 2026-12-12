@@ -614,6 +614,151 @@ void main() {
       await tearDownApp(tester);
     });
 
+    Future<void> openSchedule(WidgetTester tester, String name) async {
+      await tester.tap(find.byKey(const Key('cycleMenu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('menuRecurring')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+    }
+
+    String rowStatus(WidgetTester tester, String key) => tester
+        .widgetList<Text>(
+          find.descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byType(Text),
+          ),
+        )
+        .last
+        .data!;
+
+    testWidgets('obligation schedule: change, pay and mark paid outside', (
+      tester,
+    ) async {
+      tall(tester);
+      await seedCycle();
+      now = dec(4);
+      final id = await repo.addTemplate(
+        TemplateInput(
+          name: 'Car',
+          type: RecurringType.installment,
+          amount: 200000,
+          dueDay: 15,
+          firstDueMonth: DateTime.utc(2026, 12),
+          months: 4,
+          alreadyPaid: 1,
+        ),
+        at: dec(1, 9),
+      );
+      await launch(tester);
+      await openSchedule(tester, 'Car');
+
+      expect(
+        find.textContaining(
+          'Total 8,000 EGP · Paid 2,000 EGP · Left 6,000 EGP',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('1 paid before Hesba · 2,000 EGP'), findsOneWidget);
+      expect(rowStatus(tester, 'row-$id-2026-12-01'), 'Due');
+      expect(rowStatus(tester, 'row-$id-2027-01-01'), 'Upcoming');
+      expect(find.text('2 of 4'), findsOneWidget);
+
+      // A new amount for January.
+      await tester.tap(find.byKey(Key('row-$id-2027-01-01')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('rowChange')));
+      await tester.pumpAndSettle();
+      await typeInto(tester, 'rowAmount', '1500');
+      await tester.tap(find.byKey(const Key('saveRow')));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(Key('row-$id-2027-01-01')),
+          matching: find.text('1,500 EGP'),
+        ),
+        findsOneWidget,
+      );
+
+      // Paid outside this balance: asks first, then no cash moves.
+      final cash = (await repo.loadActive())!.replay(now).balance;
+      await tester.tap(find.byKey(Key('row-$id-2026-12-01')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('rowPaidOutside')));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining("This won't reduce your cash"),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('confirmPaidOutside')));
+      await tester.pumpAndSettle();
+      expect(rowStatus(tester, 'row-$id-2026-12-01'), 'Paid');
+      expect(find.text('2 of 4 · Paid outside this balance'), findsOneWidget);
+      expect((await repo.loadActive())!.replay(now).balance, cash);
+
+      // February paid early from current money.
+      await tester.tap(find.byKey(Key('row-$id-2027-02-01')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('rowPayFromBalance')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('saveRowPay')));
+      await tester.pumpAndSettle();
+      expect(rowStatus(tester, 'row-$id-2027-02-01'), 'Paid');
+      expect((await repo.loadActive())!.replay(now).balance, cash - 200000);
+      expect(
+        find.textContaining(
+          'Total 7,500 EGP · Paid 6,000 EGP · Left 1,500 EGP',
+        ),
+        findsOneWidget,
+      );
+      await tearDownApp(tester);
+    });
+
+    testWidgets('an imported payout can be linked to a gam3eya', (
+      tester,
+    ) async {
+      tall(tester);
+      await seedCycle();
+      now = dec(4);
+      final id = await repo.addTemplate(
+        TemplateInput(
+          name: 'Circle',
+          type: RecurringType.gam3eya,
+          amount: 100000,
+          dueDay: 5,
+          firstDueMonth: DateTime.utc(2027, 1),
+          months: 10,
+        ),
+        at: now,
+      );
+      final payout = await db
+          .into(db.standalonePayouts)
+          .insert(
+            StandalonePayoutsCompanion.insert(
+              name: 'Imported',
+              amount: 950000,
+              date: DateTime.utc(2026, 12, 10),
+            ),
+          );
+      await launch(tester, locale: const Locale('ar'));
+      await tester.tap(find.byKey(const Key('cycleMenu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('menuRecurring')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Circle'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(Key('row-$id-payout')), findsNothing);
+      await tester.tap(find.byKey(Key('linkPayout-$id')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key('pickPayout-$payout')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(Key('row-$id-payout')), findsOneWidget);
+      expect(rowStatus(tester, 'row-$id-payout'), 'مستني');
+      expect(tester.takeException(), isNull);
+      await tearDownApp(tester);
+    });
+
     testWidgets('gam3eya payout received into the buffer', (tester) async {
       tall(tester);
       await seedCycle();

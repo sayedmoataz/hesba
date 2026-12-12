@@ -583,5 +583,97 @@
         "type": "String"
       }
     }
-  }
+  },
+  "obligationTotals": "Total {total} · Paid {paid} · Left {remaining}",
+  "@obligationTotals": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "paid": {
+        "type": "String"
+      },
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "obligationPaidSoFar": "Paid so far {paid}",
+  "@obligationPaidSoFar": {
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      }
+    }
+  },
+  "obligationNext": "Next: {date} · {amount}",
+  "@obligationNext": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "paidBeforeHesba": "{count} paid before Hesba · {amount}",
+  "@paidBeforeHesba": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleDate": "Date",
+  "scheduleStatus": "Status",
+  "statusPaid": "Paid",
+  "statusDue": "Due",
+  "statusMissed": "Missed",
+  "statusUpcoming": "Upcoming",
+  "statusExpected": "Expected",
+  "payoutRow": "Payout",
+  "paidOutsideTag": "Paid outside this balance",
+  "onCardTag": "On card",
+  "rowChange": "Change amount or date",
+  "rowPayFromBalance": "Pay from my current money",
+  "rowPayFromBalanceHelp": "Taken from your balance today, like Pay.",
+  "rowPaidOutside": "Paid outside this balance",
+  "rowPaidOutsideTitle": "Paid outside this balance?",
+  "rowPaidOutsideBody": "This won't reduce your cash. The {amount} set aside for it goes back to what you can spend, and it won't be reserved again.",
+  "@rowPaidOutsideBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "rowPaidOutsideConfirm": "Mark as paid",
+  "rowEditTitle": "Change payment",
+  "rowDateLabel": "Due date",
+  "rowActionsLocked": "Start the new cycle first.",
+  "linkPayout": "Link imported payout",
+  "linkPayoutTitle": "Which imported payout is this gam3eya's?",
+  "linkPayoutNone": "Not linked",
+  "linkPayoutEmpty": "No imported payouts to link.",
+  "editTemplateNamed": "Edit {name}",
+  "@editTemplateNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "activityPaidOutside": "Paid {title} outside this balance",
+  "@activityPaidOutside": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "edit": "Edit"
 }
