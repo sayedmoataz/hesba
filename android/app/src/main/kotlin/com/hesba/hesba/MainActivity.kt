@@ -108,6 +108,11 @@ class MainActivity : FlutterActivity() {
 
     /** Asks where to save [text] with the system's file picker. */
     private fun saveFile(name: String, text: String, result: MethodChannel.Result) {
+        // Never write a backup that restoring would refuse.
+        if (text.toByteArray(Charsets.UTF_8).size > MAX_FILE_BYTES) {
+            result.error("tooLarge", null, null)
+            return
+        }
         if (fileResult != null) {
             result.error("busy", "A file picker is already open", null)
             return
@@ -172,9 +177,7 @@ class MainActivity : FlutterActivity() {
                     runOnUiThread { finishFile { it.success(true) } }
                 } else {
                     val read = contentResolver.openInputStream(uri)!!.use { input ->
-                        // A backup is a few MB at most; refuse anything huge.
-                        val bytes = input.readBytes()
-                        if (bytes.size > MAX_FILE_BYTES) null else String(bytes, Charsets.UTF_8)
+                        readAtMost(input, MAX_FILE_BYTES)?.toString(Charsets.UTF_8)
                     }
                     runOnUiThread {
                         finishFile {
@@ -186,6 +189,18 @@ class MainActivity : FlutterActivity() {
                 runOnUiThread { finishFile { it.error("io", e.message, null) } }
             }
         }.start()
+    }
+
+    /** The whole stream, or null once it passes [limit] bytes. */
+    private fun readAtMost(input: java.io.InputStream, limit: Int): ByteArray? {
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) return out.toByteArray()
+            if (out.size() + n > limit) return null
+            out.write(buffer, 0, n)
+        }
     }
 
     private fun notificationsEnabled(): Boolean =
@@ -238,7 +253,7 @@ class MainActivity : FlutterActivity() {
         private const val FILES_CHANNEL = "hesba/files"
         private const val SAVE_REQUEST = 7101
         private const val OPEN_REQUEST = 7102
-        private const val MAX_FILE_BYTES = 20 * 1024 * 1024
+        private const val MAX_FILE_BYTES = 64 * 1024 * 1024
         private const val PERMISSION_REQUEST = 7001
     }
 }
