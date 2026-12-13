@@ -54,6 +54,12 @@ class ScheduleRow {
 
   /// Its amount and date can change, and it can be marked paid.
   bool get changeable => !isPayout && !onCard && status != ScheduleStatus.paid;
+
+  /// A payment or payout recorded in Hesba, which can be taken back.
+  bool get canUndo =>
+      status == ScheduleStatus.paid &&
+      !onCard &&
+      (isPayout || commitmentId != null);
 }
 
 /// Everything with the same name: its rows and how far it got.

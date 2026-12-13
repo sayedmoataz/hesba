@@ -190,7 +190,11 @@ class HomePage extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Text(l10n.nothingLoggedToday),
             ),
-          for (final e in todayExpenses) ExpenseTile(expense: e),
+          for (final group in _byCategory(todayExpenses))
+            if (group.length == 1)
+              ExpenseTile(expense: group.single)
+            else
+              _CategoryGroupTile(expenses: group),
           const Divider(height: 32),
           _BillsSection(bills: unpaidBills, cards: state.recurring.cards),
           if (state.recurring.cards.any(
@@ -455,16 +459,74 @@ class _ExpectedSection extends StatelessWidget {
 }
 
 /// One expense: tap to edit, swipe to delete.
+/// Today's expenses, those of one category together where it first shows;
+/// uncategorized ones each on their own.
+List<List<ExpenseEvent>> _byCategory(List<ExpenseEvent> expenses) {
+  final groups = <List<ExpenseEvent>>[];
+  final byId = <int, List<ExpenseEvent>>{};
+  for (final e in expenses) {
+    final id = e.categoryId;
+    if (id == null) {
+      groups.add([e]);
+    } else if (byId[id] case final group?) {
+      group.add(e);
+    } else {
+      groups.add(byId[id] = [e]);
+    }
+  }
+  return groups;
+}
+
+/// "Work transport, 40 EGP (2)": opens to the expenses themselves.
+class _CategoryGroupTile extends StatelessWidget {
+  const _CategoryGroupTile({required this.expenses});
+
+  final List<ExpenseEvent> expenses;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = expenses.first.categoryId!;
+    final total = expenses.fold(0, (sum, e) => sum + e.amount);
+    return ExpansionTile(
+      key: PageStorageKey('categoryGroup-$id'),
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsetsDirectional.only(start: 16),
+      shape: const Border(),
+      collapsedShape: const Border(),
+      title: Text(
+        context.l10n.categoryGroup(
+          categoryLabel(context, id) ?? '',
+          context.money(total),
+          context.number(expenses.length),
+        ),
+      ),
+      children: [
+        for (final e in expenses) ExpenseTile(expense: e, showCategory: false),
+      ],
+    );
+  }
+}
+
 class ExpenseTile extends StatelessWidget {
-  const ExpenseTile({super.key, required this.expense});
+  const ExpenseTile({
+    super.key,
+    required this.expense,
+    this.showCategory = true,
+  });
 
   final ExpenseEvent expense;
+
+  /// Off inside a category's group, which already names it.
+  final bool showCategory;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final e = expense;
-    final details = [?categoryLabel(context, e.categoryId), ?e.note];
+    final details = [
+      if (showCategory) ?categoryLabel(context, e.categoryId),
+      ?e.note,
+    ];
     return Dismissible(
       key: ValueKey('expense-${e.id}'),
       direction: DismissDirection.endToStart,

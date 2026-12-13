@@ -13,6 +13,7 @@ import 'package:hesba/core/reminder/reminder_scheduler.dart';
 import 'package:hesba/core/settings/settings_store.dart';
 import 'package:hesba/features/budget/data/drift_budget_repository.dart';
 import 'package:hesba/features/budget/domain/budget_repository.dart';
+import 'package:hesba/features/budget/domain/budget_event.dart';
 import 'package:hesba/features/budget/domain/recurring.dart';
 import 'package:hesba/features/settings/presentation/cubit/locale_cubit.dart';
 import 'package:flutter/services.dart';
@@ -712,6 +713,65 @@ void main() {
         ),
         findsOneWidget,
       );
+
+      // Both can be undone, after a confirmation, with the cash restored.
+      Future<void> undo(String key) async {
+        await tester.tap(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('rowPayFromBalance')), findsNothing);
+        await tester.tap(find.byKey(const Key('rowUndo')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('goes back to unpaid'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('confirmUndo')));
+        await tester.pumpAndSettle();
+      }
+
+      await undo('row-$id-2027-02-01');
+      expect(rowStatus(tester, 'row-$id-2027-02-01'), 'Upcoming');
+      expect((await repo.loadActive())!.replay(now).balance, cash);
+      await undo('row-$id-2026-12-01');
+      expect(rowStatus(tester, 'row-$id-2026-12-01'), 'Due');
+      expect(find.text('2 of 4'), findsOneWidget);
+      expect((await repo.loadActive())!.replay(now).balance, cash);
+      await tearDownApp(tester);
+    });
+
+    testWidgets('a received payout can be undone', (tester) async {
+      tall(tester);
+      await seedCycle();
+      now = dec(4);
+      final id = await repo.addTemplate(
+        TemplateInput(
+          name: 'Circle',
+          type: RecurringType.gam3eya,
+          amount: 100000,
+          dueDay: 5,
+          firstDueMonth: DateTime.utc(2026, 7),
+          months: 10,
+          payoutMonth: DateTime.utc(2026, 12),
+          payoutAmount: 1000000,
+        ),
+        at: dec(1, 9),
+      );
+      final cash = (await repo.loadActive())!.replay(now).balance;
+      await repo.receivePayout(
+        templateId: id,
+        amount: 1000000,
+        mode: IncomeMode.addToBuffer,
+        at: now,
+      );
+      await launch(tester);
+      await openSchedule(tester, 'Circle');
+      expect(rowStatus(tester, 'row-$id-payout'), 'Received');
+      await tester.tap(find.byKey(Key('row-$id-payout')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('rowUndo')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirmUndo')));
+      await tester.pumpAndSettle();
+      expect(rowStatus(tester, 'row-$id-payout'), isNot('Received'));
+      expect((await repo.loadActive())!.replay(now).balance, cash);
+      expect(find.text('Undone'), findsOneWidget);
       await tearDownApp(tester);
     });
 

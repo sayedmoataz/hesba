@@ -117,6 +117,67 @@ void main() {
     await tearDownApp(tester);
   });
 
+  testWidgets("today's expenses of one category show as one line", (
+    tester,
+  ) async {
+    final first = await repo.addExpense(
+      amount: 2000,
+      at: DateTime(2026, 12, 7, 8),
+      categoryId: food,
+    );
+    await repo.addExpense(
+      amount: 4500,
+      at: DateTime(2026, 12, 7, 8, 30),
+      categoryId: coffee,
+      note: 'Latte',
+    );
+    await repo.addExpense(
+      amount: 700,
+      at: DateTime(2026, 12, 7, 9),
+      note: 'Bread',
+    );
+    await repo.addExpense(
+      amount: 2000,
+      at: DateTime(2026, 12, 7, 9, 30),
+      categoryId: food,
+      note: 'Lunch',
+    );
+    await repo.addExpense(amount: 300, at: DateTime(2026, 12, 7, 9, 40));
+    // Yesterday's food isn't today's.
+    await repo.addExpense(
+      amount: 1000,
+      at: DateTime(2026, 12, 6, 9),
+      categoryId: food,
+    );
+    await launch(tester);
+
+    expect(find.text('Food, 40 EGP (2)'), findsOneWidget);
+    // One coffee and the uncategorized ones stay as they were.
+    expect(find.text('45 EGP'), findsOneWidget);
+    expect(find.text('Coffee · Latte'), findsOneWidget);
+    expect(find.text('7 EGP'), findsOneWidget);
+    expect(find.text('3 EGP'), findsOneWidget);
+    expect(find.text('Lunch'), findsNothing);
+
+    await tester.tap(find.text('Food, 40 EGP (2)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lunch'), findsOneWidget);
+    expect(find.text('20 EGP'), findsNWidgets(2));
+
+    // Each is still its own record: delete one, edit the other.
+    await tester.drag(
+      find.byKey(ValueKey('expense-$first')),
+      const Offset(-600, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Food, '), findsNothing);
+    expect(find.text('Food · Lunch'), findsOneWidget);
+    final record = await repo.loadActive();
+    // Lunch and yesterday's food.
+    expect(record!.expenses.where((e) => e.categoryId == food), hasLength(2));
+    await tearDownApp(tester);
+  });
+
   testWidgets('a category reminder opens quick add with it picked', (
     tester,
   ) async {

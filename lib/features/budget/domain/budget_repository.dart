@@ -362,6 +362,17 @@ abstract interface class BudgetRepository {
     required DateTime at,
   });
 
+  /// Undoes marking row [slot] of [templateId] paid, either way: the
+  /// payment is deleted, so the money and the reservation are back as they
+  /// were. A row that marking paid had pulled into the cycle leaves it
+  /// again. Throws readOnlyCycle when the payment is in a closed cycle,
+  /// notFound when the row isn't paid in Hesba.
+  Future<void> undoRowPaid(int templateId, DateTime slot);
+
+  /// Undoes receiving gam3eya [templateId]'s payout (its linked imported
+  /// payout too). Throws like [undoRowPaid].
+  Future<void> undoPayout(int templateId);
+
   /// Links an imported payout to gam3eya [templateId] (null unlinks): it
   /// becomes that gam3eya's payout, with its own amount and date.
   Future<void> linkPayout(int payoutId, int? templateId);
