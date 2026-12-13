@@ -1930,6 +1930,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap to add it now.'**
   String get categoryReminderBody;
+
+  /// No description provided for @errorPayoutReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'This payout was already received.'**
+  String get errorPayoutReceived;
+
+  /// No description provided for @errorNoCycle.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s no running cycle.'**
+  String get errorNoCycle;
+
+  /// No description provided for @errorClosedCycle.
+  ///
+  /// In en, this message translates to:
+  /// **'That cycle is closed and can\'t be changed.'**
+  String get errorClosedCycle;
+
+  /// No description provided for @errorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'It isn\'t there any more. Go back and try again.'**
+  String get errorNotFound;
+
+  /// No description provided for @errorSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save. Try again.'**
+  String get errorSaveFailed;
+
+  /// No description provided for @backupSaveFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to file'**
+  String get backupSaveFile;
+
+  /// No description provided for @backupOpenFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from file'**
+  String get backupOpenFile;
+
+  /// No description provided for @backupCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy to clipboard'**
+  String get backupCopy;
+
+  /// No description provided for @backupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved.'**
+  String get backupSaved;
+
+  /// No description provided for @backupFileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Save all your data to a file, like in Downloads or Drive, and open it here to restore it. You can also copy it as text.'**
+  String get backupFileHint;
+
+  /// No description provided for @backupReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read that file.'**
+  String get backupReadFailed;
+
+  /// No description provided for @backupRestoreBodyDated.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup is from {date}. Restoring it replaces all the data in the app now. This can\'t be undone.'**
+  String backupRestoreBodyDated(String date);
+
+  /// No description provided for @backupRestoreBodyUndated.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring this backup replaces all the data in the app now. This can\'t be undone.'**
+  String get backupRestoreBodyUndated;
 }
 
 class _AppLocalizationsDelegate

@@ -1054,4 +1054,47 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get categoryReminderBody => 'دوس عشان تسجله دلوقتي.';
+
+  @override
+  String get errorPayoutReceived => 'القبض ده اتسجل قبل كده.';
+
+  @override
+  String get errorNoCycle => 'مفيش دورة شغالة.';
+
+  @override
+  String get errorClosedCycle => 'الدورة دي خلصت ومينفعش تتعدل.';
+
+  @override
+  String get errorNotFound => 'مبقاش موجود. ارجع وجرب تاني.';
+
+  @override
+  String get errorSaveFailed => 'معرفناش نحفظ. جرب تاني.';
+
+  @override
+  String get backupSaveFile => 'حفظ في ملف';
+
+  @override
+  String get backupOpenFile => 'استرجاع من ملف';
+
+  @override
+  String get backupCopy => 'نسخ للحافظة';
+
+  @override
+  String get backupSaved => 'النسخة الاحتياطية اتحفظت.';
+
+  @override
+  String get backupFileHint =>
+      'احفظ كل بياناتك في ملف، زي التنزيلات أو درايف، وافتحه هنا عشان ترجعها. وممكن كمان تنسخها كنص.';
+
+  @override
+  String get backupReadFailed => 'معرفناش نقرا الملف ده.';
+
+  @override
+  String backupRestoreBodyDated(String date) {
+    return 'النسخة دي من $date. استرجاعها هيمسح كل البيانات اللي في التطبيق دلوقتي ويحط مكانها. مينفعش ترجع في ده.';
+  }
+
+  @override
+  String get backupRestoreBodyUndated =>
+      'استرجاع النسخة دي هيمسح كل البيانات اللي في التطبيق دلوقتي ويحط مكانها. مينفعش ترجع في ده.';
 }

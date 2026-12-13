@@ -10,6 +10,18 @@ abstract interface class BackupService {
   /// Throws [BackupFormatException] when [text] isn't a Hesba backup or
   /// comes from a newer app version.
   Future<void> restore(String text);
+
+  /// Checks that [text] is a backup this app can restore and reads when it
+  /// was made, without changing anything. Throws [BackupFormatException]
+  /// like [restore] for anything that isn't one.
+  BackupInfo inspect(String text);
+}
+
+class BackupInfo {
+  const BackupInfo({this.exportedAt});
+
+  /// When the backup was made (UTC), if it says.
+  final DateTime? exportedAt;
 }
 
 class BackupFormatException implements Exception {

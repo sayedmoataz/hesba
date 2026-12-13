@@ -336,16 +336,23 @@ class BudgetCubit extends Cubit<BudgetState> {
   );
 
   /// Saves the money the user has right now.
-  Future<void> correctBalance(int actualBalance) =>
-      _repository.correctBalance(actualBalance: actualBalance, at: _clock());
+  /// Returns null on success, or why it wasn't saved.
+  Future<BudgetStorageError?> correctBalance(int actualBalance) => _guard(
+    () =>
+        _repository.correctBalance(actualBalance: actualBalance, at: _clock()),
+  );
 
   /// Adds a bill today; its amount is reserved out of the pot.
-  Future<void> addCommitment({required String title, required int amount}) =>
-      _repository.addCommitment(title: title, amount: amount, at: _clock());
+  Future<BudgetStorageError?> addCommitment({
+    required String title,
+    required int amount,
+  }) => _guard(
+    () => _repository.addCommitment(title: title, amount: amount, at: _clock()),
+  );
 
   /// Removes an unpaid bill today; its money goes into the pot.
-  Future<void> removeCommitment(int id) =>
-      _repository.removeCommitment(id, at: _clock());
+  Future<BudgetStorageError?> removeCommitment(int id) =>
+      _guard(() => _repository.removeCommitment(id, at: _clock()));
 
   Future<BudgetStorageError?> createCycle({
     required DateTime startDate,
@@ -619,13 +626,15 @@ class BudgetCubit extends Cubit<BudgetState> {
   Future<BudgetStorageError?> endTemplate(int id) =>
       _guard(() => _repository.endTemplate(id));
 
-  Future<ExpenseDateError?> receivePayout({
+  /// Returns null on success, an [ExpenseDateError] for a refused date, or
+  /// a [BudgetStorageError] (e.g. already received).
+  Future<Object?> receivePayout({
     required ExpectedPayout payout,
     required int amount,
     required IncomeMode mode,
     required DateTime day,
     int? correctionSlot,
-  }) => _dated(() async {
+  }) async {
     try {
       await _repository.receivePayout(
         templateId: payout.templateId,
@@ -634,11 +643,13 @@ class BudgetCubit extends Cubit<BudgetState> {
         mode: mode,
         at: _entryTime(day, correctionSlot),
       );
-    } on BudgetStorageException {
-      // Already received (e.g. tapped twice): nothing more to do.
+      return null;
+    } on ExpenseDateException catch (e) {
+      return e.error;
+    } on BudgetStorageException catch (e) {
+      return e.error;
     }
-    return null;
-  });
+  }
 
   /// Reads a pasted file for the import preview.
   ImportFile parseImport(String text) => JsonImportParser.parse(text);
@@ -670,8 +681,14 @@ class BudgetCubit extends Cubit<BudgetState> {
 
   /// Saves a salary date change dated now. Also used for "salary not
   /// received yet" after the salary date.
-  Future<void> changeSalaryDate(DateTime newSalaryDate) =>
-      _repository.changeSalaryDate(newSalaryDate: newSalaryDate, at: _clock());
+  /// Returns null on success, or why it wasn't saved.
+  Future<BudgetStorageError?> changeSalaryDate(DateTime newSalaryDate) =>
+      _guard(
+        () => _repository.changeSalaryDate(
+          newSalaryDate: newSalaryDate,
+          at: _clock(),
+        ),
+      );
 
   /// Typo fix: the whole cycle is replayed from day 1.
   Future<void> fixCycleSetup({

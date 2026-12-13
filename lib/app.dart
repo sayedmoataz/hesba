@@ -1,3 +1,4 @@
+import 'core/backup/backup_files.dart';
 import 'core/backup/backup_service.dart';
 import 'core/home_widget/home_widget_bridge.dart';
 import 'core/l10n/l10n.dart';
@@ -23,6 +24,7 @@ class HesbaApp extends StatelessWidget {
     super.key,
     required this.budgetRepository,
     this.backupService,
+    this.backupFiles,
     this.launchActions,
     this.reminderScheduler,
     this.homeWidget,
@@ -36,6 +38,9 @@ class HesbaApp extends StatelessWidget {
 
   /// Backup export/restore in Settings; hidden when null.
   final BackupService? backupService;
+
+  /// Saving and opening backup files; only the clipboard when null.
+  final BackupFiles? backupFiles;
 
   /// App shortcut launches ("Add expense"); none when null.
   final LaunchActions? launchActions;
@@ -63,6 +68,7 @@ class HesbaApp extends StatelessWidget {
       providers: [
         RepositoryProvider<BudgetRepository>.value(value: budgetRepository),
         RepositoryProvider<BackupService?>.value(value: backupService),
+        RepositoryProvider<BackupFiles?>.value(value: backupFiles),
         RepositoryProvider<LaunchActions?>.value(value: launchActions),
         RepositoryProvider<ReminderScheduler?>.value(value: reminderScheduler),
         RepositoryProvider<HomeWidgetBridge?>.value(value: homeWidget),

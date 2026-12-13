@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/backup/backup_files.dart';
 import '../../../../core/backup/backup_service.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../budget/presentation/cubit/budget_cubit.dart';
@@ -161,12 +162,22 @@ class _BackupSection extends StatefulWidget {
 class _BackupSectionState extends State<_BackupSection> {
   bool _busy = false;
 
+  BackupFiles? get _files => context.read<BackupFiles?>();
+
   void _show(String text) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text)));
 
-  Future<void> _export() async {
+  Future<void> _run(Future<void> Function() action) async {
     setState(() => _busy = true);
+    try {
+      await action();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _copy() => _run(() async {
     final l10n = context.l10n;
     try {
       final text = await widget.backup.export();
@@ -174,24 +185,79 @@ class _BackupSectionState extends State<_BackupSection> {
       if (mounted) _show(l10n.backupCopied);
     } catch (_) {
       if (mounted) _show(l10n.backupFailed);
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
-  }
+  });
 
-  Future<void> _restore() async {
+  Future<void> _saveFile() => _run(() async {
     final l10n = context.l10n;
+    try {
+      final text = await widget.backup.export();
+      final now = DateTime.now();
+      String two(int n) => n.toString().padLeft(2, '0');
+      final name =
+          'hesba-backup-${now.year}-${two(now.month)}-${two(now.day)}.json';
+      if (await _files!.save(name, text) && mounted) _show(l10n.backupSaved);
+    } catch (_) {
+      if (mounted) _show(l10n.backupFailed);
+    }
+  });
+
+  Future<void> _restoreFile() => _run(() async {
+    final String? text;
+    try {
+      text = await _files!.open();
+    } catch (_) {
+      if (mounted) _show(context.l10n.backupReadFailed);
+      return;
+    }
+    if (text == null || !mounted) return; // Cancelled.
+    await _restore(text, fromClipboard: false);
+  });
+
+  Future<void> _restoreClipboard() => _run(() async {
     final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
     if (!mounted) return;
     if (text == null || text.trim().isEmpty) {
-      _show(l10n.backupEmptyClipboard);
+      _show(context.l10n.backupEmptyClipboard);
       return;
     }
+    await _restore(text, fromClipboard: true);
+  });
+
+  void _showProblem(BackupProblem problem) {
+    final l10n = context.l10n;
+    _show(switch (problem) {
+      BackupProblem.notBackup => l10n.backupNotBackup,
+      BackupProblem.newerVersion => l10n.backupNewer,
+      BackupProblem.invalidData => l10n.backupInvalid,
+    });
+  }
+
+  /// Checks [text], asks before replacing everything, then restores it.
+  Future<void> _restore(String text, {required bool fromClipboard}) async {
+    final l10n = context.l10n;
+    final BackupInfo info;
+    try {
+      info = widget.backup.inspect(text);
+    } on BackupFormatException catch (e) {
+      _showProblem(e.reason);
+      return;
+    }
+    final at = info.exportedAt?.toLocal();
+    final date = at == null
+        ? null
+        : '${context.date(at)}, '
+              '${TimeOfDay.fromDateTime(at).format(context)}';
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.backupRestoreTitle),
-        content: Text(l10n.backupRestoreBody),
+        content: Text(
+          date == null
+              ? l10n.backupRestoreBodyUndated
+              : l10n.backupRestoreBodyDated(date),
+          key: const Key('backupRestoreBody'),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -206,27 +272,21 @@ class _BackupSectionState extends State<_BackupSection> {
       ),
     );
     if (ok != true || !mounted) return;
-    setState(() => _busy = true);
     final budget = context.read<BudgetCubit>();
     final categories = context.read<CategoryCubit>();
     final theme = context.read<ThemeCubit>();
     final locale = context.read<LocaleCubit>();
     try {
       await widget.backup.restore(text);
+      // Don't leave the whole history in the keyboard's clipboard.
+      if (fromClipboard) await Clipboard.setData(const ClipboardData(text: ''));
       budget.start();
       await categories.load();
       await theme.reload();
       await locale.reload();
       if (mounted) _show(context.l10n.backupRestored);
     } on BackupFormatException catch (e) {
-      if (!mounted) return;
-      _show(switch (e.reason) {
-        BackupProblem.notBackup => l10n.backupNotBackup,
-        BackupProblem.newerVersion => l10n.backupNewer,
-        BackupProblem.invalidData => l10n.backupInvalid,
-      });
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) _showProblem(e.reason);
     }
   }
 
@@ -234,6 +294,7 @@ class _BackupSectionState extends State<_BackupSection> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final files = _files != null;
     return Padding(
       padding: const EdgeInsets.only(top: 24),
       child: Column(
@@ -241,18 +302,37 @@ class _BackupSectionState extends State<_BackupSection> {
         children: [
           Text(l10n.backup, style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
-          Text(l10n.backupHint, style: theme.textTheme.bodySmall),
+          Text(
+            files ? l10n.backupFileHint : l10n.backupHint,
+            style: theme.textTheme.bodySmall,
+          ),
           const SizedBox(height: 12),
+          if (files) ...[
+            FilledButton.tonalIcon(
+              key: const Key('backupSaveFile'),
+              onPressed: _busy ? null : _saveFile,
+              icon: const Icon(Icons.save_alt),
+              label: Text(l10n.backupSaveFile),
+            ),
+            const SizedBox(height: 8),
+            FilledButton.tonalIcon(
+              key: const Key('backupOpenFile'),
+              onPressed: _busy ? null : _restoreFile,
+              icon: const Icon(Icons.file_open_outlined),
+              label: Text(l10n.backupOpenFile),
+            ),
+            const SizedBox(height: 8),
+          ],
           OutlinedButton.icon(
             key: const Key('backupExport'),
-            onPressed: _busy ? null : _export,
+            onPressed: _busy ? null : _copy,
             icon: const Icon(Icons.copy_all_outlined),
-            label: Text(l10n.backupExport),
+            label: Text(files ? l10n.backupCopy : l10n.backupExport),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             key: const Key('backupRestore'),
-            onPressed: _busy ? null : _restore,
+            onPressed: _busy ? null : _restoreClipboard,
             icon: const Icon(Icons.restore),
             label: Text(l10n.backupRestore),
           ),

@@ -40,8 +40,8 @@ class DriftBackupService implements BackupService {
     });
   }
 
-  @override
-  Future<void> restore(String text) async {
+  /// The backup's top level, after the checks every restore makes.
+  ({Map<String, Object?> json, int version}) _read(String text) {
     final Object? decoded;
     try {
       decoded = jsonDecode(text.trim());
@@ -60,6 +60,21 @@ class DriftBackupService implements BackupService {
     if (version > _db.schemaVersion) {
       throw const BackupFormatException(BackupProblem.newerVersion);
     }
+    return (json: decoded, version: version);
+  }
+
+  @override
+  BackupInfo inspect(String text) {
+    final (:json, version: _) = _read(text);
+    final at = json['exportedAt'];
+    return BackupInfo(
+      exportedAt: at is String ? DateTime.tryParse(at)?.toUtc() : null,
+    );
+  }
+
+  @override
+  Future<void> restore(String text) async {
+    final (json: decoded, :version) = _read(text);
     final tables = decoded['tables']! as Map<String, Object?>;
     if (version < _db.schemaVersion) {
       // Rebuilt on its own schema, then moved forward by the app's real

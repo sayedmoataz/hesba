@@ -15,6 +15,7 @@ import 'category_name.dart';
 import 'entry_sheets.dart';
 import 'expense_sheet.dart';
 import 'quick_add_sheet.dart';
+import 'storage_error_text.dart';
 
 /// Days an entry of the active cycle can be dated on: the cycle's days up
 /// to today, not before [notBefore].
@@ -267,8 +268,18 @@ Future<void> openAddBillDialog(BuildContext context) {
 Future<void> removeBill(BuildContext context, StoredCommitment bill) async {
   final cubit = context.read<BudgetCubit>();
   if (await confirmRemoveBill(context, bill.title)) {
-    await cubit.removeCommitment(bill.id);
+    final error = await cubit.removeCommitment(bill.id);
+    if (error != null && context.mounted) showStorageError(context, error);
   }
+}
+
+/// A snackbar saying why a change wasn't saved.
+void showStorageError(BuildContext context, BudgetStorageError error) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(content: Text(storageErrorText(context.l10n, error))),
+    );
 }
 
 /// Asks for a new salary date after today and saves it as a change event.
@@ -287,7 +298,9 @@ Future<void> pickSalaryDate(BuildContext context, {String? helpText}) async {
     lastDate: DateTime(today.year, today.month, today.day + 92),
     helpText: helpText ?? context.l10n.nextSalaryDate,
   );
-  if (picked != null) await cubit.changeSalaryDate(picked);
+  if (picked == null) return;
+  final error = await cubit.changeSalaryDate(picked);
+  if (error != null && context.mounted) showStorageError(context, error);
 }
 
 /// Typo fix for the opening balance and buffer.
