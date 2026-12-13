@@ -5,10 +5,12 @@ import '../../../../core/date_only.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/widgets/money_field.dart';
+import '../../domain/budget_repository.dart';
 import '../../domain/obligation_schedule.dart';
 import '../../domain/recurring.dart';
 import '../cubit/budget_cubit.dart';
 import '../widgets/expense_actions.dart';
+import '../widgets/storage_error_text.dart';
 import 'afford_page.dart';
 import 'template_form_page.dart';
 
@@ -245,7 +247,7 @@ class _ScheduleRowTile extends StatelessWidget {
       if (r.paidOutside) l10n.paidOutsideTag,
       if (r.onCard) l10n.onCardTag,
     ];
-    final actionable = r.changeable || r.payout != null;
+    final actionable = r.changeable || r.payout != null || r.canUndo;
     return InkWell(
       key: Key(
         'row-${r.template.id}-${r.isPayout ? 'payout' : dateKey(r.slot)}',
@@ -309,6 +311,10 @@ Future<void> _openRowActions(BuildContext context, ScheduleRow row) async {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(l10n.rowActionsLocked)));
+    return;
+  }
+  if (row.canUndo) {
+    await _undoRow(context, row);
     return;
   }
   final payout = row.payout;
@@ -394,6 +400,70 @@ Future<void> _openRowActions(BuildContext context, ScheduleRow row) async {
       final error = await cubit.markRowPaid(row, outside: true);
       if (error != null && context.mounted) _showError(context);
   }
+}
+
+Future<void> _undoRow(BuildContext context, ScheduleRow row) async {
+  final l10n = context.l10n;
+  final cubit = context.read<BudgetCubit>();
+  final action = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheet) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            title: Text(row.template.name),
+            subtitle: Text(
+              '${context.date(row.date)} · ${context.money(row.amount)}',
+            ),
+          ),
+          ListTile(
+            key: const Key('rowUndo'),
+            leading: const Icon(Icons.undo),
+            title: Text(row.isPayout ? l10n.rowUndoPayout : l10n.rowUndo),
+            onTap: () => Navigator.of(sheet).pop(true),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (action != true || !context.mounted) return;
+  final amount = context.money(row.amount);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: Text(row.isPayout ? l10n.rowUndoPayoutTitle : l10n.rowUndoTitle),
+      content: Text(
+        row.isPayout
+            ? l10n.rowUndoPayoutBody(row.template.name, amount)
+            : l10n.rowUndoBody(row.template.name, amount),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialog).pop(false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          key: const Key('confirmUndo'),
+          onPressed: () => Navigator.of(dialog).pop(true),
+          child: Text(l10n.rowUndoConfirm),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  final error = await cubit.undoRow(row);
+  if (!context.mounted) return;
+  final text = switch (error) {
+    null => l10n.rowUndone,
+    BudgetStorageError.readOnlyCycle => l10n.undoClosedCycle,
+    _ => storageErrorText(l10n, error),
+  };
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
 }
 
 class _ChangeRowDialog extends StatefulWidget {

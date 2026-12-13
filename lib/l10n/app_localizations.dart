@@ -2008,6 +2008,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Restoring this backup replaces all the data in the app now. This can\'t be undone.'**
   String get backupRestoreBodyUndated;
+
+  /// No description provided for @rowUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo this payment'**
+  String get rowUndo;
+
+  /// No description provided for @rowUndoPayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo received'**
+  String get rowUndoPayout;
+
+  /// No description provided for @rowUndoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo this payment?'**
+  String get rowUndoTitle;
+
+  /// No description provided for @rowUndoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {amount} goes back to unpaid. Any money it moved comes back exactly as it was.'**
+  String rowUndoBody(String name, String amount);
+
+  /// No description provided for @rowUndoPayoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo this payout?'**
+  String get rowUndoPayoutTitle;
+
+  /// No description provided for @rowUndoPayoutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {amount} goes back to expected, and the money it added is taken out again.'**
+  String rowUndoPayoutBody(String name, String amount);
+
+  /// No description provided for @rowUndoConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get rowUndoConfirm;
+
+  /// No description provided for @rowUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Undone'**
+  String get rowUndone;
+
+  /// No description provided for @undoClosedCycle.
+  ///
+  /// In en, this message translates to:
+  /// **'This was recorded in a cycle that\'s closed now, so it can\'t be undone.'**
+  String get undoClosedCycle;
+
+  /// No description provided for @categoryGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {amount} ({count})'**
+  String categoryGroup(String name, String amount, String count);
 }
 
 class _AppLocalizationsDelegate

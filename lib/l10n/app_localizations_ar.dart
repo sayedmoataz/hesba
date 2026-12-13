@@ -1097,4 +1097,41 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get backupRestoreBodyUndated =>
       'استرجاع النسخة دي هيمسح كل البيانات اللي في التطبيق دلوقتي ويحط مكانها. مينفعش ترجع في ده.';
+
+  @override
+  String get rowUndo => 'تراجع عن الدفع';
+
+  @override
+  String get rowUndoPayout => 'تراجع عن الاستلام';
+
+  @override
+  String get rowUndoTitle => 'تتراجع عن الدفع ده؟';
+
+  @override
+  String rowUndoBody(String name, String amount) {
+    return '$name بـ $amount هيرجع مش مدفوع، وأي فلوس اتحركت بسببه هترجع زي ما كانت بالظبط.';
+  }
+
+  @override
+  String get rowUndoPayoutTitle => 'تتراجع عن استلام القبض ده؟';
+
+  @override
+  String rowUndoPayoutBody(String name, String amount) {
+    return 'قبض $name بـ $amount هيرجع مستني، والفلوس اللي اتضافت بيه هتتشال تاني.';
+  }
+
+  @override
+  String get rowUndoConfirm => 'تراجع';
+
+  @override
+  String get rowUndone => 'اتلغى';
+
+  @override
+  String get undoClosedCycle =>
+      'ده اتسجل في دورة اتقفلت خلاص، فمينفعش تتراجع عنه.';
+
+  @override
+  String categoryGroup(String name, String amount, String count) {
+    return '$name، $amount ($count)';
+  }
 }

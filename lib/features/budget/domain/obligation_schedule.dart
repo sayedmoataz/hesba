@@ -27,6 +27,7 @@ class ScheduleRow {
     this.sequence,
     this.isPayout = false,
     this.payout,
+    this.receivedInHesba = false,
   }) : slot = TemplateOccurrence.slotOf(slot),
        date = dateOnly(date);
 
@@ -50,10 +51,19 @@ class ScheduleRow {
   /// The payout to record with Received; null once received.
   final ExpectedPayout? payout;
 
+  /// A payout recorded with Received, not one set up as received before.
+  final bool receivedInHesba;
+
   bool get onCard => template.cardId != null;
 
   /// Its amount and date can change, and it can be marked paid.
   bool get changeable => !isPayout && !onCard && status != ScheduleStatus.paid;
+
+  /// A payment or payout recorded in Hesba, which can be taken back.
+  bool get canUndo =>
+      status == ScheduleStatus.paid &&
+      !onCard &&
+      (isPayout ? receivedInHesba : commitmentId != null);
 }
 
 /// Everything with the same name: its rows and how far it got.
@@ -257,6 +267,7 @@ abstract final class ObligationSchedule {
     if (date == null) return null;
     final amount = linked?.amount ?? t.payoutAmount ?? t.amount * t.months!;
     final received = snapshot.payoutReceived(t);
+    final before = t.payoutAlreadyReceived || (linked?.handledBefore ?? false);
     return ScheduleRow(
       template: t,
       slot: date,
@@ -264,6 +275,12 @@ abstract final class ObligationSchedule {
       amount: amount,
       status: received ? ScheduleStatus.paid : statusOf(date),
       isPayout: true,
+      receivedInHesba:
+          received &&
+          !before &&
+          (snapshot.receivedPayouts.contains(t.id) ||
+              (linked != null &&
+                  snapshot.receivedStandalone.contains(linked.id))),
       payout: received
           ? null
           : ExpectedPayout(

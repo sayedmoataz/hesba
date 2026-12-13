@@ -744,5 +744,48 @@
       }
     }
   },
-  "backupRestoreBodyUndated": "Restoring this backup replaces all the data in the app now. This can't be undone."
+  "backupRestoreBodyUndated": "Restoring this backup replaces all the data in the app now. This can't be undone.",
+  "rowUndo": "Undo this payment",
+  "rowUndoPayout": "Undo received",
+  "rowUndoTitle": "Undo this payment?",
+  "rowUndoBody": "{name}, {amount} goes back to unpaid. Any money it moved comes back exactly as it was.",
+  "@rowUndoBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "rowUndoPayoutTitle": "Undo this payout?",
+  "rowUndoPayoutBody": "{name}, {amount} goes back to expected, and the money it added is taken out again.",
+  "@rowUndoPayoutBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "rowUndoConfirm": "Undo",
+  "rowUndone": "Undone",
+  "undoClosedCycle": "This was recorded in a cycle that's closed now, so it can't be undone.",
+  "categoryGroup": "{name}, {amount} ({count})",
+  "@categoryGroup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  }
 }

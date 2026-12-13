@@ -614,6 +614,13 @@ class BudgetCubit extends Cubit<BudgetState> {
     }
   }
 
+  /// Undoes a paid row or a received payout. Null on success.
+  Future<BudgetStorageError?> undoRow(ScheduleRow row) => _guard(
+    () => row.isPayout
+        ? _repository.undoPayout(row.template.id)
+        : _repository.undoRowPaid(row.template.id, row.slot),
+  );
+
   Future<BudgetStorageError?> linkPayout(int payoutId, int? templateId) =>
       _guard(() => _repository.linkPayout(payoutId, templateId));
 

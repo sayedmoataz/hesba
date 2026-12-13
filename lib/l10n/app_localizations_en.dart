@@ -1110,4 +1110,41 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get backupRestoreBodyUndated =>
       'Restoring this backup replaces all the data in the app now. This can\'t be undone.';
+
+  @override
+  String get rowUndo => 'Undo this payment';
+
+  @override
+  String get rowUndoPayout => 'Undo received';
+
+  @override
+  String get rowUndoTitle => 'Undo this payment?';
+
+  @override
+  String rowUndoBody(String name, String amount) {
+    return '$name, $amount goes back to unpaid. Any money it moved comes back exactly as it was.';
+  }
+
+  @override
+  String get rowUndoPayoutTitle => 'Undo this payout?';
+
+  @override
+  String rowUndoPayoutBody(String name, String amount) {
+    return '$name, $amount goes back to expected, and the money it added is taken out again.';
+  }
+
+  @override
+  String get rowUndoConfirm => 'Undo';
+
+  @override
+  String get rowUndone => 'Undone';
+
+  @override
+  String get undoClosedCycle =>
+      'This was recorded in a cycle that\'s closed now, so it can\'t be undone.';
+
+  @override
+  String categoryGroup(String name, String amount, String count) {
+    return '$name, $amount ($count)';
+  }
 }

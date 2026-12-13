@@ -637,7 +637,12 @@ class DriftBudgetRepository implements BudgetRepository {
   });
 
   /// A commitment added after the cycle started, reserved on [at].
-  Future<int> _addLater(int cycleId, NewCommitment c, DateTime at) async {
+  Future<int> _addLater(
+    int cycleId,
+    NewCommitment c,
+    DateTime at, {
+    String? note,
+  }) async {
     final id = await _insertCommitment(
       cycleId,
       c.title,
@@ -655,9 +660,14 @@ class DriftBudgetRepository implements BudgetRepository {
       BudgetEventKind.commitmentAdded,
       at,
       commitmentId: id,
+      note: note,
     );
     return id;
   }
+
+  /// Marks the "added" event of a row that marking paid pulled into the
+  /// cycle, so undoing the payment takes it out again.
+  static const _paidEarlyNote = 'paidEarly';
 
   @override
   Future<int> removeCommitment(int commitmentId, {required DateTime at}) =>
@@ -1165,7 +1175,12 @@ class DriftBudgetRepository implements BudgetRepository {
       final due =
           _plannedRow(snapshot, t, row, openIds) ??
           (throw const BudgetStorageException(BudgetStorageError.notFound));
-      id = await _addLater(active.id, NewCommitment.due(due), at);
+      id = await _addLater(
+        active.id,
+        NewCommitment.due(due),
+        at,
+        note: _paidEarlyNote,
+      );
     }
     if (outside) {
       // Nothing leaves the balance; the reserved money is freed.
@@ -1181,6 +1196,97 @@ class DriftBudgetRepository implements BudgetRepository {
       _db.budgetCommitments,
     )..where((c) => c.id.equals(id!))).getSingle()).amount;
     return payCommitment(id, paidAmount: amount ?? reserved, at: at);
+  });
+
+  @override
+  Future<void> undoRowPaid(int templateId, DateTime slot) =>
+      _db.transaction(() async {
+        final row = TemplateOccurrence.slotOf(slot);
+        final paid =
+            await (_db.select(_db.budgetCommitments)..where(
+                  (c) =>
+                      c.templateId.equals(templateId) &
+                      c.slot.equals(row) &
+                      c.cardId.isNull(),
+                ))
+                .get();
+        final ids = [for (final c in paid) c.id];
+        final payment =
+            await (_db.select(_db.budgetEvents)
+                  ..where(
+                    (e) =>
+                        e.kind.equalsValue(BudgetEventKind.commitmentPaid) &
+                        e.commitmentId.isIn(ids),
+                  )
+                  ..orderBy([(e) => OrderingTerm.desc(e.id)]))
+                .get();
+        if (payment.isEmpty) {
+          throw const BudgetStorageException(BudgetStorageError.notFound);
+        }
+        final event = payment.first;
+        final (active, _) = await _requireRunning();
+        if (event.cycleId != active.id) {
+          throw const BudgetStorageException(BudgetStorageError.readOnlyCycle);
+        }
+        final commitment = paid.firstWhere((c) => c.id == event.commitmentId);
+        await (_db.delete(
+          _db.budgetEvents,
+        )..where((e) => e.id.equals(event.id))).go();
+        // Pulled into the cycle only to be paid: it leaves again, as if it
+        // had never been marked.
+        final added =
+            await (_db.select(_db.budgetEvents)..where(
+                  (e) =>
+                      e.kind.equalsValue(BudgetEventKind.commitmentAdded) &
+                      e.commitmentId.equals(commitment.id),
+                ))
+                .getSingleOrNull();
+        final due = commitment.dueDate == null
+            ? null
+            : dateOnly(commitment.dueDate!.toUtc());
+        final outsideCycle =
+            due != null &&
+            (due.isBefore(active.cycle.startDate) ||
+                !due.isBefore(active.cycle.salaryDate));
+        if (added != null &&
+            (added.note == _paidEarlyNote ||
+                (added.note == null && outsideCycle))) {
+          await (_db.delete(
+            _db.budgetEvents,
+          )..where((e) => e.id.equals(added.id))).go();
+          await (_db.delete(
+            _db.budgetCommitments,
+          )..where((c) => c.id.equals(commitment.id))).go();
+        }
+      });
+
+  @override
+  Future<void> undoPayout(int templateId) => _db.transaction(() async {
+    final linked = await (_db.select(
+      _db.standalonePayouts,
+    )..where((p) => p.templateId.equals(templateId))).getSingleOrNull();
+    final income =
+        await (_db.select(_db.budgetEvents)
+              ..where(
+                (e) =>
+                    e.kind.equalsValue(BudgetEventKind.extraIncome) &
+                    (e.templateId.equals(templateId) |
+                        (linked == null
+                            ? const Constant(false)
+                            : e.payoutId.equals(linked.id))),
+              )
+              ..orderBy([(e) => OrderingTerm.desc(e.id)]))
+            .get();
+    if (income.isEmpty) {
+      throw const BudgetStorageException(BudgetStorageError.notFound);
+    }
+    final (active, _) = await _requireRunning();
+    if (income.first.cycleId != active.id) {
+      throw const BudgetStorageException(BudgetStorageError.readOnlyCycle);
+    }
+    await (_db.delete(
+      _db.budgetEvents,
+    )..where((e) => e.id.equals(income.first.id))).go();
   });
 
   @override
