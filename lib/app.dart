@@ -7,6 +7,7 @@ import 'core/settings/settings_store.dart';
 import 'core/theme/app_theme.dart';
 import 'features/budget/domain/budget_repository.dart';
 import 'features/budget/presentation/cubit/budget_cubit.dart';
+import 'features/budget/presentation/cubit/category_cubit.dart';
 import 'features/budget/presentation/pages/budget_flow_page.dart';
 import 'features/budget/presentation/widgets/home_widget_sync.dart';
 import 'features/settings/presentation/cubit/locale_cubit.dart';
@@ -75,6 +76,7 @@ class HesbaApp extends StatelessWidget {
               refreshAtMidnight: refreshAtMidnight,
             )..start(),
           ),
+          BlocProvider(create: (_) => CategoryCubit(budgetRepository)..load()),
           BlocProvider(create: (_) => ThemeCubit(store)..load()),
           BlocProvider(create: (_) => LocaleCubit(store, initial: locale)),
           BlocProvider(

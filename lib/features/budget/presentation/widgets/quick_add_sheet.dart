@@ -5,6 +5,7 @@ import '../../../../core/l10n/l10n.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/widgets/money_field.dart';
 import '../../domain/expense_date_rule.dart';
+import 'category_chips.dart';
 import 'day_slot_field.dart';
 import '../../domain/spend_preview.dart';
 import 'expense_sheet.dart';
@@ -23,6 +24,8 @@ Future<void> showQuickAddSheet(
   List<CardChoice> cards = const [],
   int? initialCardId,
   int? initialAmount,
+  List<CategoryChoice> categories = const [],
+  int? initialCategoryId,
   PreviewSpend? preview,
 }) {
   return showModalBottomSheet<void>(
@@ -41,6 +44,10 @@ Future<void> showQuickAddSheet(
               ? initialCardId
               : null,
           initialAmount: initialAmount,
+          categories: categories,
+          initialCategory: categories
+              .where((c) => c.id == initialCategoryId)
+              .firstOrNull,
           preview: preview,
         ),
       ),
@@ -55,10 +62,17 @@ class _QuickAddForm extends StatefulWidget {
     required this.cards,
     required this.initialCardId,
     this.initialAmount,
+    this.categories = const [],
+    this.initialCategory,
     this.preview,
   });
 
   final int? initialAmount;
+  final List<CategoryChoice> categories;
+
+  /// Picked when opened from a category reminder; its usual amount is
+  /// prefilled unless [initialAmount] is given.
+  final CategoryChoice? initialCategory;
   final PreviewSpend? preview;
   final EntryDays days;
   final SaveExpense onSave;
@@ -71,10 +85,19 @@ class _QuickAddForm extends StatefulWidget {
 
 class _QuickAddFormState extends State<_QuickAddForm> {
   late final _amount = TextEditingController(
-    text: widget.initialAmount == null
-        ? ''
-        : Money.format(widget.initialAmount!),
+    text: switch (widget.initialAmount ?? widget.initialCategory?.usualAmount) {
+      null => '',
+      final amount => Money.format(amount),
+    },
   )..addListener(() => setState(() {}));
+  late int? _categoryId = widget.initialCategory?.id;
+
+  /// The amount a chip filled in, so another chip may replace it.
+  late String? _prefilled =
+      widget.initialAmount == null &&
+          widget.initialCategory?.usualAmount != null
+      ? Money.format(widget.initialCategory!.usualAmount!)
+      : null;
   final _note = TextEditingController();
   late DateTime _day = DaySlotField.local(widget.days.initialDay);
   late int? _cardId = widget.initialCardId;
@@ -102,6 +125,20 @@ class _QuickAddFormState extends State<_QuickAddForm> {
     return widget.preview!(amount, _day, needsSlot ? _slot : null, _cardId);
   }
 
+  /// Picking a category fills in its usual amount, unless an amount was
+  /// typed.
+  void _pickCategory(CategoryChoice? c) {
+    setState(() => _categoryId = c?.id);
+    final usual = c?.usualAmount;
+    if (usual == null) return;
+    final text = _amount.text.trim();
+    if (text.isEmpty || text == _prefilled) {
+      final formatted = Money.format(usual);
+      _amount.text = formatted;
+      _prefilled = formatted;
+    }
+  }
+
   bool get _isToday => dateOnly(_day) == dateOnly(widget.days.today);
 
   Future<void> _submit() async {
@@ -124,6 +161,7 @@ class _QuickAddFormState extends State<_QuickAddForm> {
       _note.text,
       needsSlot ? _slot : null,
       _cardId,
+      _categoryId,
     );
     if (!mounted) return;
     if (error != null) {
@@ -160,6 +198,14 @@ class _QuickAddFormState extends State<_QuickAddForm> {
               onSubmitted: (_) => _submit(),
             ),
           ),
+          if (widget.categories.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            CategoryChips(
+              categories: widget.categories,
+              selected: _categoryId,
+              onChanged: _pickCategory,
+            ),
+          ],
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,

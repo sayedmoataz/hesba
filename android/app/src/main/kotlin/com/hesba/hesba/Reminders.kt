@@ -102,7 +102,7 @@ object Reminders {
         schedule(context)
     }
 
-    private fun daysSince(day: String?): Long {
+    fun daysSince(day: String?): Long {
         if (day == null) return 0
         val then = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(day) ?: return 0
         val start = Calendar.getInstance().apply {

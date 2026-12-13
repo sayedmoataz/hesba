@@ -6,6 +6,7 @@ import '../domain/budget_calculator.dart';
 import '../domain/budget_cycle.dart';
 import '../domain/budget_event.dart';
 import '../domain/budget_repository.dart';
+import '../domain/category.dart';
 import '../domain/cycle_rollover.dart';
 import '../domain/expense_date_rule.dart';
 import '../domain/json_import.dart';
@@ -132,6 +133,7 @@ class DriftBudgetRepository implements BudgetRepository {
       at: e.at,
       amount: e.amount!,
       note: e.note,
+      categoryId: e.categoryId,
     ),
     BudgetEventKind.commitmentPaid => CommitmentPaidEvent(
       id: e.id,
@@ -173,6 +175,7 @@ class DriftBudgetRepository implements BudgetRepository {
       cardId: e.cardId!,
       amount: e.amount!,
       note: e.note,
+      categoryId: e.categoryId,
     ),
     BudgetEventKind.cardPayment => CardPaymentEvent(
       id: e.id,
@@ -482,16 +485,19 @@ class DriftBudgetRepository implements BudgetRepository {
     required int amount,
     required DateTime at,
     String? note,
+    int? categoryId,
   }) => _db.transaction(() async {
     _checkAmounts([amount]);
     final active = await _requireActive();
     _checkExpenseDate(active, at);
+    await _requireCategory(categoryId);
     return _insertEvent(
       active.id,
       BudgetEventKind.expense,
       at,
       amount: amount,
       note: _cleanNote(note),
+      categoryId: categoryId,
     );
   });
 
@@ -501,16 +507,20 @@ class DriftBudgetRepository implements BudgetRepository {
     required int amount,
     required DateTime at,
     String? note,
+    int? categoryId,
   }) => _db.transaction(() async {
     _checkAmounts([amount]);
     final active = await _requireActive();
-    await _requireExpenseIn(active, id);
+    final old = await _requireExpenseIn(active, id);
     _checkExpenseDate(active, at);
+    // An archived category stays on an expense that already had it.
+    if (categoryId != old.categoryId) await _requireCategory(categoryId);
     await (_db.update(_db.budgetEvents)..where((t) => t.id.equals(id))).write(
       BudgetEventsCompanion(
         amount: Value(amount),
         at: Value(at),
         note: Value(_cleanNote(note)),
+        categoryId: Value(categoryId),
       ),
     );
   });
@@ -564,7 +574,7 @@ class DriftBudgetRepository implements BudgetRepository {
     if (error != null) throw ExpenseDateException(error);
   }
 
-  Future<void> _requireExpenseIn(CycleRecord active, int id) async {
+  Future<BudgetEventRow> _requireExpenseIn(CycleRecord active, int id) async {
     final row = await (_db.select(
       _db.budgetEvents,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
@@ -574,6 +584,7 @@ class DriftBudgetRepository implements BudgetRepository {
     if (row.cycleId != active.id) {
       throw const BudgetStorageException(BudgetStorageError.readOnlyCycle);
     }
+    return row;
   }
 
   static String? _cleanNote(String? note) {
@@ -1508,11 +1519,13 @@ class DriftBudgetRepository implements BudgetRepository {
     required int amount,
     required DateTime at,
     String? note,
+    int? categoryId,
   }) => _db.transaction(() async {
     _checkPositive(amount);
     await _requireCard(cardId);
     final active = await _requireActive();
     _checkExpenseDate(active, at);
+    await _requireCategory(categoryId);
     return _insertEvent(
       active.id,
       BudgetEventKind.cardPurchase,
@@ -1520,6 +1533,7 @@ class DriftBudgetRepository implements BudgetRepository {
       amount: amount,
       cardId: cardId,
       note: _cleanNote(note),
+      categoryId: categoryId,
     );
   });
 
@@ -1599,6 +1613,183 @@ class DriftBudgetRepository implements BudgetRepository {
       await loadActive() ??
       (throw const BudgetStorageException(BudgetStorageError.noActiveCycle));
 
+  // -------------------------------------------------------------- categories
+
+  static const _invalidCategory = BudgetStorageException(
+    BudgetStorageError.invalidCategory,
+  );
+
+  /// Null is fine (no category); otherwise it must exist and be offered.
+  Future<void> _requireCategory(int? id) async {
+    if (id != null && await _offeredCategory(id) == null) {
+      throw _invalidCategory;
+    }
+  }
+
+  static String _categoryName(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || trimmed.length > 40) throw _invalidCategory;
+    return trimmed;
+  }
+
+  static int? _usualAmount(int? amount) {
+    if (amount != null && amount <= 0) throw _invalidCategory;
+    return amount;
+  }
+
+  static void _checkReminder(int minuteOfDay, int weekdays) {
+    if (minuteOfDay < 0 || minuteOfDay >= 24 * 60) throw _invalidCategory;
+    if (weekdays < 1 || weekdays > CategoryReminder.everyDay) {
+      throw _invalidCategory;
+    }
+  }
+
+  @override
+  Future<List<ExpenseCategory>> loadCategories() async {
+    final rows =
+        await (_db.select(_db.expenseCategories)..orderBy([
+              (t) => OrderingTerm.asc(t.position),
+              (t) => OrderingTerm.asc(t.id),
+            ]))
+            .get();
+    return [
+      for (final r in rows)
+        ExpenseCategory(
+          id: r.id,
+          preset: r.preset,
+          name: r.name,
+          usualAmount: r.usualAmount,
+          archived: r.archived,
+        ),
+    ];
+  }
+
+  @override
+  Future<int> addCategory({required String name, int? usualAmount}) =>
+      _db.transaction(() async {
+        final clean = _categoryName(name);
+        final amount = _usualAmount(usualAmount);
+        final last = await (_db.selectOnly(
+          _db.expenseCategories,
+        )..addColumns([_db.expenseCategories.position.max()])).getSingle();
+        final position =
+            (last.read(_db.expenseCategories.position.max()) ?? -1) + 1;
+        return _db
+            .into(_db.expenseCategories)
+            .insert(
+              ExpenseCategoriesCompanion.insert(
+                name: Value(clean),
+                usualAmount: Value(amount),
+                position: Value(position),
+              ),
+            );
+      });
+
+  @override
+  Future<void> updateCategory(int id, {String? name, int? usualAmount}) =>
+      _db.transaction(() async {
+        final row = await (_db.select(
+          _db.expenseCategories,
+        )..where((t) => t.id.equals(id))).getSingleOrNull();
+        if (row == null || row.archived) throw _invalidCategory;
+        // Only a preset can go without a name of its own.
+        if (name == null && row.preset == null) throw _invalidCategory;
+        await (_db.update(
+          _db.expenseCategories,
+        )..where((t) => t.id.equals(id))).write(
+          ExpenseCategoriesCompanion(
+            name: Value(name == null ? null : _categoryName(name)),
+            usualAmount: Value(_usualAmount(usualAmount)),
+          ),
+        );
+      });
+
+  @override
+  Future<void> deleteCategory(int id) => _db.transaction(() async {
+    final updated =
+        await (_db.update(_db.expenseCategories)..where((t) => t.id.equals(id)))
+            .write(const ExpenseCategoriesCompanion(archived: Value(true)));
+    if (updated == 0) {
+      throw const BudgetStorageException(BudgetStorageError.notFound);
+    }
+    await (_db.delete(
+      _db.categoryReminders,
+    )..where((t) => t.categoryId.equals(id))).go();
+  });
+
+  @override
+  Future<List<CategoryReminder>> loadCategoryReminders() async {
+    final rows =
+        await (_db.select(_db.categoryReminders)..orderBy([
+              (t) => OrderingTerm.asc(t.minuteOfDay),
+              (t) => OrderingTerm.asc(t.id),
+            ]))
+            .get();
+    return [
+      for (final r in rows)
+        CategoryReminder(
+          id: r.id,
+          categoryId: r.categoryId,
+          minuteOfDay: r.minuteOfDay,
+          weekdays: r.weekdays,
+        ),
+    ];
+  }
+
+  @override
+  Future<int> addCategoryReminder({
+    required int categoryId,
+    required int minuteOfDay,
+    required int weekdays,
+  }) => _db.transaction(() async {
+    _checkReminder(minuteOfDay, weekdays);
+    if (await _offeredCategory(categoryId) == null) throw _invalidCategory;
+    return _db
+        .into(_db.categoryReminders)
+        .insert(
+          CategoryRemindersCompanion.insert(
+            categoryId: categoryId,
+            minuteOfDay: minuteOfDay,
+            weekdays: weekdays,
+          ),
+        );
+  });
+
+  @override
+  Future<void> updateCategoryReminder(
+    int id, {
+    required int categoryId,
+    required int minuteOfDay,
+    required int weekdays,
+  }) => _db.transaction(() async {
+    _checkReminder(minuteOfDay, weekdays);
+    if (await _offeredCategory(categoryId) == null) throw _invalidCategory;
+    final updated =
+        await (_db.update(
+          _db.categoryReminders,
+        )..where((t) => t.id.equals(id))).write(
+          CategoryRemindersCompanion(
+            categoryId: Value(categoryId),
+            minuteOfDay: Value(minuteOfDay),
+            weekdays: Value(weekdays),
+          ),
+        );
+    if (updated == 0) {
+      throw const BudgetStorageException(BudgetStorageError.notFound);
+    }
+  });
+
+  @override
+  Future<void> deleteCategoryReminder(int id) =>
+      (_db.delete(_db.categoryReminders)..where((t) => t.id.equals(id))).go();
+
+  Future<ExpenseCategoryRow?> _offeredCategory(int id) async {
+    final row = await (_db.select(
+      _db.expenseCategories,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row == null || row.archived ? null : row;
+  }
+
   Future<int> _insertEvent(
     int cycleId,
     BudgetEventKind kind,
@@ -1611,6 +1802,7 @@ class DriftBudgetRepository implements BudgetRepository {
     int? templateId,
     int? payoutId,
     int? cardId,
+    int? categoryId,
   }) => _db
       .into(_db.budgetEvents)
       .insert(
@@ -1625,6 +1817,7 @@ class DriftBudgetRepository implements BudgetRepository {
           note: Value(note),
           templateId: Value(templateId),
           payoutId: Value(payoutId),
+          categoryId: Value(categoryId),
           cardId: Value(cardId),
         ),
       );

@@ -9,6 +9,9 @@ import '../../domain/budget_event.dart';
 import '../../domain/budget_repository.dart';
 import '../../domain/recurring.dart';
 import '../cubit/budget_cubit.dart';
+import '../cubit/category_cubit.dart';
+import 'category_chips.dart';
+import 'category_name.dart';
 import 'entry_sheets.dart';
 import 'expense_sheet.dart';
 import 'quick_add_sheet.dart';
@@ -34,10 +37,27 @@ EntryDays entryDays(BudgetCubit cubit, {DateTime? notBefore}) {
   );
 }
 
+/// The categories offered for an expense, plus [keep] (an edited expense's
+/// own category, even if it was deleted since).
+List<CategoryChoice> categoryChoices(BuildContext context, {int? keep}) {
+  final l10n = context.l10n;
+  final state = context.read<CategoryCubit>().state;
+  return [
+    for (final c in state.categories)
+      if (!c.archived || c.id == keep)
+        (id: c.id, name: categoryName(l10n, c), usualAmount: c.usualAmount),
+  ];
+}
+
 /// Quick add from home: the amount is focused right away and the payment
 /// method starts on the last one used. After saving, a snackbar shows the
-/// new "can spend today" with Undo.
-Future<void> openQuickAdd(BuildContext context, {int? amount}) async {
+/// new "can spend today" with Undo. [categoryId] (from a category reminder)
+/// starts picked, with its usual amount.
+Future<void> openQuickAdd(
+  BuildContext context, {
+  int? amount,
+  int? categoryId,
+}) async {
   final cubit = context.read<BudgetCubit>();
   final messenger = ScaffoldMessenger.of(context);
   final lastCard = await cubit.loadLastCardId();
@@ -52,19 +72,22 @@ Future<void> openQuickAdd(BuildContext context, {int? amount}) async {
     ],
     initialCardId: lastCard,
     initialAmount: amount,
+    categories: categoryChoices(context),
+    initialCategoryId: categoryId,
     preview: (amount, day, slot, cardId) => cubit.previewSpend(
       amount: amount,
       day: day,
       correctionSlot: slot,
       cardId: cardId,
     ),
-    onSave: (amount, day, note, slot, cardId) async {
+    onSave: (amount, day, note, slot, cardId, categoryId) async {
       final result = await cubit.quickAdd(
         amount: amount,
         day: day,
         note: note,
         correctionSlot: slot,
         cardId: cardId,
+        categoryId: categoryId,
       );
       saved = result.id;
       savedAmount = amount;
@@ -114,6 +137,7 @@ Future<void> openExpenseSheet(BuildContext context, {ExpenseEvent? existing}) {
     cards: [
       for (final c in cubit.state.recurring.cards) (id: c.id, name: c.name),
     ],
+    categories: categoryChoices(context, keep: existing?.categoryId),
     preview: (amount, day, slot, cardId) => cubit.previewSpend(
       amount: amount,
       day: day,
@@ -121,7 +145,7 @@ Future<void> openExpenseSheet(BuildContext context, {ExpenseEvent? existing}) {
       cardId: cardId,
       replacing: existing,
     ),
-    onSave: (amount, day, note, slot, cardId) => existing == null
+    onSave: (amount, day, note, slot, cardId, categoryId) => existing == null
         ? cardId != null
               ? cubit.addCardPurchase(
                   cardId: cardId,
@@ -129,12 +153,14 @@ Future<void> openExpenseSheet(BuildContext context, {ExpenseEvent? existing}) {
                   day: day,
                   note: note,
                   correctionSlot: slot,
+                  categoryId: categoryId,
                 )
               : cubit.addExpense(
                   amount: amount,
                   day: day,
                   note: note,
                   correctionSlot: slot,
+                  categoryId: categoryId,
                 )
         : cubit.updateExpense(
             id: existing.id,
@@ -143,6 +169,7 @@ Future<void> openExpenseSheet(BuildContext context, {ExpenseEvent? existing}) {
             day: day,
             note: note,
             correctionSlot: slot,
+            categoryId: categoryId,
           ),
     onDelete: existing == null ? null : () => cubit.deleteExpense(existing.id),
   );

@@ -1762,6 +1762,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit'**
   String get edit;
+
+  /// No description provided for @categoryCoffee.
+  ///
+  /// In en, this message translates to:
+  /// **'Coffee'**
+  String get categoryCoffee;
+
+  /// No description provided for @categoryTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Work transport'**
+  String get categoryTransport;
+
+  /// No description provided for @categoryFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get categoryFood;
+
+  /// No description provided for @categoryHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get categoryHome;
+
+  /// No description provided for @categories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get categories;
+
+  /// No description provided for @categoriesAndReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories and reminders'**
+  String get categoriesAndReminders;
+
+  /// No description provided for @categoriesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one when you log an expense. Its usual amount is filled in for you.'**
+  String get categoriesHelp;
+
+  /// No description provided for @noCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'No categories yet.'**
+  String get noCategories;
+
+  /// No description provided for @addCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Add category'**
+  String get addCategory;
+
+  /// No description provided for @editCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit category'**
+  String get editCategory;
+
+  /// No description provided for @categoryNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get categoryNameLabel;
+
+  /// No description provided for @categoryNameError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name of up to 40 letters.'**
+  String get categoryNameError;
+
+  /// No description provided for @usualAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual amount (optional)'**
+  String get usualAmountLabel;
+
+  /// No description provided for @noUsualAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'No usual amount'**
+  String get noUsualAmount;
+
+  /// No description provided for @usualAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually {amount}'**
+  String usualAmount(String amount);
+
+  /// No description provided for @deleteCategoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String deleteCategoryTitle(String name);
+
+  /// No description provided for @deleteCategoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It won\'t be offered any more and its reminders are deleted. Past expenses keep their label.'**
+  String get deleteCategoryBody;
+
+  /// No description provided for @categoryReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Category reminders'**
+  String get categoryReminders;
+
+  /// No description provided for @categoryRemindersHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminds you to log a category at a set time, unless you already logged it that day.'**
+  String get categoryRemindersHelp;
+
+  /// No description provided for @addReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add reminder'**
+  String get addReminder;
+
+  /// No description provided for @editReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit reminder'**
+  String get editReminder;
+
+  /// No description provided for @reminderCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get reminderCategory;
+
+  /// No description provided for @reminderCategoryError.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a category.'**
+  String get reminderCategoryError;
+
+  /// No description provided for @reminderDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get reminderDays;
+
+  /// No description provided for @reminderDaysError.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one day.'**
+  String get reminderDaysError;
+
+  /// No description provided for @everyDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get everyDay;
+
+  /// No description provided for @categoryReminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you log {name} today?'**
+  String categoryReminderTitle(String name);
+
+  /// No description provided for @categoryReminderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to add it now.'**
+  String get categoryReminderBody;
 }
 
 class _AppLocalizationsDelegate

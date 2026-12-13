@@ -973,4 +973,97 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get edit => 'Edit';
+
+  @override
+  String get categoryCoffee => 'Coffee';
+
+  @override
+  String get categoryTransport => 'Work transport';
+
+  @override
+  String get categoryFood => 'Food';
+
+  @override
+  String get categoryHome => 'Home';
+
+  @override
+  String get categories => 'Categories';
+
+  @override
+  String get categoriesAndReminders => 'Categories and reminders';
+
+  @override
+  String get categoriesHelp =>
+      'Pick one when you log an expense. Its usual amount is filled in for you.';
+
+  @override
+  String get noCategories => 'No categories yet.';
+
+  @override
+  String get addCategory => 'Add category';
+
+  @override
+  String get editCategory => 'Edit category';
+
+  @override
+  String get categoryNameLabel => 'Name';
+
+  @override
+  String get categoryNameError => 'Enter a name of up to 40 letters.';
+
+  @override
+  String get usualAmountLabel => 'Usual amount (optional)';
+
+  @override
+  String get noUsualAmount => 'No usual amount';
+
+  @override
+  String usualAmount(String amount) {
+    return 'Usually $amount';
+  }
+
+  @override
+  String deleteCategoryTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get deleteCategoryBody =>
+      'It won\'t be offered any more and its reminders are deleted. Past expenses keep their label.';
+
+  @override
+  String get categoryReminders => 'Category reminders';
+
+  @override
+  String get categoryRemindersHelp =>
+      'Reminds you to log a category at a set time, unless you already logged it that day.';
+
+  @override
+  String get addReminder => 'Add reminder';
+
+  @override
+  String get editReminder => 'Edit reminder';
+
+  @override
+  String get reminderCategory => 'Category';
+
+  @override
+  String get reminderCategoryError => 'Pick a category.';
+
+  @override
+  String get reminderDays => 'Days';
+
+  @override
+  String get reminderDaysError => 'Pick at least one day.';
+
+  @override
+  String get everyDay => 'Every day';
+
+  @override
+  String categoryReminderTitle(String name) {
+    return 'Did you log $name today?';
+  }
+
+  @override
+  String get categoryReminderBody => 'Tap to add it now.';
 }

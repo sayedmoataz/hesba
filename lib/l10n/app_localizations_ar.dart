@@ -961,4 +961,97 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get edit => 'تعديل';
+
+  @override
+  String get categoryCoffee => 'قهوة';
+
+  @override
+  String get categoryTransport => 'مواصلات الشغل';
+
+  @override
+  String get categoryFood => 'أكل';
+
+  @override
+  String get categoryHome => 'البيت';
+
+  @override
+  String get categories => 'الفئات';
+
+  @override
+  String get categoriesAndReminders => 'الفئات والتذكيرات';
+
+  @override
+  String get categoriesHelp =>
+      'اختار فئة وانت بتسجل مصروف، والمبلغ المعتاد بيتكتب لوحده.';
+
+  @override
+  String get noCategories => 'مفيش فئات لسه.';
+
+  @override
+  String get addCategory => 'إضافة فئة';
+
+  @override
+  String get editCategory => 'تعديل الفئة';
+
+  @override
+  String get categoryNameLabel => 'الاسم';
+
+  @override
+  String get categoryNameError => 'اكتب اسم لحد ٤٠ حرف.';
+
+  @override
+  String get usualAmountLabel => 'المبلغ المعتاد (اختياري)';
+
+  @override
+  String get noUsualAmount => 'مفيش مبلغ معتاد';
+
+  @override
+  String usualAmount(String amount) {
+    return 'عادةً $amount';
+  }
+
+  @override
+  String deleteCategoryTitle(String name) {
+    return 'تمسح $name؟';
+  }
+
+  @override
+  String get deleteCategoryBody =>
+      'مش هتظهر تاني وتذكيراتها هتتمسح. المصاريف القديمة هتفضل باسمها.';
+
+  @override
+  String get categoryReminders => 'تذكيرات الفئات';
+
+  @override
+  String get categoryRemindersHelp =>
+      'بيفكرك تسجل فئة في وقت معين، إلا لو سجلتها في اليوم ده.';
+
+  @override
+  String get addReminder => 'إضافة تذكير';
+
+  @override
+  String get editReminder => 'تعديل التذكير';
+
+  @override
+  String get reminderCategory => 'الفئة';
+
+  @override
+  String get reminderCategoryError => 'اختار فئة.';
+
+  @override
+  String get reminderDays => 'الأيام';
+
+  @override
+  String get reminderDaysError => 'اختار يوم واحد على الأقل.';
+
+  @override
+  String get everyDay => 'كل يوم';
+
+  @override
+  String categoryReminderTitle(String name) {
+    return 'سجلت $name النهارده؟';
+  }
+
+  @override
+  String get categoryReminderBody => 'دوس عشان تسجله دلوقتي.';
 }

@@ -2,6 +2,7 @@
 <resources>
     <string name="shortcut_quick_add">Add expense</string>
     <string name="reminder_channel">Daily reminder</string>
+    <string name="category_reminder_channel">Category reminders</string>
     <string name="widget_description">What you can spend today, with quick add</string>
     <string name="app_widget_name">Hesba: today</string>
 </resources>

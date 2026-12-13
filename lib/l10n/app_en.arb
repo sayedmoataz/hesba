@@ -675,5 +675,54 @@
       }
     }
   },
-  "edit": "Edit"
+  "edit": "Edit",
+  "categoryCoffee": "Coffee",
+  "categoryTransport": "Work transport",
+  "categoryFood": "Food",
+  "categoryHome": "Home",
+  "categories": "Categories",
+  "categoriesAndReminders": "Categories and reminders",
+  "categoriesHelp": "Pick one when you log an expense. Its usual amount is filled in for you.",
+  "noCategories": "No categories yet.",
+  "addCategory": "Add category",
+  "editCategory": "Edit category",
+  "categoryNameLabel": "Name",
+  "categoryNameError": "Enter a name of up to 40 letters.",
+  "usualAmountLabel": "Usual amount (optional)",
+  "noUsualAmount": "No usual amount",
+  "usualAmount": "Usually {amount}",
+  "@usualAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteCategoryTitle": "Delete {name}?",
+  "@deleteCategoryTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteCategoryBody": "It won't be offered any more and its reminders are deleted. Past expenses keep their label.",
+  "categoryReminders": "Category reminders",
+  "categoryRemindersHelp": "Reminds you to log a category at a set time, unless you already logged it that day.",
+  "addReminder": "Add reminder",
+  "editReminder": "Edit reminder",
+  "reminderCategory": "Category",
+  "reminderCategoryError": "Pick a category.",
+  "reminderDays": "Days",
+  "reminderDaysError": "Pick at least one day.",
+  "everyDay": "Every day",
+  "categoryReminderTitle": "Did you log {name} today?",
+  "@categoryReminderTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryReminderBody": "Tap to add it now."
 }

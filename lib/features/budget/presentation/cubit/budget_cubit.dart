@@ -197,11 +197,13 @@ class BudgetCubit extends Cubit<BudgetState> {
     required DateTime day,
     String? note,
     int? correctionSlot,
+    int? categoryId,
   }) => _dated(
     () => _repository.addExpense(
       amount: amount,
       at: _entryTime(day, correctionSlot),
       note: note,
+      categoryId: categoryId,
     ),
   );
 
@@ -214,6 +216,7 @@ class BudgetCubit extends Cubit<BudgetState> {
     required DateTime day,
     String? note,
     int? correctionSlot,
+    int? categoryId,
   }) {
     final keepTime =
         dateOnly(originalAt) == dateOnly(day) && correctionSlot == null;
@@ -223,6 +226,7 @@ class BudgetCubit extends Cubit<BudgetState> {
         amount: amount,
         at: keepTime ? originalAt : _entryTime(day, correctionSlot),
         note: note,
+        categoryId: categoryId,
       ),
     );
   }
@@ -262,6 +266,7 @@ class BudgetCubit extends Cubit<BudgetState> {
     String? note,
     int? correctionSlot,
     int? cardId,
+    int? categoryId,
   }) async {
     final at = _entryTime(day, correctionSlot);
     final int id;
@@ -272,8 +277,14 @@ class BudgetCubit extends Cubit<BudgetState> {
               amount: amount,
               at: at,
               note: note,
+              categoryId: categoryId,
             )
-          : await _repository.addExpense(amount: amount, at: at, note: note);
+          : await _repository.addExpense(
+              amount: amount,
+              at: at,
+              note: note,
+              categoryId: categoryId,
+            );
     } on ExpenseDateException catch (e) {
       return (id: null, error: e.error);
     }
@@ -421,12 +432,14 @@ class BudgetCubit extends Cubit<BudgetState> {
     required DateTime day,
     String? note,
     int? correctionSlot,
+    int? categoryId,
   }) => _dated(
     () => _repository.addCardPurchase(
       cardId: cardId,
       amount: amount,
       at: _entryTime(day, correctionSlot),
       note: note,
+      categoryId: categoryId,
     ),
   );
 
