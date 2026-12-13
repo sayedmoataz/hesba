@@ -140,12 +140,34 @@ void main() {
       );
       final row = (await schedule()).single.rows.firstWhere((r) => r.isPayout);
       expect(row.status, ScheduleStatus.paid);
+      expect(row.canUndo, isTrue);
       expect(await state(), isNot(before));
       await repo.undoPayout(id);
       expect(await state(), before);
       final back = (await schedule()).single.rows.firstWhere((r) => r.isPayout);
       expect(back.payout, isNotNull);
     }
+  });
+
+  test('a payout received before Hesba has nothing to undo', () async {
+    await cycle();
+    await repo.addTemplate(
+      TemplateInput(
+        name: 'Circle',
+        type: RecurringType.gam3eya,
+        amount: 100000,
+        dueDay: 5,
+        firstDueMonth: DateTime.utc(2026, 7),
+        months: 10,
+        payoutMonth: DateTime.utc(2026, 9),
+        payoutAmount: 1000000,
+        payoutAlreadyReceived: true,
+      ),
+      at: dec(1, 9),
+    );
+    final row = (await schedule()).single.rows.firstWhere((r) => r.isPayout);
+    expect(row.status, ScheduleStatus.paid);
+    expect(row.canUndo, isFalse);
   });
 
   test('a linked imported payout can be undone', () async {
