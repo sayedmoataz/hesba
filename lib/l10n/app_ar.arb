@@ -305,5 +305,18 @@
   "reminderDaysError": "اختار يوم واحد على الأقل.",
   "everyDay": "كل يوم",
   "categoryReminderTitle": "سجلت {name} النهارده؟",
-  "categoryReminderBody": "دوس عشان تسجله دلوقتي."
+  "categoryReminderBody": "دوس عشان تسجله دلوقتي.",
+  "errorPayoutReceived": "القبض ده اتسجل قبل كده.",
+  "errorNoCycle": "مفيش دورة شغالة.",
+  "errorClosedCycle": "الدورة دي خلصت ومينفعش تتعدل.",
+  "errorNotFound": "مبقاش موجود. ارجع وجرب تاني.",
+  "errorSaveFailed": "معرفناش نحفظ. جرب تاني.",
+  "backupSaveFile": "حفظ في ملف",
+  "backupOpenFile": "استرجاع من ملف",
+  "backupCopy": "نسخ للحافظة",
+  "backupSaved": "النسخة الاحتياطية اتحفظت.",
+  "backupFileHint": "احفظ كل بياناتك في ملف، زي التنزيلات أو درايف، وافتحه هنا عشان ترجعها. وممكن كمان تنسخها كنص.",
+  "backupReadFailed": "معرفناش نقرا الملف ده.",
+  "backupRestoreBodyDated": "النسخة دي من {date}. استرجاعها هيمسح كل البيانات اللي في التطبيق دلوقتي ويحط مكانها. مينفعش ترجع في ده.",
+  "backupRestoreBodyUndated": "استرجاع النسخة دي هيمسح كل البيانات اللي في التطبيق دلوقتي ويحط مكانها. مينفعش ترجع في ده."
 }

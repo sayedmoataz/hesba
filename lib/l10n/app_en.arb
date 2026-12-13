@@ -724,5 +724,25 @@
       }
     }
   },
-  "categoryReminderBody": "Tap to add it now."
+  "categoryReminderBody": "Tap to add it now.",
+  "errorPayoutReceived": "This payout was already received.",
+  "errorNoCycle": "There's no running cycle.",
+  "errorClosedCycle": "That cycle is closed and can't be changed.",
+  "errorNotFound": "It isn't there any more. Go back and try again.",
+  "errorSaveFailed": "Couldn't save. Try again.",
+  "backupSaveFile": "Save to file",
+  "backupOpenFile": "Restore from file",
+  "backupCopy": "Copy to clipboard",
+  "backupSaved": "Backup saved.",
+  "backupFileHint": "Save all your data to a file, like in Downloads or Drive, and open it here to restore it. You can also copy it as text.",
+  "backupReadFailed": "Couldn't read that file.",
+  "backupRestoreBodyDated": "This backup is from {date}. Restoring it replaces all the data in the app now. This can't be undone.",
+  "@backupRestoreBodyDated": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "backupRestoreBodyUndated": "Restoring this backup replaces all the data in the app now. This can't be undone."
 }

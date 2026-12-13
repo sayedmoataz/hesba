@@ -1547,9 +1547,25 @@ class DriftBudgetRepository implements BudgetRepository {
     await _requireCard(cardId);
     final active = await _requireActive();
     _checkExpenseDate(active, at);
-    final owed = active.replay(_clock()).cardDues[cardId] ?? 0;
-    if (amount > owed) {
-      throw const BudgetStorageException(BudgetStorageError.overpaysCard);
+    // The card may not owe less than zero on the payment's day or on any
+    // day after it, so a payment can't come before what it pays for.
+    final nextId = active.events.fold(0, (m, e) => e.id > m ? e.id : m) + 1;
+    final events = [
+      ...active.events,
+      CardPaymentEvent(id: nextId, at: at, cardId: cardId, amount: amount),
+    ];
+    final today = dateOnly(_clock());
+    for (var day = dateOnly(at); !day.isAfter(today); day = _nextDay(day)) {
+      final owed =
+          BudgetCalculator.replay(
+            active.cycle,
+            events,
+            asOf: day,
+          ).cardDues[cardId] ??
+          0;
+      if (owed < 0) {
+        throw const BudgetStorageException(BudgetStorageError.overpaysCard);
+      }
     }
     return _insertEvent(
       active.id,
@@ -1821,6 +1837,9 @@ class DriftBudgetRepository implements BudgetRepository {
           cardId: Value(cardId),
         ),
       );
+
+  static DateTime _nextDay(DateTime day) =>
+      DateTime.utc(day.year, day.month, day.day + 1);
 
   static void _checkPositive(int amount) {
     if (amount <= 0) {

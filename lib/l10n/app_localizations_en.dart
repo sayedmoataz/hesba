@@ -1066,4 +1066,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoryReminderBody => 'Tap to add it now.';
+
+  @override
+  String get errorPayoutReceived => 'This payout was already received.';
+
+  @override
+  String get errorNoCycle => 'There\'s no running cycle.';
+
+  @override
+  String get errorClosedCycle => 'That cycle is closed and can\'t be changed.';
+
+  @override
+  String get errorNotFound =>
+      'It isn\'t there any more. Go back and try again.';
+
+  @override
+  String get errorSaveFailed => 'Couldn\'t save. Try again.';
+
+  @override
+  String get backupSaveFile => 'Save to file';
+
+  @override
+  String get backupOpenFile => 'Restore from file';
+
+  @override
+  String get backupCopy => 'Copy to clipboard';
+
+  @override
+  String get backupSaved => 'Backup saved.';
+
+  @override
+  String get backupFileHint =>
+      'Save all your data to a file, like in Downloads or Drive, and open it here to restore it. You can also copy it as text.';
+
+  @override
+  String get backupReadFailed => 'Couldn\'t read that file.';
+
+  @override
+  String backupRestoreBodyDated(String date) {
+    return 'This backup is from $date. Restoring it replaces all the data in the app now. This can\'t be undone.';
+  }
+
+  @override
+  String get backupRestoreBodyUndated =>
+      'Restoring this backup replaces all the data in the app now. This can\'t be undone.';
 }

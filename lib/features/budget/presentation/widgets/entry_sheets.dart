@@ -4,9 +4,11 @@ import '../../../../core/l10n/l10n.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/widgets/money_field.dart';
 import '../../domain/budget_event.dart';
+import '../../domain/budget_repository.dart';
 import '../../domain/expense_date_rule.dart';
 import 'day_slot_field.dart';
 import 'expense_sheet.dart';
+import 'storage_error_text.dart';
 
 typedef SaveDated = Future<ExpenseDateError?> Function(
   int amount,
@@ -14,7 +16,7 @@ typedef SaveDated = Future<ExpenseDateError?> Function(
   int? slot,
 );
 
-typedef SaveIncome = Future<ExpenseDateError?> Function(
+typedef SaveIncome = Future<Object?> Function(
   int amount,
   IncomeMode mode,
   DateTime day,
@@ -198,7 +200,10 @@ class _DatedAmountFormState extends State<_DatedAmountForm> {
         if (error is ExpenseDateError) {
           _dateError = dateErrorText(l10n, error);
         } else {
-          _amountError = l10n.cardOverpay;
+          _amountError = storageErrorText(
+            l10n,
+            error is BudgetStorageError ? error : null,
+          );
         }
       });
       return;
@@ -306,7 +311,7 @@ class _DatedAmountFormState extends State<_DatedAmountForm> {
 Future<void> showCorrectionDialog(
   BuildContext context, {
   required int expected,
-  required Future<void> Function(int actual) onSave,
+  required Future<Object?> Function(int actual) onSave,
 }) => showDialog<void>(
   context: context,
   builder: (_) => _AmountDialog(
@@ -324,7 +329,7 @@ Future<void> showCorrectionDialog(
 /// Adds a bill today.
 Future<void> showAddBillDialog(
   BuildContext context, {
-  required Future<void> Function(String title, int amount) onSave,
+  required Future<Object?> Function(String title, int amount) onSave,
 }) => showDialog<void>(
   context: context,
   builder: (_) => _AmountDialog(
@@ -378,7 +383,9 @@ class _AmountDialog extends StatefulWidget {
   final Key saveKey;
   final bool withTitle;
   final bool allowZero;
-  final Future<void> Function(List<({String? title, int amount})> values)
+
+  /// Returns null on success, or a [BudgetStorageError] to show.
+  final Future<Object?> Function(List<({String? title, int amount})> values)
   onSave;
 
   @override
@@ -392,6 +399,7 @@ class _AmountDialogState extends State<_AmountDialog> {
   final _title = TextEditingController();
   bool _invalid = false;
   bool _saving = false;
+  String? _failed;
 
   @override
   void dispose() {
@@ -413,11 +421,22 @@ class _AmountDialogState extends State<_AmountDialog> {
       return;
     }
     setState(() => _saving = true);
-    await widget.onSave([
+    final error = await widget.onSave([
       for (final a in amounts)
         (title: widget.withTitle ? _title.text.trim() : null, amount: a!),
     ]);
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+    if (error != null) {
+      setState(() {
+        _saving = false;
+        _failed = storageErrorText(
+          context.l10n,
+          error is BudgetStorageError ? error : null,
+        );
+      });
+      return;
+    }
+    Navigator.of(context).pop();
   }
 
   @override
@@ -451,11 +470,15 @@ class _AmountDialogState extends State<_AmountDialog> {
                   autofocus: !widget.withTitle && i == 0,
                 ),
               ),
-            if (_invalid)
+            if (_invalid || _failed != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  widget.withTitle ? l10n.billInvalid : l10n.invalidAmount,
+                  _failed ??
+                      (widget.withTitle
+                          ? l10n.billInvalid
+                          : l10n.invalidAmount),
+                  key: const Key('amountDialogError'),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),

@@ -1033,9 +1033,17 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('backupRestore')));
     await tester.tap(find.byKey(const Key('backupRestore')));
     await tester.pumpAndSettle();
+    // It says what happens and when the backup was made.
+    final body = tester
+        .widget<Text>(find.byKey(const Key('backupRestoreBody')))
+        .data!;
+    expect(body, startsWith('This backup is from '));
+    expect(body, contains('replaces all the data'));
     await tester.tap(find.byKey(const Key('backupRestoreConfirm')));
     await tester.pumpAndSettle();
     expect(find.text('Backup restored.'), findsOneWidget);
+    // The clipboard doesn't keep the whole history afterwards.
+    expect(clipboard, '');
 
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
@@ -1048,8 +1056,8 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('backupRestore')));
     await tester.tap(find.byKey(const Key('backupRestore')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('backupRestoreConfirm')));
-    await tester.pumpAndSettle();
+    // Refused before asking.
+    expect(find.byKey(const Key('backupRestoreConfirm')), findsNothing);
     expect(find.text("That text isn't a Hesba backup."), findsOneWidget);
     await tearDownApp(tester);
   });

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">Hesba</string>
     <string name="shortcut_quick_add">Add expense</string>
     <string name="reminder_channel">Daily reminder</string>
     <string name="category_reminder_channel">Category reminders</string>

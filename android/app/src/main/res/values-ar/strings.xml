@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">حسبة</string>
     <string name="shortcut_quick_add">سجّل مصروف</string>
     <string name="reminder_channel">تذكير يومي</string>
     <string name="category_reminder_channel">تذكير الفئات</string>
