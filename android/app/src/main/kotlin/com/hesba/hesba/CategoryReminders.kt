@@ -153,7 +153,9 @@ object CategoryReminders {
             p.getString(LOGGED_IDS, null).orEmpty().split(",")
                 .any { it.toIntOrNull() == alarm.categoryId }
         val shown = p.getString(SHOWN_PREFIX + id, null) == today
-        if (!idle && !logged && !shown && isOn(alarm, Calendar.getInstance())) {
+        // Not checked against today's weekday: the alarm was armed for a
+        // chosen day, and Doze may deliver it just after midnight.
+        if (!idle && !logged && !shown) {
             show(context, alarm)
             p.edit().putString(SHOWN_PREFIX + id, today).apply()
         }
